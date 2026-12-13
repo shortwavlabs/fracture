@@ -46,7 +46,9 @@ timebox.
 8. The remaining arm64 / x86-64 render differences.
 9. Host preset management: the host program list and user presets.
 10. The Blender/JUCE production interface (P2).
-11. Release packaging, signing and distribution (P4–P5).
+11. Release packaging, signing and distribution (P4–P5). Today's bundles carry only the
+    linker's ad-hoc signature and fail `codesign --verify --strict`
+    ([consolidation record](evidence/consolidation-main.md)).
 
 The technical background for items 3–8 is in
 [DSP-BEHAVIOR.md](DSP-BEHAVIOR.md#unresolved-questions-together).
