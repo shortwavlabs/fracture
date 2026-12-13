@@ -23,11 +23,14 @@ std::unique_ptr<juce::AudioParameterFloat> pot (const char* id, const char* name
 
 juce::String percent (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; }
 
+// Upstream, no CV (randomized_parameter.h): clockwise moves every grain toward a
+// random value by the amount; anticlockwise draws a per-grain amount up to 3x, a
+// more uneven scatter.
 juce::String bipolar (float v)
 {
     const int amount = juce::roundToInt (ApplyPotLaw (PotLaw::kAttenuverter, v) * 100.0f);
     if (amount == 0) return "off";
-    return (amount > 0 ? "walk +" : "jump ") + juce::String (amount) + "%";
+    return (amount > 0 ? "+" : "") + juce::String (amount) + "%";
 }
 
 juce::String semitones (float v)
