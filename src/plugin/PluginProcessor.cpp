@@ -67,6 +67,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         juce::ParameterID { ids::quality, 1 }, "Quality",
         juce::StringArray { "Digital", "Vintage Digital", "Clean Tape", "Dirty Tape" }, 0));
     p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::bypass, 1 }, "Bypass", false));
+    // P1. Hint 2: higher than every P0 parameter, so it is listed after them in AU hosts.
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::autoGain, 2 }, "Auto Gain", false));
     return { p.begin(), p.end() };
 }
 }  // namespace
@@ -81,7 +83,7 @@ FractureProcessor::FractureProcessor()
     raw = { r (ids::density), r (ids::time), r (ids::size), r (ids::shape), r (ids::pitch),
             r (ids::feedback), r (ids::mix), r (ids::reverb),
             r (ids::timeRandom), r (ids::sizeRandom), r (ids::shapeRandom), r (ids::pitchRandom),
-            r (ids::freeze), r (ids::seed), r (ids::seedMode), r (ids::quality), r (ids::bypass) };
+            r (ids::freeze), r (ids::seed), r (ids::seedMode), r (ids::quality), r (ids::bypass), r (ids::autoGain) };
     bypassParam = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter (ids::bypass));
 }
 
@@ -114,6 +116,7 @@ fracture::EngineSettings FractureProcessor::readSettings() const
     s.quality = static_cast<fracture::Quality> (juce::jlimit (0, fracture::kNumQualities - 1,
                                                                juce::roundToInt (raw.quality->load())));
     s.bypass = raw.bypass->load() >= 0.5f;
+    s.auto_gain = raw.autoGain->load() >= 0.5f;
     return s;
 }
 
@@ -178,6 +181,8 @@ void FractureProcessor::setStateInformation (const void* data, int sizeInBytes)
         if (child->hasTagName ("PARAM")
             && (child->getStringAttribute ("id") == ids::freeze || child->getStringAttribute ("id") == ids::seed))
             child->setAttribute ("value", 0.0);
+    // A parameter the state does not mention (AUTO GAIN in a P0 state) takes its
+    // default: APVTS's child-added listener does that (JUCE 9.0.3; tested).
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 

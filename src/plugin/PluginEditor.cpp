@@ -21,7 +21,7 @@ FractureEditor::FractureEditor (FractureProcessor& p) : AudioProcessorEditor (&p
     for (size_t i = 0; i < primary.size(); ++i) setupKnob (primary[i], primaryIds[i].first, primaryIds[i].second);
     for (size_t i = 0; i < random.size(); ++i)  setupKnob (random[i], randomIds[i].first, randomIds[i].second);
 
-    for (auto* b : { &freezeButton, &bypassButton })
+    for (auto* b : { &freezeButton, &bypassButton, &autoGainButton })
     {
         b->setClickingTogglesState (false);
         b->setColour (juce::TextButton::buttonOnColourId, accent);
@@ -30,6 +30,7 @@ FractureEditor::FractureEditor (FractureProcessor& p) : AudioProcessorEditor (&p
     }
     freezeButton.onClick = [this] { setParam (ids::freeze, plain (ids::freeze) >= 0.5f ? 0.0f : 1.0f); };
     bypassButton.onClick = [this] { setParam (ids::bypass, plain (ids::bypass) >= 0.5f ? 0.0f : 1.0f); };
+    autoGainButton.onClick = [this] { setParam (ids::autoGain, plain (ids::autoGain) >= 0.5f ? 0.0f : 1.0f); };
 
     seedButton.setButtonText ("SEED / TAP");
     seedButton.setColour (juce::TextButton::buttonOnColourId, accent);
@@ -131,6 +132,7 @@ void FractureEditor::timerCallback()
     }
     freezeButton.setToggleState (plain (ids::freeze) >= 0.5f, juce::dontSendNotification);
     bypassButton.setToggleState (plain (ids::bypass) >= 0.5f, juce::dontSendNotification);
+    autoGainButton.setToggleState (plain (ids::autoGain) >= 0.5f, juce::dontSendNotification);
     seedButton.setToggleState (plain (ids::seed) >= 0.5f, juce::dontSendNotification);
     const bool gated = plain (ids::seedMode) >= 0.5f;
     seedModeButton.setButtonText (gated ? "SEED: GATED" : "SEED: CONTINUOUS");
@@ -144,7 +146,7 @@ void FractureEditor::timerCallback()
     if (proc.qualityPending.load()) notes.add ("quality change waits for Freeze off");
     if (plain (ids::size) > 0.99f) notes.add ("delay mode: Density/Time set the delay, Seed taps tempo (unauditioned)");
     if (plain (ids::freeze) >= 0.5f) notes.add ("FROZEN");
-    notes.add ("P0 engineering build: only Digital at 44.1/48 kHz is the audition target");
+    notes.add ("P1 engineering build: Digital approved in P0; the other media await audition");
     status.setText (notes.joinIntoString ("  |  "), juce::dontSendNotification);
 }
 
@@ -158,7 +160,9 @@ void FractureEditor::paint (juce::Graphics& g)
     g.drawText ("FRACTURE", header.removeFromLeft (200), juce::Justification::centredLeft);
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("granular texture | based on Beads DSP by Emilie Gillet (MIT) | temporary editor",
+    // UTF-8 source text must be marked as such: a plain literal is read as ASCII.
+    g.drawText (juce::String (juce::CharPointer_UTF8 (
+                    "granular texture | based on Beads DSP by \xc3\x89milie Gillet (MIT) | temporary editor")),
                 header, juce::Justification::centredRight);
     g.setColour (panel);
     g.fillRoundedRectangle (area.removeFromTop (330).toFloat(), 6.0f);
@@ -188,11 +192,12 @@ void FractureEditor::resized()
 
     area.removeFromTop (10);
     auto buttons = area.removeFromTop (44);
-    const int bw = buttons.getWidth() / 5;
+    const int bw = buttons.getWidth() / 6;
     freezeButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     seedButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     seedModeButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     qualityBox.setBounds (buttons.removeFromLeft (bw).reduced (4, 10));
+    autoGainButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     bypassButton.setBounds (buttons.reduced (4));
     area.removeFromTop (6);
     status.setBounds (area.removeFromTop (22));

@@ -1,0 +1,203 @@
+# Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A).
+# Uploads logs and test renders only, never plug-in binaries: binaries are not
+# distributed before the outbound licence is confirmed (docs/LICENSING.md).
+name: ci
+
+on:
+  push:
+    branches: [main, 'p1/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
+  PLUGINVAL_SHA256_LINUX: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
+  PLUGINVAL_SHA256_MACOS: 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f
+  PLUGINVAL_SHA256_WINDOWS: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab
+
+jobs:
+  linux:
+    name: Linux x86-64 (VST3)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04   # glibc 2.35 baseline
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git unzip xvfb xauth \
+            cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libxi-dev fonts-dejavu-core
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Toolchain
+        run: |
+          cmake --version | head -1
+          grep -E "CMAKE_CXX_COMPILER_(ID|VERSION) " build/CMakeFiles/*/CMakeCXXCompiler.cmake
+          objdump -T build/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so \
+            | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1
+      - name: Tests
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-linux
+          path: p0-renders
+          retention-days: 7
+      - name: Oracle renders for the Windows job
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-linux
+          path: build/oracle
+          retention-days: 3
+      - name: pluginval (VST3, strictness 10)
+        run: |
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_Linux.zip"
+          echo "$PLUGINVAL_SHA256_LINUX  pv.zip" | sha256sum -c -
+          unzip -q pv.zip -d pv
+          xvfb-run -a pv/pluginval --strictness-level 10 --validate-in-process \
+            --output-dir pluginval-logs --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-linux
+          path: |
+            build/Testing/Temporary/LastTest.log
+            pluginval-logs
+          retention-days: 30
+
+  macos:
+    name: macOS arm64 (AU, VST3)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Toolchain
+        run: |
+          cmake --version | head -1
+          grep -E "CMAKE_CXX_COMPILER_(ID|VERSION) " build/CMakeFiles/*/CMakeCXXCompiler.cmake
+          lipo -archs build/Fracture_artefacts/Release/AU/FRACTURE.component/Contents/MacOS/FRACTURE
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-macos
+          path: p0-renders
+          retention-days: 7
+      - name: auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto build/Fracture_artefacts/Release/AU/FRACTURE.component ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          set -o pipefail
+          auval -v aufx Frct SwLb | tee auval.txt
+      - name: pluginval (AU and VST3, strictness 10)
+        run: |
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_macOS.zip"
+          echo "$PLUGINVAL_SHA256_MACOS  pv.zip" | shasum -a 256 -c -
+          unzip -q pv.zip -d pv
+          PV=pv/pluginval.app/Contents/MacOS/pluginval
+          $PV --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
+            --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+          $PV --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
+            --validate ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-macos
+          path: |
+            build/Testing/Temporary/LastTest.log
+            auval.txt
+            pluginval-logs
+          retention-days: 30
+
+  windows:
+    name: Windows x86-64 (VST3, MSVC)
+    runs-on: windows-2025
+    needs: linux   # MSVC cannot build the pristine oracle: Linux's renders are the reference
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: oracle-linux
+          path: ${{ runner.temp }}/oracle-linux
+      - name: Configure
+        run: cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Toolchain
+        run: |
+          cmake --version | head -1
+          grep -E "CMAKE_CXX_COMPILER_(ID|VERSION) " build/CMakeFiles/*/CMakeCXXCompiler.cmake
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/Release/fracture_p0_reference.exe write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-windows
+          path: p0-renders
+          retention-days: 7
+      - name: pluginval (VST3, strictness 10)
+        run: |
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_Windows.zip"
+          echo "$PLUGINVAL_SHA256_WINDOWS  pv.zip" | sha256sum -c -
+          7z x -y -opv pv.zip > /dev/null
+          pv/pluginval.exe --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
+            --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-windows
+          path: |
+            build/Testing/Temporary/LastTest.log
+            pluginval-logs
+          retention-days: 30

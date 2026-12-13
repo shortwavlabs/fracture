@@ -4,6 +4,7 @@
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -12,6 +13,7 @@
 #include <vector>
 
 #include "engine.h"
+#include "resampler.h"
 #include "scenarios.h"
 
 using fracture::BeadsCore;
@@ -80,6 +82,34 @@ static bool LoadOracle(const std::string& dir, const std::string& name,
   return got == out->size();
 }
 
+// --foreign: the oracle renders were made by another platform's pristine build
+// (MSVC cannot build the pristine sources). The core is then measured against
+// them, and tests 2 and 3 use this binary's own core render as their reference.
+static bool g_foreign = false;
+
+static void PrintResidual(const std::vector<beads::FloatFrame>& a,
+                          const std::vector<beads::FloatFrame>& b) {
+  double err = 0.0, ref = 0.0, peak = 0.0;
+  const size_t n = std::min(a.size(), b.size());
+  for (size_t i = 0; i < n; ++i) {
+    const double dl = double(a[i].l) - b[i].l, dr = double(a[i].r) - b[i].r;
+    err += dl * dl + dr * dr;
+    ref += double(b[i].l) * b[i].l + double(b[i].r) * b[i].r;
+    peak = std::max(peak, std::max(std::fabs(dl), std::fabs(dr)));
+  }
+  std::printf("    residual %.1f dB re. reference RMS, peak %.3g, %zu vs %zu frames\n",
+              10.0 * std::log10(err / (ref + 1e-30) + 1e-30), peak, a.size(), b.size());
+}
+
+static bool LoadReference(const std::string& dir, const scenarios::Scenario& s,
+                          std::vector<beads::FloatFrame>* out) {
+  if (g_foreign) {
+    *out = RenderCore(s, 0x21, 0);
+    return true;
+  }
+  return LoadOracle(dir, s.name, out);
+}
+
 static bool Identical(const std::vector<beads::FloatFrame>& a,
                       const std::vector<beads::FloatFrame>& b, size_t* first_diff) {
   if (a.size() != b.size()) { *first_diff = 0; return false; }
@@ -103,9 +133,17 @@ static void TestCoreMatchesOracle(const std::string& dir) {
       continue;
     }
     size_t diff = 0;
-    const bool same = Identical(RenderCore(s), oracle, &diff);
+    const std::vector<beads::FloatFrame> core = RenderCore(s);
+    const bool same = Identical(core, oracle, &diff);
+    if (g_foreign) {
+      std::printf("  %-22s %s (MEASURED against another platform's oracle, not a bit-exact gate)\n",
+                  s.name.c_str(), same ? "identical" : "differs");
+      if (!same) PrintResidual(core, oracle);
+      continue;
+    }
     CHECK(same, "%s differs from upstream at frame %zu", s.name.c_str(), diff);
     std::printf("  %-22s %s\n", s.name.c_str(), same ? "identical" : "DIFFERENT");
+    if (!same) PrintResidual(core, oracle);
   }
 }
 
@@ -117,7 +155,10 @@ static void TestFillIndependence(const std::string& dir) {
     if (s.name != "digital_granular" && s.name != "dirty_tape_mono" &&
         s.name != "digital_delay") continue;
     std::vector<beads::FloatFrame> oracle;
-    if (!LoadOracle(dir, s.name, &oracle)) continue;
+    if (!LoadReference(dir, s, &oracle)) {
+      CHECK(false, "missing oracle render %s", s.name.c_str());
+      continue;
+    }
     size_t diff = 0;
     CHECK(Identical(RenderCore(s, 0x21, 0xFF), oracle, &diff),
           "%s with 0xFF fill differs at frame %zu", s.name.c_str(), diff);
@@ -131,7 +172,7 @@ static void TestInstanceIsolation(const std::string& dir) {
   const auto all = scenarios::All();
   const auto& s = all[1];  // digital_random_mono: all four randomizers active
   std::vector<beads::FloatFrame> oracle;
-  if (!LoadOracle(dir, s.name, &oracle)) { CHECK(false, "no oracle"); return; }
+  if (!LoadReference(dir, s, &oracle)) { CHECK(false, "no oracle"); return; }
 
   // Interleaved on one thread: A and B alternate blocks.
   {
@@ -259,29 +300,36 @@ static bool AllFinite(const Render& r, float* peak) {
 
 // --- 5. Host block-size independence ---------------------------------------------
 
+static const double kHostRates[] = {44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0};
+
 static void TestBlockSizeIndependence() {
-  std::printf("host block-size independence\n");
-  for (double rate : {48000.0, 44100.0, 96000.0}) {
-    for (Quality q : {Quality::kDigital, Quality::kDirtyTape}) {
+  std::printf("host block-size independence: 6 rates x 4 media, blocks 1024/32/1/0-37/random 0-2047\n");
+  for (double rate : kHostRates) {
+    for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
+      const Quality q = Quality(qi);
       EngineSettings s = GuitarDefault();
       s.quality = q;
       const auto x = Guitar(rate, 2.0);
       Render ref;
       bool first = true;
-      for (int variant = 0; variant < 4; ++variant) {
+      for (int variant = 0; variant < 5; ++variant) {
         Engine e;
         e.Prepare(rate, s, true);
         uint32_t lcg = 99;
         auto sizes = [&](size_t call) {
           switch (variant) {
-            case 0: return 512;
-            case 1: return 1;
-            case 2: return int(call % 3 == 0 ? 0 : 37);  // includes empty blocks
+            case 0: return 1024;
+            case 1: return 32;
+            case 2: return 1;
+            case 3: return int(call % 3 == 0 ? 0 : 37);  // includes empty blocks
             default: lcg = lcg * 1664525u + 1013904223u; return int(lcg >> 21);  // 0..2047
           }
         };
         Render r = RunEngine(e, x, nullptr, s, sizes);
         CHECK(e.fifo_errors() == 0, "fifo errors %llu", (unsigned long long)e.fifo_errors());
+        bool finite = true;
+        for (size_t i = 0; i < r.l.size(); ++i) finite = finite && std::isfinite(r.l[i]) && std::isfinite(r.r[i]);
+        CHECK(finite, "%.0f Hz quality %d variant %d: non-finite output", rate, qi, variant);
         if (first) { ref = r; first = false; continue; }
         CHECK(r.l == ref.l && r.r == ref.r, "%.0f Hz quality %d variant %d differs",
               rate, int(q), variant);
@@ -294,7 +342,7 @@ static void TestBlockSizeIndependence() {
 
 static void TestLatencyAndBypass() {
   std::printf("latency, dry path through the rate bridge, bypass\n");
-  for (double rate : {48000.0, 44100.0, 88200.0, 96000.0}) {
+  for (double rate : kHostRates) {
     for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
       const Quality q = Quality(qi);
       // Mix fully dry, no reverb: upstream output is 0.75 * dry (processor.cc),
@@ -349,6 +397,150 @@ static void TestLatencyAndBypass() {
         exact = exact && rb.l[i] == g[i - size_t(lat)] && rb.r[i] == g[i - size_t(lat)];
       CHECK(exact, "%.0f Hz q%d bypass is not the delayed input", rate, qi);
     }
+  }
+}
+
+// --- 6b. The rate bridge: response, pitch, drift, aliasing ----------------------
+
+// Complex amplitude of the |f| Hz component of y[from, to).
+static std::complex<double> Tone(const std::vector<float>& y, double f, double rate,
+                                 size_t from, size_t to) {
+  std::complex<double> acc = 0.0;
+  for (size_t i = from; i < to; ++i)
+    acc += double(y[i]) * std::polar(1.0, -2.0 * M_PI * f * double(i) / rate);
+  return acc * (2.0 / double(to - from));
+}
+
+static void TestRateBridge() {
+  std::printf("rate bridge (Digital, Mix 0: output = 0.75 x input through host -> 48 kHz -> host)\n");
+  EngineSettings s;
+  s.pots.mix = 0.0f;
+  s.pots.reverb = 0.0f;
+  s.pots.feedback = 0.0f;
+  auto sine = [](double f, double rate, double seconds, double amp) {
+    std::vector<float> x(size_t(rate * seconds));
+    for (size_t i = 0; i < x.size(); ++i) x[i] = float(amp * std::sin(2.0 * M_PI * f * double(i) / rate));
+    return x;
+  };
+  for (double rate : kHostRates) {
+    if (rate == 48000.0) continue;  // direct: covered by the oracle tests
+    // Frequency response re. 0.75: flat to 75% of the lower Nyquist frequency
+    // (16.5 kHz at 44.1 kHz, else 18 kHz). Above, the bridge's filter (cut at
+    // 90% of it: 19.8 kHz, else 21.6 kHz) rolls off by design; reported only.
+    const double flat_to = 0.75 * std::min(rate, 48000.0) / 2.0;
+    double lo = 0.0, hi = 0.0;
+    char line[256];
+    int len = std::snprintf(line, sizeof(line), "  %6.0f Hz  response dB:", rate);
+    for (double f : {20.0, 100.0, 1000.0, 5000.0, 10000.0, 15000.0, 18000.0, 20000.0}) {
+      Engine e;
+      e.Prepare(rate, s, true);
+      const auto x = sine(f, rate, 0.5, 0.25);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; });
+      const size_t from = size_t(rate * 0.1);
+      const double db = 20.0 * std::log10(std::abs(Tone(r.l, f, rate, from, r.l.size())) / (0.75 * 0.25));
+      if (f <= flat_to) {
+        lo = std::min(lo, db);
+        hi = std::max(hi, db);
+      }
+      len += std::snprintf(line + len, sizeof(line) - size_t(len), " %+.3f", db);
+    }
+    std::printf("%s (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)\n", line);
+    CHECK(lo > -0.05 && hi < 0.05, "%.0f Hz: response %.3f..%.3f dB to %.0f Hz, want within 0.05 dB", rate, lo, hi, flat_to);
+    // Pitch: phase of a 1 kHz tone at 1 s and at 9 s.
+    {
+      Engine e;
+      e.Prepare(rate, s, true);
+      const auto x = sine(1000.0, rate, 10.0, 0.25);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 512; });
+      const size_t w = size_t(rate * 0.5);
+      const double a = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 1.0), size_t(rate * 1.0) + w));
+      const double b = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 9.0), size_t(rate * 9.0) + w));
+      const double df = std::remainder(b - a, 2.0 * M_PI) / (2.0 * M_PI * 8.0);
+      const double cents = 1200.0 * std::log2(1.0 + df / 1000.0);
+      std::printf("           1 kHz pitch error %+.6f cents\n", cents);
+      CHECK(std::fabs(cents) < 0.1, "%.0f Hz: pitch error %.4f cents", rate, cents);
+    }
+  }
+  // Drift: 10 minutes at 44.1 kHz in irregular blocks; the output's delay
+  // re. the input, from the phase of a 1 kHz tone, must not move.
+  {
+    const double rate = 44100.0;
+    Engine e;
+    e.Prepare(rate, s, true);
+    const auto x = sine(1000.0, rate, 600.0, 0.25);
+    uint32_t lcg = 7;
+    Render r = RunEngine(e, x, nullptr, s, [&](size_t) { lcg = lcg * 1664525u + 1013904223u; return int(lcg >> 22); });
+    const size_t w = size_t(rate * 0.5);
+    const double a = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 1.0), size_t(rate * 1.0) + w));
+    const double b = std::arg(Tone(r.l, 1000.0, rate, x.size() - w, x.size()));
+    const double samples = -std::remainder(b - a, 2.0 * M_PI) / (2.0 * M_PI) * rate / 1000.0;
+    std::printf("  10 minutes at 44.1 kHz, blocks 0..1023: delay moved %+.6f samples, fifo errors %llu\n",
+                samples, (unsigned long long)e.fifo_errors());
+    CHECK(std::fabs(samples) < 0.01 && e.fifo_errors() == 0, "drift %.4f samples", samples);
+  }
+  // The 32 kHz (Vintage) and 24 kHz (Dirty Tape) bridges, whose media colour
+  // their dry path: host -> native -> host through the resamplers alone.
+  for (double native : {32000.0, 24000.0}) {
+    for (double rate : kHostRates) {
+      fracture::Resampler down, up;
+      down.Prepare(rate, native);
+      up.Prepare(native, rate);
+      auto round_trip = [&](double f, double seconds) {
+        std::vector<float> y;
+        y.reserve(size_t(rate * seconds) + 64);
+        for (size_t i = 0; i < size_t(rate * seconds); ++i) {
+          beads::FloatFrame in;
+          in.l = in.r = float(0.25 * std::sin(2.0 * M_PI * f * double(i) / rate));
+          down.Push(in, [&](beads::FloatFrame m) { up.Push(m, [&](beads::FloatFrame o) { y.push_back(o.l); }); });
+        }
+        down.Reset();
+        up.Reset();
+        return y;
+      };
+      const double flat_to = 0.75 * std::min(rate, native) / 2.0;
+      double lo = 0.0, hi = 0.0;
+      for (double f : {20.0, 100.0, 1000.0, 5000.0, flat_to}) {
+        const auto y = round_trip(f, 0.5);
+        const double db = 20.0 * std::log10(std::abs(Tone(y, f, rate, y.size() / 4, y.size())) / 0.25);
+        lo = std::min(lo, db);
+        hi = std::max(hi, db);
+      }
+      const auto y = round_trip(1000.0, 10.0);
+      const size_t w = size_t(rate * 0.5);
+      const double a = std::arg(Tone(y, 1000.0, rate, size_t(rate), size_t(rate) + w));
+      const double b = std::arg(Tone(y, 1000.0, rate, y.size() - w, y.size()));
+      const double cents = 1200.0 * std::log2(1.0 + std::remainder(b - a, 2.0 * M_PI) /
+                                                        (2.0 * M_PI * (double(y.size() - w) / rate - 1.0)) / 1000.0);
+      std::printf("  %6.0f Hz via %2.0f kHz: response %+.3f..%+.3f dB to %5.0f Hz, 1 kHz pitch error %+.6f cents\n",
+                  rate, native / 1000.0, lo, hi, flat_to, cents);
+      CHECK(lo > -0.05 && hi < 0.05 && std::fabs(cents) < 0.1, "%.0f Hz via %.0f: response or pitch", rate, native);
+    }
+  }
+  // The limits in this test (0.05 dB, 0.1 cent, 0.01 sample, -75 dB) are
+  // regression guards set from the first measurement (worst +0.025 dB,
+  // 0.000000 cent, 0.000000 sample, -79.6 dB), not specifications.
+  // Aliasing and imaging, each direction of the bridge alone: decimating, a
+  // tone above the lower Nyquist frequency must not fold back (spur at
+  // out - f); interpolating, the input's image (at in - f) must not pass.
+  struct Case { double in, out, f, spur; };
+  for (const Case& c : {Case{96000.0, 48000.0, 30000.0, 18000.0}, Case{96000.0, 48000.0, 26000.0, 22000.0},
+                        Case{192000.0, 48000.0, 40000.0, 8000.0}, Case{48000.0, 44100.0, 23000.0, 21100.0},
+                        Case{88200.0, 48000.0, 30000.0, 18000.0}, Case{48000.0, 32000.0, 20000.0, 12000.0},
+                        Case{44100.0, 24000.0, 15000.0, 9000.0}, Case{192000.0, 24000.0, 20000.0, 4000.0},
+                        Case{24000.0, 48000.0, 10000.0, 14000.0}, Case{32000.0, 44100.0, 12000.0, 20000.0},
+                        Case{48000.0, 96000.0, 20000.0, 28000.0}}) {
+    fracture::Resampler rs;
+    rs.Prepare(c.in, c.out);
+    std::vector<float> y;
+    y.reserve(size_t(c.out * 1.1));
+    for (size_t i = 0; i < size_t(c.in); ++i) {
+      beads::FloatFrame f;
+      f.l = f.r = float(0.5 * std::sin(2.0 * M_PI * c.f * double(i) / c.in));
+      rs.Push(f, [&](beads::FloatFrame o) { y.push_back(o.l); });
+    }
+    const double db = 20.0 * std::log10(std::abs(Tone(y, c.spur, c.out, y.size() / 4, y.size())) / 0.5 + 1e-12);
+    std::printf("  %6.0f -> %6.0f Hz: %5.0f Hz tone, spur at %5.0f Hz: %6.1f dB\n", c.in, c.out, c.f, c.spur, db);
+    CHECK(db < -75.0, "%.0f -> %.0f Hz: spur %.1f dB", c.in, c.out, db);
   }
 }
 
@@ -446,6 +638,329 @@ static void TestBehaviour() {
   }
 }
 
+// --- 8b. Qualification matrix: every medium, every feature (P1 plan, B8) --------
+// 48 kHz, wet only, 8 s of the guitar scenario. Time is near the newest audio:
+// it is a fraction of the buffer, which is up to 4x longer in the tape media
+// (Dirty Tape, mono: about 32 s), so grains reading further back would read the
+// still-empty buffer, and a frozen buffer would hold silence (as on the
+// hardware). Freeze engages at 4.9 s. Each render must be finite,
+// bounded (peak < 2), not run away (the last second no louder than 4x the
+// loudest earlier second) and audible (RMS over the render > 1e-3).
+
+// --- 9. Tail: how long the output sounds after the input stops -----------------
+
+// Seconds from |from| to the end of the last 50 ms window above -90 dBFS RMS
+// (either channel); negative: still above at the end.
+static double TailSeconds(const Render& r, size_t from, double rate) {
+  const size_t w = size_t(rate * 0.05);
+  const double threshold = std::pow(10.0, -90.0 / 20.0);
+  double tail = 0.0;
+  for (size_t i = from; i + w <= r.l.size(); i += w) {
+    double acc = 0.0;
+    for (size_t k = i; k < i + w; ++k) acc += std::max(double(r.l[k]) * r.l[k], double(r.r[k]) * r.r[k]);
+    if (std::sqrt(acc / double(w)) > threshold) tail = double(i + w - from) / rate;
+  }
+  return r.l.size() - from - size_t(tail * rate) < w ? -tail : tail;
+}
+
+static void TestTail() {
+  std::printf("tail after the input stops (48 kHz; seconds until below -90 dBFS RMS, of 60 s; "
+              "host is told %.0f s)\n", fracture::kTailSeconds);
+  const double rate = 48000.0;
+  // Freeze is engaged 0.1 s before the input stops. Its case is fed 40 s first,
+  // so every medium's buffer (up to 32 s in Dirty Tape) is full when it freezes.
+  struct Case { const char* name; std::function<void(EngineSettings&)> set; bool freeze, decays;
+                double stop = 5.0; };
+  const Case cases[] = {
+      {"default preset", [](EngineSettings&) {}, false, true},
+      {"reverb max", [](EngineSettings& s) { s.pots.reverb = 1.0f; }, false, true},
+      {"feedback 0.9", [](EngineSettings& s) { s.pots.feedback = 0.9f; }, false, true},
+      {"feedback max", [](EngineSettings& s) { s.pots.feedback = 1.0f; }, false, true},
+      {"fb+rev max", [](EngineSettings& s) { s.pots.feedback = 1.0f; s.pots.reverb = 1.0f; }, false, true},
+      {"delay, fb 0.9", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 0.9f; }, false, false},
+      {"delay, fb max", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 1.0f; }, false, false},
+      {"freeze held", [](EngineSettings&) {}, true, false, 40.0},
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  std::printf("  %-15s", "");
+  for (const char* m : media) std::printf(" %8s", m);
+  std::printf("\n");
+  for (const Case& c : cases) {
+    std::vector<float> x = Guitar(rate, c.stop + 60.0);
+    for (size_t i = size_t(c.stop * rate); i < x.size(); ++i) x[i] = 0.0f;
+    std::printf("  %-15s", c.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = GuitarDefault();
+      s.quality = Quality(q);
+      c.set(s);
+      Engine e;
+      e.Prepare(rate, s, true);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 512; },
+                           [&](size_t pos, EngineSettings& cur) { cur.freeze = c.freeze && pos >= size_t((c.stop - 0.1) * rate); });
+      const double t = TailSeconds(r, size_t(c.stop * rate), rate);
+      if (t < 0) std::printf("   >%4.0f ", -t); else std::printf(" %8.1f", t);
+      // Dirty Tape's input soft clip (P1B) leaves a -55 dBFS floor in silence.
+      if (c.decays && Quality(q) != Quality::kDirtyTape)
+        CHECK(t >= 0 && t <= fracture::kTailSeconds, "%s %s: tail %.1f s exceeds the reported %.0f s",
+              c.name, media[q], t, fracture::kTailSeconds);
+    }
+    std::printf("\n");
+  }
+}
+
+// --- 9b. Freeze: recording stops, the buffer is kept, grains go on -------------
+//
+// A strummed four-note chord for 40 s (a full buffer in every medium), Freeze on
+// at 40 s, off at 60 s. Wet only (Mix 1, Reverb 0, Feedback 0), so the output is
+// grains. After Freeze engages the input becomes a 1 kHz probe (run A) or silence
+// (run B): if recording stops, the two runs are identical until Freeze is
+// released, and the probe appears only afterwards.
+
+static std::vector<float> Chord(double rate, double seconds) {
+  std::vector<float> x(size_t(rate * seconds));
+  const double notes[] = {110.0, 164.81, 220.0, 277.18};  // A2 E3 A3 C#4
+  for (size_t i = 0; i < x.size(); ++i) {
+    const double t = double(i) / rate;
+    const double env = std::exp(-std::fmod(t, 2.0) * 0.8);  // strummed every 2 s
+    double v = 0.0;
+    for (double f : notes) v += std::sin(2.0 * M_PI * f * t);
+    x[i] = float(0.12 * env * v);
+  }
+  return x;
+}
+
+// Fluctuation of the frozen texture: standard deviation, in dB, of the RMS of
+// 50 ms windows over [from, to). Low = smooth; high = intermittent grains.
+static double Fluctuation(const std::vector<float>& y, size_t from, size_t to, double rate) {
+  const size_t w = size_t(0.05 * rate);
+  std::vector<double> db;
+  for (size_t i = from; i + w <= to; i += w) {
+    double acc = 0.0;
+    for (size_t j = i; j < i + w; ++j) acc += double(y[j]) * y[j];
+    db.push_back(10.0 * std::log10(acc / double(w) + 1e-12));
+  }
+  double mean = 0.0, var = 0.0;
+  for (double d : db) mean += d;
+  mean /= double(db.size());
+  for (double d : db) var += (d - mean) * (d - mean);
+  return std::sqrt(var / double(db.size()));
+}
+
+static double Db(double x) { return 20.0 * std::log10(x + 1e-12); }
+
+static void TestFreeze() {
+  std::printf("freeze (48 kHz, wet only; chord for 40 s, Freeze 40-60 s, then a 1 kHz probe)\n");
+  const double rate = 48000.0;
+  const size_t on = size_t(40.0 * rate), off = size_t(60.0 * rate), end = size_t(75.0 * rate);
+  const auto chord = Chord(rate, 75.0);
+  std::vector<float> probe_in = chord, silent_in = chord;
+  for (size_t i = on; i < end; ++i) {
+    probe_in[i] = float(0.25 * std::sin(2.0 * M_PI * 1000.0 * double(i) / rate));
+    silent_in[i] = i < off ? 0.0f : probe_in[i];
+  }
+  auto base = [] {
+    EngineSettings s;  // Density, Time, Size, Shape as the plug-in defaults; wet only, no feedback or reverb
+    s.pots.density = 0.9f; s.pots.time = 0.2f; s.pots.size = 0.55f; s.pots.shape = 0.4f;
+    s.pots.feedback = 0.0f; s.pots.mix = 1.0f; s.pots.reverb = 0.0f;
+    return s;
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  for (int q = 0; q < fracture::kNumQualities; ++q) {
+    EngineSettings s = base();
+    s.quality = Quality(q);
+    auto run = [&](const std::vector<float>& x, bool move_time) {
+      Engine e;
+      e.Prepare(rate, s, true);
+      return RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                       [&](size_t pos, EngineSettings& cur) {
+                         cur.freeze = pos >= on && pos < off;
+                         if (move_time && pos >= size_t(50.0 * rate) && pos < off) cur.pots.time = 0.6f;
+                       });
+    };
+    const Render a = run(probe_in, false), b = run(silent_in, false), c = run(silent_in, true);
+    // Recording stops: the probe changes nothing while frozen.
+    size_t first = off;
+    for (size_t i = on; i < off; ++i)
+      if (a.l[i] != b.l[i] || a.r[i] != b.r[i]) { first = i; break; }
+    const bool kept = first == off;
+    // Grains go on: the frozen texture's level, against the same span before Freeze.
+    const double before = Rms(std::vector<float>(a.l.begin() + long(on - 10 * size_t(rate)), a.l.begin() + long(on)));
+    const double during = Rms(std::vector<float>(a.l.begin() + long(on + 5 * size_t(rate)), a.l.begin() + long(on + 10 * size_t(rate))));
+    const double late = Rms(std::vector<float>(a.l.begin() + long(off - 5 * size_t(rate)), a.l.begin() + long(off)));
+    // Controls apply while frozen: TIME moved at 50 s changes the output from then on.
+    size_t moved = off;
+    for (size_t i = on; i < off; ++i)
+      if (b.l[i] != c.l[i]) { moved = i; break; }
+    const bool follows = moved >= size_t(50.0 * rate) && moved < size_t(50.1 * rate) && Rms(std::vector<float>(c.l.begin() + long(52 * size_t(rate)), c.l.begin() + long(off))) > 1e-3;
+    // Release resumes recording: the probe reaches the grains afterwards.
+    const double probe_frozen = std::abs(Tone(a.l, 1000.0, rate, on + size_t(rate), off)) / 0.25;
+    const double probe_after = std::abs(Tone(a.l, 1000.0, rate, off + 5 * size_t(rate), end)) / 0.25;
+    std::printf("  %-8s probe ignored while frozen: %s; wet RMS %.1f dBFS before, %.1f (5-10 s) and %.1f (15-20 s) frozen; "
+                "TIME followed: %s; 1 kHz probe %.1f dB frozen, %.1f dB after release; fluctuation %.1f dB\n",
+                media[q], kept ? "yes" : "NO", Db(before), Db(during), Db(late), follows ? "yes" : "NO",
+                Db(probe_frozen), Db(probe_after), Fluctuation(b.l, on + 5 * size_t(rate), off, rate));
+    CHECK(kept, "%s: input changed the frozen output at %.3f s", media[q], double(first) / rate);
+    CHECK(during > 1e-3 && late > 1e-3, "%s: frozen texture silent", media[q]);
+    CHECK(follows, "%s: frozen grains did not follow TIME (first change at %.3f s)", media[q], double(moved) / rate);
+    // Dirty Tape's wow and flutter spread the probe over neighbouring frequencies,
+    // so its level at exactly 1 kHz is lower: the check is the contrast.
+    CHECK(Db(probe_frozen) < -60.0 && Db(probe_after) - Db(probe_frozen) > 40.0,
+          "%s: probe %.1f / %.1f dB", media[q], Db(probe_frozen), Db(probe_after));
+  }
+
+  // Texture of the frozen sound for a few settings (reported, not checked):
+  // fluctuation as above, after 40 s of the chord, frozen for 10 s. Windows of
+  // 50 ms cannot see faster amplitude modulation (a buzz at the grain rate).
+  // In brackets: the level near each of the chord's four notes (100 ms windows,
+  // about 10 Hz wide), in dB: how much of the frozen sound is the chord.
+  struct Look { const char* name; float density, size, shape, time_random = 0.5f; };
+  const Look looks[] = {
+    {"plug-in default", 0.90f, 0.55f, 0.40f},  // short, irregular grains: the level jumps
+    {"slow regular", 0.25f, 0.55f, 0.40f},     // short grains with gaps
+    {"long random", 0.90f, 0.75f, 0.70f},
+    {"fast regular", 0.10f, 0.55f, 0.40f},
+    {"long regular", 0.25f, 0.75f, 0.70f},     // long, overlapping, soft grains
+    // With the Time randomizer centred, every frozen grain starts at the same
+    // place in the held buffer; off centre, grains start at random places.
+    {"long regular TR.70", 0.25f, 0.75f, 0.70f, 0.70f},
+    {"long regular TR.85", 0.25f, 0.75f, 0.70f, 0.85f},
+  };
+  const double partials[] = {110.0, 164.81, 220.0, 277.18};
+  const size_t fill = on, stop = on + size_t(10.0 * rate);
+  const std::vector<float> fill_in(chord.begin(), chord.begin() + long(stop));
+  for (const Look& k : looks) {
+    std::printf("  texture %-19s", k.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = base();
+      s.quality = Quality(q);
+      s.pots.density = k.density; s.pots.size = k.size; s.pots.shape = k.shape;
+      s.pots.time_random = k.time_random;
+      std::vector<float> x = fill_in;
+      for (size_t i = fill; i < x.size(); ++i) x[i] = 0.0f;
+      Engine e;
+      e.Prepare(rate, s, true);
+      const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                                 [&](size_t pos, EngineSettings& cur) { cur.freeze = pos >= fill; });
+      const size_t from = fill + size_t(2.0 * rate);
+      std::printf("  %s %5.1f dB %5.1f dBFS [", media[q], Fluctuation(r.l, from, stop, rate),
+                  Db(Rms(std::vector<float>(r.l.begin() + long(from), r.l.end()))));
+      for (double f : partials) {  // energy near f, 100 ms windows (about 10 Hz wide)
+        const size_t w = size_t(0.1 * rate);
+        double acc = 0.0, n = 0.0;
+        for (size_t i = from; i + w <= stop; i += w, n += 1.0) acc += std::norm(Tone(r.l, f, rate, i, i + w));
+        std::printf(" %.0f", 10.0 * std::log10(acc / n + 1e-24));
+      }
+      std::printf(" ]");
+    }
+    std::printf("\n");
+  }
+}
+
+// --- 10. Seed under automation: determinism and tap tempo ----------------------
+
+static void TestSeedAutomation() {
+  std::printf("seed under automation (48 kHz; presses every 0.5 s, held 20 ms)\n");
+  const double rate = 48000.0;
+  const auto x = Guitar(rate, 6.0);
+  const size_t period = size_t(rate / 2), held = 960;
+  struct Mode { const char* name; bool delay, gated; };
+  for (const Mode& m : {Mode{"granular, gated (momentary grains)", false, true},
+                        Mode{"granular, continuous", false, false},
+                        Mode{"delay, taps (tap tempo)", true, true}}) {
+    EngineSettings s = GuitarDefault();
+    s.seed_gated = m.gated;
+    if (m.delay) s.pots.size = 1.0f;
+    auto press = [&](size_t pos, EngineSettings& cur) { cur.seed_pressed = pos % period < held; };
+    auto render = [&](int block, Engine* reuse) {
+      Engine fresh;
+      Engine& e = reuse ? *reuse : fresh;
+      e.Prepare(rate, s, true);
+      return RunEngine(e, x, nullptr, s, [=](size_t) { return block; }, press);
+    };
+    const Render a = render(64, nullptr);
+    const bool same_run = render(64, nullptr).l == a.l;
+    const bool aligned = render(48, nullptr).l == a.l;   // 48 and 64 both divide the press times
+    const bool coarse = render(1024, nullptr).l == a.l;  // presses land up to 1023 frames late
+    Engine reused;
+    render(64, &reused);
+    const bool reprepared = render(64, &reused).l == a.l;
+    std::printf("  %-36s again: %s; 48-frame blocks: %s; 1024-frame blocks: %s; after a second prepare: %s\n",
+                m.name, same_run ? "identical" : "DIFFERS", aligned ? "identical" : "DIFFERS",
+                coarse ? "identical" : "differs", reprepared ? "identical" : "differs");
+    CHECK(same_run && aligned && reprepared, "%s: not deterministic", m.name);
+  }
+}
+
+static void TestQualificationMatrix() {
+  std::printf("qualification: 4 media x granular, reverse, delay, freeze, seed gated, "
+              "randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS of the last 8 s)\n");
+  const double rate = 48000.0;
+  struct Case {
+    const char* name;
+    std::function<void(EngineSettings&)> set;
+    std::function<void(size_t, EngineSettings&)> automate;
+    bool stop_input;  // input silenced after 5 s
+    double seconds = 8.0;
+  };
+  const size_t press = size_t(rate / 2);
+  const Case cases[] = {
+      {"granular", [](EngineSettings&) {}, {}, false},
+      {"reverse", [](EngineSettings& s) { s.pots.size = 0.05f; }, {}, false},
+      {"delay", [](EngineSettings& s) { s.pots.size = 1.0f; }, {}, false},
+      {"freeze", [](EngineSettings&) {},
+       [=](size_t pos, EngineSettings& cur) { cur.freeze = pos >= size_t(4.9 * rate); }, true},
+      {"seed gated", [](EngineSettings& s) { s.pots.density = 0.5f; s.seed_gated = true; },
+       [=](size_t pos, EngineSettings& cur) { cur.seed_pressed = pos % press < 512; }, false},
+      {"random min", [](EngineSettings& s) {
+         s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 0.0f; },
+       {}, false},
+      // Grains then read anywhere in the buffer, which takes 32 s to fill in
+      // Dirty Tape (mono): after 8 s, 5 of 40 seeds read only silence.
+      {"random max", [](EngineSettings& s) {
+         s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 1.0f; },
+       {}, false, 40.0},
+      {"auto gain", [](EngineSettings& s) { s.auto_gain = true; }, {}, false},
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  std::printf("  %-11s", "");
+  for (const char* m : media) std::printf(" %8s", m);
+  std::printf("\n");
+  for (const Case& c : cases) {
+    std::printf("  %-11s", c.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = GuitarDefault();
+      s.quality = Quality(q);
+      s.pots.mix = 1.0f;
+      s.pots.time = 0.02f;
+      c.set(s);
+      std::vector<float> in = Guitar(rate, c.seconds);
+      if (c.stop_input)
+        for (size_t i = size_t(5.0 * rate); i < in.size(); ++i) in[i] = 0.0f;
+      Engine e;
+      e.Prepare(rate, s, true);
+      Render r = RunEngine(e, in, nullptr, s, [](size_t k) { return int(32 + k % 480); }, c.automate);
+      float peak = 0.0f;
+      const bool finite = AllFinite(r, &peak);
+      double loudest = 0.0, last = 0.0;
+      for (size_t sec = 0; sec + size_t(rate) <= r.l.size(); sec += size_t(rate)) {
+        const std::vector<float> w(r.l.begin() + long(sec), r.l.begin() + long(sec + size_t(rate)));
+        last = Rms(w);
+        if (sec + 2 * size_t(rate) <= r.l.size()) loudest = std::max(loudest, last);
+      }
+      const double rms = Rms(r.l, r.l.size() - size_t(8.0 * rate));
+      std::printf(" %8.1f", 20.0 * std::log10(rms + 1e-12));
+      CHECK(finite, "%s %s: non-finite output", c.name, media[q]);
+      CHECK(peak < 2.0f, "%s %s: peak %f", c.name, media[q], peak);
+      CHECK(last <= 4.0 * loudest, "%s %s: runaway, last second %f vs %f", c.name, media[q], last, loudest);
+      CHECK(rms > 1e-3, "%s %s: silent (%f)", c.name, media[q], rms);
+      CHECK(!c.stop_input || last > 1e-3, "%s %s: frozen buffer silent after the input stopped (%f)",
+            c.name, media[q], last);
+      CHECK(e.fifo_errors() == 0, "%s %s: fifo errors", c.name, media[q]);
+    }
+    std::printf("\n");
+  }
+}
+
 // --- 9. Quality change waits for unfreeze --------------------------------------
 
 static void TestDeferredQualityChange() {
@@ -469,15 +984,25 @@ static void TestDeferredQualityChange() {
 }
 
 int main(int argc, char** argv) {
-  const std::string dir = argc > 1 ? argv[1] : "oracle";
+  int arg = 1;
+  if (argc > arg && std::string(argv[arg]) == "--foreign") {
+    g_foreign = true;
+    ++arg;
+  }
+  const std::string dir = argc > arg ? argv[arg] : "oracle";
   TestCoreMatchesOracle(dir);
   TestFillIndependence(dir);
   TestInstanceIsolation(dir);
   TestPotLaws();
   TestBlockSizeIndependence();
   TestLatencyAndBypass();
+  TestTail();
+  TestFreeze();
+  TestSeedAutomation();
+  TestRateBridge();
   TestStability();
   TestBehaviour();
+  TestQualificationMatrix();
   TestDeferredQualityChange();
   std::printf(g_failures ? "%d FAILURES\n" : "all engine tests passed\n", g_failures);
   return g_failures ? 1 : 0;

@@ -48,7 +48,8 @@ private:
     FractureProcessor& proc;
     std::array<Knob, 8> primary;
     std::array<Knob, 4> random;
-    juce::TextButton freezeButton { "FREEZE" }, seedModeButton, bypassButton { "BYPASS" };
+    juce::TextButton freezeButton { "FREEZE" }, seedModeButton, bypassButton { "BYPASS" },
+        autoGainButton { "AUTO GAIN" };
     SeedButton seedButton;
     juce::ComboBox qualityBox;
     juce::Label status;

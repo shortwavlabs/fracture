@@ -25,9 +25,11 @@ The dependency closure of `beads::Processor`, found with `clang++ -MM -DTEST` on
 `beads/resources.cc`, `stmlib/utils/random.cc` and `stmlib/dsp/units.cc`.
 `beads/resources.cc` is upstream's generated table file and is kept whole; its
 wavetable data is only used by the synth mode, which FRACTURE does not build.
+`beads/gain_control.{h,cc}` (added in P1 for AUTO GAIN) is the firmware's input gain
+stage; the overlay adapts it to float input, since it includes the codec driver.
 
 Deliberately not vendored: hardware drivers, `beads.cc` firmware, UI, calibration,
-settings/flash storage, CV reading, gain control/AGC, normalization detection,
+settings/flash storage, CV reading, normalization detection,
 the wavetable synth (`synth.cc`, `wavetable_*`), bootloader, factory test, test
 harness, CAD and panel files.
 

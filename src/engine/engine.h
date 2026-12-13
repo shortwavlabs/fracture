@@ -14,10 +14,17 @@
 #include <vector>
 
 #include "beads_core.h"
+#include "input_stage.h"
 #include "pot_laws.h"
 #include "resampler.h"
 
 namespace fracture {
+
+// What the host is told the tail lasts (getTailLengthSeconds): the longest
+// decaying tail measured, 37.3 s (feedback and reverb at maximum, Dirty Tape
+// without its input soft clip). Delay mode at high feedback and Freeze sound
+// longer, and since P1B Dirty Tape does not fall silent. See TestTail.
+constexpr double kTailSeconds = 40.0;
 
 // Raw panel positions in [0, 1]; 0.5 is the center of every pot.
 struct PotPositions {
@@ -34,6 +41,7 @@ struct EngineSettings {
   bool seed_gated = false;    // false: continuous (upstream "locked")
   Quality quality = Quality::kDigital;
   bool bypass = false;
+  bool auto_gain = false;  // AUTO GAIN: the firmware's automatic input gain
 };
 
 // Panel pots -> beads::Processor arguments, once per 4 kHz control block.
@@ -83,9 +91,10 @@ class Engine {
   };
 
   static int RateIndex(Quality q);  // 48k, 32k, 24k
-  void ApplyConfig(Quality q, bool mono);
+  void ApplyConfig(Quality q, bool mono, bool reset_gain);
   void RunQuanta(const EngineSettings& s);
 
+  InputStage input_;
   BeadsCore core_;
   Controls controls_;
   Bridge bridges_[3];

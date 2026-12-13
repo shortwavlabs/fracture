@@ -2,9 +2,8 @@
 // Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
-#include <pthread.h>
-
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -17,17 +16,52 @@
 
 // --- Audio-thread allocation counter (macOS malloc_logger hook) -----------------
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
+// macOS only: elsewhere the stress runs but allocations are NOT MEASURED.
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+#define FRACTURE_SANITIZED 1  // their allocators bypass malloc_logger
+#endif
+#endif
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
+#include <execinfo.h>
+#include <pthread.h>
 extern "C" {
 typedef void(malloc_logger_t)(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
 extern malloc_logger_t* malloc_logger;
 }
 static std::atomic<pthread_t> g_watched { nullptr };
 static std::atomic<int> g_allocations { 0 };
+// The call stacks of the first few counted allocations (backtrace() does not allocate).
+static void* g_stacks[4][16];
+static int g_depths[4];
 static void CountAllocations (uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t)
 {
     if ((type & 2u) != 0 && pthread_equal (pthread_self(), g_watched.load (std::memory_order_relaxed)))
-        g_allocations.fetch_add (1, std::memory_order_relaxed);
+    {
+        const int i = g_allocations.fetch_add (1, std::memory_order_relaxed);
+        if (i < 4) g_depths[i] = backtrace (g_stacks[i], 16);
+    }
 }
+static void printStacks (int count)
+{
+    for (int i = 0; i < std::min (count, 4); ++i)
+    {
+        char** names = backtrace_symbols (g_stacks[i], g_depths[i]);
+        std::printf ("    allocation %d:\n", i + 1);
+        for (int f = 1; f < g_depths[i] && f < 9; ++f) std::printf ("      %s\n", names[f]);
+        std::free (names);
+    }
+}
+static void watchThisThread() { g_watched.store (pthread_self()); g_allocations.store (0); }
+static void unwatch() { g_watched.store (nullptr); }
+static constexpr bool kCountsAllocations = true;
+#else
+static std::atomic<int> g_allocations { 0 };
+static void printStacks (int) {}
+static void watchThisThread() {}
+static void unwatch() {}
+static constexpr bool kCountsAllocations = false;
+#endif
 
 static int g_failures = 0;
 #define CHECK(cond, ...)                                                        \
@@ -45,7 +79,7 @@ static void fillGuitar (juce::AudioBuffer<float>& b, double rate, int64_t& n)
     for (int i = 0; i < b.getNumSamples(); ++i, ++n)
     {
         const double t = double (n) / rate;
-        const float v = float (0.4 * std::exp (-std::fmod (t, 0.5) * 6.0) * std::sin (2.0 * M_PI * 196.0 * t));
+        const float v = float (0.4 * std::exp (-std::fmod (t, 0.5) * 6.0) * std::sin (juce::MathConstants<double>::twoPi * 196.0 * t));
         for (int ch = 0; ch < b.getNumChannels(); ++ch)
             b.setSample (ch, i, v);
     }
@@ -114,33 +148,78 @@ static void testLayoutsAndAudio()
     }
 }
 
+static const std::pair<const char*, float> kStateValues[] = {
+    { ids::density, 0.31f }, { ids::time, 0.77f }, { ids::size, 0.12f }, { ids::shape, 0.9f },
+    { ids::pitch, 0.66f }, { ids::feedback, 0.44f }, { ids::mix, 0.21f }, { ids::reverb, 0.83f },
+    { ids::timeRandom, 0.1f }, { ids::sizeRandom, 0.95f }, { ids::shapeRandom, 0.3f },
+    { ids::pitchRandom, 0.7f }, { ids::seedMode, 1.0f }, { ids::quality, 2.0f }, { ids::bypass, 1.0f },
+    { ids::freeze, 1.0f }, { ids::seed, 1.0f }, { ids::autoGain, 1.0f } };
+
+static void checkStateValues (FractureProcessor& b, const char* what)
+{
+    for (auto& v : kStateValues)
+    {
+        const bool released = juce::String (v.first) == ids::freeze || juce::String (v.first) == ids::seed;
+        // P0 had no AUTO GAIN: its states restore with it off.
+        const bool newerThanP0 = juce::String (v.first) == ids::autoGain && juce::String (what) == "P0 state";
+        const float want = released || newerThanP0 ? 0.0f : v.second;
+        CHECK (std::abs (getPlain (b, v.first) - want) < 1e-4f, "%s: %s restored %f, want %f", what, v.first,
+               getPlain (b, v.first), want);
+    }
+}
+
+static juce::MemoryBlock stateWithTestValues()
+{
+    FractureProcessor a;
+    for (auto& v : kStateValues) setParam (a, v.first, v.second);
+    juce::MemoryBlock state;
+    a.getStateInformation (state);
+    return state;
+}
+
 static void testStateRoundTrip()
 {
     std::printf ("state round trip\n");
-    FractureProcessor a;
-    const std::pair<const char*, float> values[] = {
-        { ids::density, 0.31f }, { ids::time, 0.77f }, { ids::size, 0.12f }, { ids::shape, 0.9f },
-        { ids::pitch, 0.66f }, { ids::feedback, 0.44f }, { ids::mix, 0.21f }, { ids::reverb, 0.83f },
-        { ids::timeRandom, 0.1f }, { ids::sizeRandom, 0.95f }, { ids::shapeRandom, 0.3f },
-        { ids::pitchRandom, 0.7f }, { ids::seedMode, 1.0f }, { ids::quality, 2.0f }, { ids::bypass, 1.0f },
-        { ids::freeze, 1.0f }, { ids::seed, 1.0f } };
-    for (auto& v : values) setParam (a, v.first, v.second);
-    juce::MemoryBlock state;
-    a.getStateInformation (state);
-
+    const juce::MemoryBlock state = stateWithTestValues();
     FractureProcessor b;
     b.setStateInformation (state.getData(), int (state.getSize()));
-    for (auto& v : values)
-    {
-        const bool released = juce::String (v.first) == ids::freeze || juce::String (v.first) == ids::seed;
-        const float want = released ? 0.0f : v.second;
-        CHECK (std::abs (getPlain (b, v.first) - want) < 1e-4f, "%s restored %f, want %f", v.first,
-               getPlain (b, v.first), want);
-    }
+    checkStateValues (b, "round trip");
     // Garbage and foreign state are ignored, not crashes.
     const char junk[] = "not a state";
     b.setStateInformation (junk, int (sizeof (junk)));
     CHECK (std::abs (getPlain (b, ids::density) - 0.31f) < 1e-4f, "junk state changed parameters");
+}
+
+// A state saved by the approved P0 build (tests/fixtures/p0-state.bin, written
+// by --write-p0-state at the P0 source) must keep restoring.
+// D5: the state holds parameters only, never captured audio: its size does
+// not change with what the instance has recorded.
+static void testStateExcludesAudio()
+{
+    std::printf ("state excludes captured audio\n");
+    FractureProcessor fresh, played;
+    played.prepareToPlay (48000.0, 512);
+    juce::AudioBuffer<float> b (2, 512);
+    juce::MidiBuffer m;
+    int64_t n = 0;
+    for (int k = 0; k < 300; ++k) { fillGuitar (b, 48000.0, n); played.processBlock (b, m); }
+    juce::MemoryBlock a, c;
+    fresh.getStateInformation (a);
+    played.getStateInformation (c);
+    CHECK (a == c, "state changed after recording audio (%d vs %d bytes)", int (a.getSize()), int (c.getSize()));
+    CHECK (c.getSize() < 4096, "state is %d bytes", int (c.getSize()));
+    std::printf ("  %d bytes, identical before and after recording 3.2 s\n", int (c.getSize()));
+}
+
+static void testP0State()
+{
+    std::printf ("P0 state restores\n");
+    juce::MemoryBlock p0;
+    CHECK (juce::File (FRACTURE_FIXTURES_DIR "/p0-state.bin").loadFileAsData (p0), "missing P0 state fixture");
+    FractureProcessor b;
+    setParam (b, ids::autoGain, 1.0f);  // must not survive a P0 state
+    b.setStateInformation (p0.getData(), int (p0.getSize()));
+    checkStateValues (b, "P0 state");
 }
 
 static void testAudioThreadAllocations (bool withEditor)
@@ -168,24 +247,230 @@ static void testAudioThreadAllocations (bool withEditor)
             setParam (p, ids::seed, float (k % 9 == 0));
             setParam (p, ids::quality, float ((k / 200) % 4));
             setParam (p, ids::bypass, float ((k / 300) % 2));
+            setParam (p, ids::autoGain, float ((k / 70) % 2));
             p.processBlock (b, m);
         };
         for (int k = 0; k < 400; ++k) block (k);  // warm-up: first-touch thread-local storage
-        g_watched.store (pthread_self());
-        g_allocations.store (0);
+        watchThisThread();
         for (int k = 400; k < 4000; ++k) block (k);
         counted.store (g_allocations.load());
         // Positive control: must be seen. volatile stops clang eliding the malloc/free pair.
         void* volatile probe = std::malloc (64);
         control.store (g_allocations.load() - counted.load());
         std::free (probe);
-        g_watched.store (nullptr);
+        unwatch();
     });
     audio.join();
+    if (! kCountsAllocations)
+    {
+        std::printf ("  allocations: NOT MEASURED (the counter needs macOS, without a sanitizer); stress ran, 3600 callbacks\n");
+        return;
+    }
     CHECK (control.load() >= 1, "positive control not counted: the counter is blind");
     CHECK (counted.load() == 0, "%d allocations on the audio thread", counted.load());
     std::printf ("  allocations in 3600 callbacks: %d (positive control seen: %s)\n", counted.load(),
                  control.load() >= 1 ? "yes" : "NO");
+}
+
+// Logic addresses AU parameters by their index in JUCE's list: sorted by the
+// ID's hash (masked to 31 bits), then stable-sorted by version hint. The P0
+// list below is frozen; parameters added later must come after it.
+static void testAuParameterOrder()
+{
+    std::printf ("AU parameter order (as JUCE's AU wrapper lists it)\n");
+    static const char* const p0Order[] = {
+        "mix", "seed", "size", "time", "pitch", "shape", "quality", "timeRandom", "bypass",
+        "shapeRandom", "freeze", "seedMode", "pitchRandom", "reverb", "density", "feedback", "sizeRandom" };
+    struct Entry { juce::String id; int hash, hint; };
+    FractureProcessor p;
+    std::vector<Entry> now;
+    for (auto* param : p.getParameters())
+        if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (param))
+            now.push_back ({ w->getParameterID(), w->getParameterID().hashCode() & 0x7fffffff, param->getVersionHint() });
+    std::sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hash < b.hash; });
+    std::stable_sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hint < b.hint; });
+    CHECK (now.size() == 18, "%d parameters, want P0's 17 plus autoGain", int (now.size()));
+    for (size_t i = 0; i < 17 && i < now.size(); ++i)
+        CHECK (now[i].id == p0Order[i], "AU index %d: %s, P0 had %s", int (i), now[i].id.toRawUTF8(), p0Order[i]);
+    CHECK (now.back().id == ids::autoGain, "autoGain is not listed last");
+}
+
+// C2: allocations from the very first callback of a new audio thread: cold
+// start, a change of audio thread, and a repeated prepare.
+static void testFirstCallbackAllocations()
+{
+    std::printf ("audio-thread allocations from the first callback (macOS check)\n");
+    FractureProcessor p;
+    p.prepareToPlay (48000.0, 64);
+    auto run = [&] (const char* what)
+    {
+        int counted = 0;
+        std::thread audio ([&]
+        {
+            juce::AudioBuffer<float> b (2, 64);
+            juce::MidiBuffer m;
+            int64_t n = 0;
+            watchThisThread();
+            for (int k = 0; k < 200; ++k)
+            {
+                fillGuitar (b, 48000.0, n);
+                p.processBlock (b, m);
+            }
+            counted = g_allocations.load();
+            unwatch();
+        });
+        audio.join();
+        if (! kCountsAllocations) { std::printf ("  %s: NOT MEASURED\n", what); return; }
+        // Exactly one: dyld creating the thread_local RNG state (stmlib overlay)
+        // on its first use on this thread. Documented; see docs/evidence.
+        std::printf ("  %s: %d allocations in the first 200 callbacks\n", what, counted);
+        CHECK (counted == 1, "%s: %d allocations, want exactly the one thread_local instantiation", what, counted);
+        if (counted != 1) printStacks (counted);
+    };
+    run ("cold start, first audio thread");
+    run ("same instance, a new audio thread");
+    p.prepareToPlay (48000.0, 64);
+    run ("after a repeated prepare, a new audio thread");
+}
+
+// C3 and C6: callback times, report only (a shared CI runner's numbers are
+// not the product's). Steady state at 48 kHz in 64- and 32-frame blocks with
+// automation; and every one of the 12 media changes, whose callback clears
+// and re-initialises the recorded buffer.
+static void testCallbackTiming()
+{
+    std::printf ("callback times (Release build, this machine; report only)\n");
+    using clock = std::chrono::steady_clock;
+    for (int block : { 64, 32 })
+    {
+        FractureProcessor p;
+        p.prepareToPlay (48000.0, block);
+        juce::AudioBuffer<float> b (2, block);
+        juce::MidiBuffer m;
+        int64_t n = 0;
+        std::vector<double> times;
+        const int callbacks = int (30.0 * 48000.0 / block);
+        times.reserve (size_t (callbacks));
+        for (int k = 0; k < callbacks; ++k)
+        {
+            if (k % 50 == 0) setParam (p, ids::size, float ((k / 50) % 10) / 10.0f);
+            fillGuitar (b, 48000.0, n);
+            const auto t0 = clock::now();
+            p.processBlock (b, m);
+            times.push_back (std::chrono::duration<double, std::micro> (clock::now() - t0).count());
+        }
+        std::vector<double> sorted (times.begin() + 100, times.end());  // after the first callbacks
+        std::sort (sorted.begin(), sorted.end());
+        double mean = 0.0;
+        for (double t : sorted) mean += t;
+        mean /= double (sorted.size());
+        const double period = 1e6 * block / 48000.0;
+        std::printf ("  48 kHz / %d (period %.0f us), Digital, 30 s: mean %.1f us (%.1f%%), p99 %.1f, "
+                     "max %.1f us (%.1f%%); first callback %.1f us\n", block, period, mean, 100.0 * mean / period,
+                     sorted[size_t (0.99 * double (sorted.size()))], sorted.back(), 100.0 * sorted.back() / period,
+                     times.front());
+
+        // Second pass: caches flushed (128 MB written) before every callback
+        // while the change is pending, so the clear runs from cold memory.
+        std::vector<unsigned char> flush (size_t (128) << 20);
+        for (bool cold : { false, true })
+        {
+        double worst = 0.0;
+        for (int from = 0; from < 4; ++from)
+            for (int to = 0; to < 4; ++to)
+            {
+                if (from == to) continue;
+                setParam (p, ids::quality, float (from));
+                for (int k = 0; k < int (48000 / block); ++k) { fillGuitar (b, 48000.0, n); p.processBlock (b, m); }
+                CHECK (p.activeQuality.load() == from, "medium %d not active", from);
+                setParam (p, ids::quality, float (to));
+                double at_switch = -1.0, others = 0.0;
+                for (int k = 0; k < int (48000 / block); ++k)
+                {
+                    fillGuitar (b, 48000.0, n);
+                    if (cold && p.qualityPending.load())
+                        for (size_t i = 0; i < flush.size(); i += 64) flush[i] = (unsigned char) (flush[i] + 1);
+                    const int before = p.activeQuality.load();
+                    const auto t0 = clock::now();
+                    p.processBlock (b, m);
+                    const double t = std::chrono::duration<double, std::micro> (clock::now() - t0).count();
+                    if (before != p.activeQuality.load()) at_switch = t; else others = std::max (others, t);
+                }
+                CHECK (at_switch >= 0.0, "medium %d -> %d did not switch", from, to);
+                if (! cold)
+                    std::printf ("    %d -> %d: switching callback %.1f us (%.1f%%), others max %.1f us\n",
+                                 from, to, at_switch, 100.0 * at_switch / period, others);
+                worst = std::max (worst, at_switch);
+            }
+        std::printf ("  worst media change at 48 kHz / %d%s: %.1f us = %.1f%% of the period\n",
+                     block, cold ? ", caches flushed" : "", worst, 100.0 * worst / period);
+        }
+    }
+}
+
+// C5: two instances with different settings, each on its own audio thread,
+// while a third thread automates both and saves their state, give exactly
+// what each gives alone. (Run under ThreadSanitizer too: build-san.)
+static void testConcurrentInstances()
+{
+    std::printf ("two instances on two audio threads, automation and state saves from a third\n");
+    auto configure = [] (FractureProcessor& p, int which)
+    {
+        setParam (p, ids::quality, which == 0 ? 0.0f : 3.0f);
+        setParam (p, ids::timeRandom, which == 0 ? 0.8f : -0.6f);
+        setParam (p, ids::pitchRandom, which == 0 ? 0.5f : 0.9f);
+        setParam (p, ids::density, which == 0 ? 0.7f : 0.3f);
+        p.prepareToPlay (48000.0, 64);
+    };
+    auto render = [] (FractureProcessor& p, std::vector<float>& out)
+    {
+        juce::AudioBuffer<float> b (2, 64);
+        juce::MidiBuffer m;
+        int64_t n = 0;
+        for (int k = 0; k < 1500; ++k)
+        {
+            fillGuitar (b, 48000.0, n);
+            p.processBlock (b, m);
+            out.insert (out.end(), b.getReadPointer (0), b.getReadPointer (0) + 64);
+        }
+    };
+    std::vector<float> alone[2], together[2];
+    for (int w = 0; w < 2; ++w)
+    {
+        FractureProcessor p;
+        configure (p, w);
+        render (p, alone[w]);
+    }
+    FractureProcessor a, b;
+    configure (a, 0);
+    configure (b, 1);
+    std::atomic<bool> done { false };
+    std::thread ta ([&] { render (a, together[0]); });
+    std::thread tb ([&] { render (b, together[1]); });
+    std::thread host ([&]
+    {
+        // Gestures that leave each instance's values where they were, and saves.
+        int k = 0;
+        while (! done.load())
+        {
+            for (auto* p : { &a, &b })
+            {
+                auto* param = p->apvts.getParameter (ids::mix);
+                param->setValueNotifyingHost (param->getValue());
+                juce::MemoryBlock state;
+                p->getStateInformation (state);
+            }
+            if (++k > 100000) break;
+            std::this_thread::yield();
+        }
+    });
+    ta.join();
+    tb.join();
+    done.store (true);
+    host.join();
+    for (int w = 0; w < 2; ++w)
+        CHECK (together[w] == alone[w], "instance %d differs when run concurrently", w);
+    CHECK (alone[0] != alone[1], "the two settings render the same");
 }
 
 static void testEditorSnapshot (const char* path)
@@ -206,13 +491,28 @@ static void testEditorSnapshot (const char* path)
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 2 && juce::String (argv[1]) == "--write-p0-state")
+    {
+        const juce::MemoryBlock state = stateWithTestValues();
+        return juce::File (argv[2]).replaceWithData (state.getData(), state.getSize()) ? 0 : 1;
+    }
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = CountAllocations;
+#endif
     testLayoutsAndAudio();
     testStateRoundTrip();
+    testP0State();
+    testStateExcludesAudio();
+    testAuParameterOrder();
+    testFirstCallbackAllocations();
+    testConcurrentInstances();
+    testCallbackTiming();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = nullptr;
+#endif
     std::printf (g_failures ? "%d FAILURES\n" : "all plug-in tests passed\n", g_failures);
     return g_failures ? 1 : 0;
 }

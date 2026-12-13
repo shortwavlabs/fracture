@@ -1,0 +1,251 @@
+# ctest -V, macOS arm64 (Apple clang 21.0.0, Release), build/ at the commit that last changed this file: src identical to the candidate's 3954a5a. 2026-12-13.
+# Home paths shortened; ctest's own configuration lines removed.
+    Start 1: oracle_render
+
+Test command: build/beads_oracle "build/oracle"
+Working Directory: build
+digital_granular       48000 Hz q=12  rms 0.0736  peak 0.4574  ok
+digital_random_mono    48000 Hz q=12  rms 0.0564  peak 0.3000  ok
+digital_freeze_seed    48000 Hz q=12  rms 0.0389  peak 0.1368  ok
+digital_delay          48000 Hz q=12  rms 0.0805  peak 0.3696  ok
+vintage_granular       32000 Hz q= 8  rms 0.0685  peak 0.3581  ok
+clean_tape_granular    48000 Hz q=12  rms 0.0701  peak 0.2426  ok
+dirty_tape_mono        24000 Hz q= 6  rms 0.0725  peak 0.2653  ok
+feedback_extreme       48000 Hz q=12  rms 0.1585  peak 0.8223  ok
+1/5 Test #1: oracle_render ....................   Passed    0.12 sec
+    Start 2: engine_tests
+
+Test command: build/fracture_tests "build/oracle"
+Working Directory: build
+core vs upstream oracle (bit-exact, native cadence)
+  digital_granular       identical
+  digital_random_mono    identical
+  digital_freeze_seed    identical
+  digital_delay          identical
+  vintage_granular       identical
+  clean_tape_granular    identical
+  dirty_tape_mono        identical
+  feedback_extreme       identical
+0xFF-filled engine memory renders like upstream
+instance isolation (interleaved, two threads, seeds)
+pot laws (cv_reader.h)
+host block-size independence: 6 rates x 4 media, blocks 1024/32/1/0-37/random 0-2047
+latency, dry path through the rate bridge, bypass
+   44100 Hz  digital          latency  85  dry-path error   -88.4 dB
+   44100 Hz  vintage digital  latency  85  dry-path error   -67.0 dB
+   44100 Hz  clean tape       latency  85  dry-path error   -88.4 dB
+   44100 Hz  dirty tape       latency  85  dry-path gain   -0.85 dB (wow/flutter)
+   48000 Hz  digital          latency  92  dry-path error  -138.7 dB
+   48000 Hz  vintage digital  latency  92  dry-path error   -67.2 dB
+   48000 Hz  clean tape       latency  92  dry-path error  -138.7 dB
+   48000 Hz  dirty tape       latency  92  dry-path gain   -0.85 dB (wow/flutter)
+   88200 Hz  digital          latency 166  dry-path error   -87.0 dB
+   88200 Hz  vintage digital  latency 166  dry-path error   -66.9 dB
+   88200 Hz  clean tape       latency 166  dry-path error   -87.0 dB
+   88200 Hz  dirty tape       latency 166  dry-path gain   -0.84 dB (wow/flutter)
+   96000 Hz  digital          latency 180  dry-path error   -84.9 dB
+   96000 Hz  vintage digital  latency 180  dry-path error   -67.2 dB
+   96000 Hz  clean tape       latency 180  dry-path error   -84.9 dB
+   96000 Hz  dirty tape       latency 180  dry-path gain   -0.84 dB (wow/flutter)
+  176400 Hz  digital          latency 327  dry-path error   -87.0 dB
+  176400 Hz  vintage digital  latency 327  dry-path error   -66.9 dB
+  176400 Hz  clean tape       latency 327  dry-path error   -87.0 dB
+  176400 Hz  dirty tape       latency 327  dry-path gain   -0.84 dB (wow/flutter)
+  192000 Hz  digital          latency 355  dry-path error   -85.8 dB
+  192000 Hz  vintage digital  latency 355  dry-path error   -67.0 dB
+  192000 Hz  clean tape       latency 355  dry-path error   -85.8 dB
+  192000 Hz  dirty tape       latency 355  dry-path gain   -0.84 dB (wow/flutter)
+tail after the input stops (48 kHz; seconds until below -90 dBFS RMS, of 60 s; host is told 40 s)
+                   digital  vintage    clean    dirty
+  default preset       2.5      7.4     11.9   >  60 
+  reverb max          10.8     32.5     19.4   >  60 
+  feedback 0.9         4.3      7.5     12.1   >  60 
+  feedback max         4.3      7.5     12.1   >  60 
+  fb+rev max          10.7     32.6     20.0   >  60 
+  delay, fb 0.9     >  60    >  60    >  60    >  60 
+  delay, fb max     >  60    >  60    >  60    >  60 
+  freeze held       >  60    >  60    >  60    >  60 
+seed under automation (48 kHz; presses every 0.5 s, held 20 ms)
+  granular, gated (momentary grains)   again: identical; 48-frame blocks: identical; 1024-frame blocks: differs; after a second prepare: identical
+  granular, continuous                 again: identical; 48-frame blocks: identical; 1024-frame blocks: identical; after a second prepare: identical
+  delay, taps (tap tempo)              again: identical; 48-frame blocks: identical; 1024-frame blocks: differs; after a second prepare: identical
+rate bridge (Digital, Mix 0: output = 0.75 x input through host -> 48 kHz -> host)
+   44100 Hz  response dB: -0.000 -0.000 +0.000 -0.000 -0.000 +0.001 -0.712 -14.087 (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)
+           1 kHz pitch error +0.000000 cents
+   88200 Hz  response dB: -0.001 -0.000 +0.000 -0.000 -0.000 -0.001 +0.001 -1.614 (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)
+           1 kHz pitch error +0.000000 cents
+   96000 Hz  response dB: -0.001 -0.001 +0.000 -0.001 -0.000 -0.000 +0.001 -1.608 (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)
+           1 kHz pitch error +0.000000 cents
+  176400 Hz  response dB: -0.001 -0.000 +0.000 -0.000 -0.000 -0.001 +0.001 -1.614 (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)
+           1 kHz pitch error +0.000000 cents
+  192000 Hz  response dB: -0.001 -0.001 +0.000 -0.001 -0.000 -0.000 +0.001 -1.608 (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)
+           1 kHz pitch error +0.000000 cents
+  10 minutes at 44.1 kHz, blocks 0..1023: delay moved -0.000000 samples, fifo errors 0
+   44100 Hz via 32 kHz: response +0.000..+0.018 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+   48000 Hz via 32 kHz: response -0.000..+0.018 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+   88200 Hz via 32 kHz: response -0.000..+0.018 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+   96000 Hz via 32 kHz: response +0.000..+0.019 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+  176400 Hz via 32 kHz: response -0.000..+0.018 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+  192000 Hz via 32 kHz: response -0.000..+0.018 dB to 12000 Hz, 1 kHz pitch error +0.000000 cents
+   44100 Hz via 24 kHz: response -0.000..+0.024 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+   48000 Hz via 24 kHz: response +0.000..+0.025 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+   88200 Hz via 24 kHz: response -0.000..+0.024 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+   96000 Hz via 24 kHz: response +0.000..+0.025 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+  176400 Hz via 24 kHz: response -0.000..+0.024 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+  192000 Hz via 24 kHz: response -0.000..+0.024 dB to  9000 Hz, 1 kHz pitch error +0.000000 cents
+   96000 ->  48000 Hz: 30000 Hz tone, spur at 18000 Hz:  -92.9 dB
+   96000 ->  48000 Hz: 26000 Hz tone, spur at 22000 Hz:  -82.8 dB
+  192000 ->  48000 Hz: 40000 Hz tone, spur at  8000 Hz: -102.8 dB
+   48000 ->  44100 Hz: 23000 Hz tone, spur at 21100 Hz:  -87.6 dB
+   88200 ->  48000 Hz: 30000 Hz tone, spur at 18000 Hz:  -91.9 dB
+   48000 ->  32000 Hz: 20000 Hz tone, spur at 12000 Hz:  -91.6 dB
+   44100 ->  24000 Hz: 15000 Hz tone, spur at  9000 Hz:  -91.9 dB
+  192000 ->  24000 Hz: 20000 Hz tone, spur at  4000 Hz: -102.7 dB
+   24000 ->  48000 Hz: 10000 Hz tone, spur at 14000 Hz:  -79.6 dB
+   32000 ->  44100 Hz: 12000 Hz tone, spur at 20000 Hz:  -86.4 dB
+   48000 ->  96000 Hz: 20000 Hz tone, spur at 28000 Hz:  -81.5 dB
+stability: feedback 1, reverb 1, all randomizers, 30 s per case
+wet output, freeze, seed, delay mode (48 kHz digital)
+qualification: 4 media x granular, reverse, delay, freeze, seed gated, randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS of the last 8 s)
+               digital  vintage    clean    dirty
+  granular       -33.7    -32.6    -33.0    -33.2
+  reverse        -26.2    -26.5    -26.9    -24.6
+  delay          -17.2    -17.9    -18.8    -19.2
+  freeze         -34.1    -31.7    -38.0    -35.3
+  seed gated     -45.2    -36.1    -30.4    -44.7
+  random min     -27.5    -29.2    -27.0    -25.4
+  random max     -22.4    -21.2    -21.8    -21.5
+  auto gain      -29.0    -27.3    -27.4    -27.1
+quality change deferred while frozen, applied after
+all engine tests passed
+2/5 Test #2: engine_tests .....................   Passed   21.01 sec
+    Start 3: input_stage_tests
+
+Test command: build/fracture_input_stage_tests
+Working Directory: build
+overlay GainControl vs unmodified upstream (bit-exact)
+  48000 Hz, soft clip mode 0, automatic identical
+  48000 Hz, soft clip mode 0, manual    identical
+  48000 Hz, soft clip mode 1, automatic identical
+  48000 Hz, soft clip mode 1, manual    identical
+  48000 Hz, soft clip mode 2, automatic identical
+  48000 Hz, soft clip mode 2, manual    identical
+  32000 Hz, soft clip mode 0, automatic identical
+  32000 Hz, soft clip mode 0, manual    identical
+  32000 Hz, soft clip mode 1, automatic identical
+  32000 Hz, soft clip mode 1, manual    identical
+  32000 Hz, soft clip mode 2, automatic identical
+  32000 Hz, soft clip mode 2, manual    identical
+  24000 Hz, soft clip mode 0, automatic identical
+  24000 Hz, soft clip mode 0, manual    identical
+  24000 Hz, soft clip mode 1, automatic identical
+  24000 Hz, soft clip mode 1, manual    identical
+  24000 Hz, soft clip mode 2, automatic identical
+  24000 Hz, soft clip mode 2, manual    identical
+AUTO GAIN behaviour (48 kHz Digital; gain = output / input)
+  -40 dBFS sine: gain 1.80 at 0.5 s (ignore phase), 40.00 at 3 s, 40.00 at 7 s
+  -3 dBFS sine: gain 1.275 after learning (0.9 / peak = 1.271)
+  -20 dBFS learned gain 9.03; after 30 s at a -80 dBFS floor: 12.12 (noise amplification in pauses)
+  transient -1 dBFS for 50 ms on -20 dBFS: gain 9.03 -> 3.50, 1.84 after 1 s, 3.53 after 5 s
+AUTO GAIN with playing-like input (48 kHz)
+  dynamic picking (-30 / -6 dBFS every 250 ms): gain between 1.83 and 18.06
+  sustained chord decaying 24 dB over 4 s: gain 3.61 -> 3.70 (slow release: the tail is not pulled up)
+  -6 dBFS pluck after 30 s of silence (gain 12.12): output peak 6.00 (+15.6 dBFS) in its first 100 ms
+AUTO GAIN through the engine at 44.1 and 48 kHz (Mix dry; per 0.5 s window)
+  Digital         gain at 0.5 s 1.34, 3 s 14.60, 8.5 s 22.57; phase 0, -0, -0 deg; 44.1 vs 48 kHz gain differs by at most 0.00%
+  Vintage Digital gain at 0.5 s 1.34, 3 s 14.61, 8.5 s 22.59; phase 0, -0, 0 deg; 44.1 vs 48 kHz gain differs by at most 0.00%
+  Clean Tape      gain at 0.5 s 1.34, 3 s 14.60, 8.5 s 22.57; phase 0, -0, -0 deg; 44.1 vs 48 kHz gain differs by at most 0.00%
+  Dirty Tape      gain at 0.5 s 1.31, 3 s 12.60, 8.5 s 21.87; phase 162, -156, 60 deg; 44.1 vs 48 kHz gain differs by at most 0.00%
+AUTO GAIN toggling (crossfade 50 ms, -20 dBFS sine, 48 kHz Digital)
+  on -> off: gain 8.91 -> 1.00 (-19.0 dB) over 50 ms, monotonic yes; max step 0.0260 (steady at the larger gain: 0.0260)
+  off -> on: gain 1.12 -> 9.03 (+18.2 dB) over 50 ms, monotonic yes; max step 0.0260 (steady at the larger gain: 0.0260)
+all input stage tests passed
+3/5 Test #3: input_stage_tests ................   Passed    0.38 sec
+    Start 4: p0_reference
+
+Test command: build/fracture_p0_reference "check" "tests/fixtures/p0-reference.txt"
+Working Directory: build
+INTENDED: defaults/dirty/44100 (639224224f9bfc1e vs 5ecb3204534d9362)
+INTENDED: defaults/dirty/48000 (caee7afda6d0e926 vs 4aa8fd962957a970)
+INTENDED: defaults/dirty/88200 (47d5db0aaa73925e vs 12dc35a351278816)
+INTENDED: defaults/dirty/96000 (5cfca94e85ac170e vs 36dc69706134e516)
+INTENDED: defaults/dirty/176400 (b06938c9556f3d61 vs a4d27ad867990bbc)
+INTENDED: defaults/dirty/192000 (8482b889bf1ce17e vs c1726fbc761a5a37)
+INTENDED: busy/dirty/44100 (ba4fc31f1541eca3 vs 649f88ecbb034951)
+INTENDED: busy/dirty/48000 (7e5df86c0d5b4d86 vs 0d8ee655cce18af1)
+INTENDED: busy/dirty/88200 (690943f734d17d1d vs 0304c4886f16b64a)
+INTENDED: busy/dirty/96000 (e46bb6345a66651b vs 2a5f9d43c703b965)
+INTENDED: busy/dirty/176400 (36d6b5a525fb83ac vs bbdc293d151290b9)
+INTENDED: busy/dirty/192000 (ec2168c2c6e19b55 vs d15799c107525fc4)
+INTENDED: delay_freeze_seed/dirty/44100 (61cbf1cbe3973756 vs 601ac1320c3ff60b)
+INTENDED: delay_freeze_seed/dirty/48000 (535c77d052274769 vs 8b5183b6d17e02db)
+INTENDED: delay_freeze_seed/dirty/88200 (eaa4ad2f966b5ada vs 6cc2c01dafe8f33b)
+INTENDED: delay_freeze_seed/dirty/96000 (9925e7430f0b7e46 vs 798f494af49f9182)
+INTENDED: delay_freeze_seed/dirty/176400 (ffc09a5e39e10e1a vs 09a56ab279dec097)
+INTENDED: delay_freeze_seed/dirty/192000 (6f71fc818144a878 vs 62e6a16e2a055cd2)
+intended difference, dirty: P1B: the firmware's input soft clip for Dirty Tape (AUTO GAIN off, unity manual gain). Residual about -21 dB re. P0 at 48 kHz; with that soft clip disabled in a diagnostic build, all 72 renders match P0. Digests pinned at the P1B commit (2026-12-13).
+54 of 72 renders identical to P0, 18 differ as intended
+4/5 Test #4: p0_reference .....................   Passed    3.08 sec
+    Start 5: plugin_tests
+
+Test command: build/fracture_plugin_tests "build/fracture_editor.png"
+Working Directory: build
+layouts, latency, audio at 44.1/48/96 kHz, both input layouts
+  mono   in   44100 Hz  latency  85  output rms 0.061
+  mono   in   48000 Hz  latency  92  output rms 0.061
+  mono   in   96000 Hz  latency 180  output rms 0.061
+  stereo in   44100 Hz  latency  85  output rms 0.065
+  stereo in   48000 Hz  latency  92  output rms 0.065
+  stereo in   96000 Hz  latency 180  output rms 0.065
+state round trip
+P0 state restores
+state excludes captured audio
+  779 bytes, identical before and after recording 3.2 s
+AU parameter order (as JUCE's AU wrapper lists it)
+audio-thread allocations from the first callback (macOS check)
+  cold start, first audio thread: 1 allocations in the first 200 callbacks
+  same instance, a new audio thread: 1 allocations in the first 200 callbacks
+  after a repeated prepare, a new audio thread: 1 allocations in the first 200 callbacks
+two instances on two audio threads, automation and state saves from a third
+callback times (Release build, this machine; report only)
+  48 kHz / 64 (period 1333 us), Digital, 30 s: mean 4.4 us (0.3%), p99 6.5, max 30.6 us (2.3%); first callback 4.1 us
+    0 -> 1: switching callback 19.5 us (1.5%), others max 15.2 us
+    0 -> 2: switching callback 15.2 us (1.1%), others max 16.1 us
+    0 -> 3: switching callback 20.1 us (1.5%), others max 9.8 us
+    1 -> 0: switching callback 10.5 us (0.8%), others max 14.0 us
+    1 -> 2: switching callback 12.7 us (1.0%), others max 10.9 us
+    1 -> 3: switching callback 19.2 us (1.4%), others max 14.1 us
+    2 -> 0: switching callback 12.1 us (0.9%), others max 9.3 us
+    2 -> 1: switching callback 11.7 us (0.9%), others max 14.7 us
+    2 -> 3: switching callback 15.0 us (1.1%), others max 12.6 us
+    3 -> 0: switching callback 12.3 us (0.9%), others max 11.9 us
+    3 -> 1: switching callback 12.2 us (0.9%), others max 22.3 us
+    3 -> 2: switching callback 14.2 us (1.1%), others max 18.0 us
+  worst media change at 48 kHz / 64: 20.1 us = 1.5% of the period
+  worst media change at 48 kHz / 64, caches flushed: 20.5 us = 1.5% of the period
+  48 kHz / 32 (period 667 us), Digital, 30 s: mean 2.1 us (0.3%), p99 3.2, max 20.7 us (3.1%); first callback 2.2 us
+    0 -> 1: switching callback 8.5 us (1.3%), others max 6.4 us
+    0 -> 2: switching callback 9.9 us (1.5%), others max 12.5 us
+    0 -> 3: switching callback 13.5 us (2.0%), others max 15.0 us
+    1 -> 0: switching callback 8.9 us (1.3%), others max 5.7 us
+    1 -> 2: switching callback 11.2 us (1.7%), others max 17.3 us
+    1 -> 3: switching callback 16.0 us (2.4%), others max 17.3 us
+    2 -> 0: switching callback 9.0 us (1.4%), others max 9.5 us
+    2 -> 1: switching callback 8.3 us (1.3%), others max 15.7 us
+    2 -> 3: switching callback 13.5 us (2.0%), others max 16.6 us
+    3 -> 0: switching callback 8.8 us (1.3%), others max 15.9 us
+    3 -> 1: switching callback 8.5 us (1.3%), others max 16.3 us
+    3 -> 2: switching callback 8.4 us (1.3%), others max 18.7 us
+  worst media change at 48 kHz / 32: 16.0 us = 2.4% of the period
+  worst media change at 48 kHz / 32, caches flushed: 22.8 us = 3.4% of the period
+audio-thread allocations, editor closed, automation from the audio thread
+  allocations in 3600 callbacks: 0 (positive control seen: yes)
+audio-thread allocations, editor open, automation from the audio thread
+  allocations in 3600 callbacks: 0 (positive control seen: yes)
+editor snapshot -> build/fracture_editor.png
+all plug-in tests passed
+5/5 Test #5: plugin_tests .....................   Passed    1.40 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =  26.00 sec

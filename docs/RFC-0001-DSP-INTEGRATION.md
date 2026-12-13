@@ -1,5 +1,12 @@
 # RFC 0001 — preserve the engine, replace the hardware boundary
-Date: 2026-12-13 • proposed implementation, no completed validation
+Date: 2026-12-13 • P0 implemented and approved (see [UPSTREAM-MODIFICATIONS](UPSTREAM-MODIFICATIONS.md) and [P0 evidence](evidence/P0-verification.md)); P1 revision below
+
+## Revision for P1 (2026-12-13)
+- **Platforms:** macOS arm64 AU and VST3, Windows x86-64 VST3, Linux x86-64 VST3. No Standalone in production targets; the approved P0 Standalone stays in the preserved baseline only.
+- **Portability patches** go in the existing overlay, never into the pinned upstream tree, each with bit-identical evidence against the pristine oracle (for example the `processor.cc` VLAs, which MSVC rejects). Each platform's engine is compared with the oracle built in the same job; a cross-platform floating-point difference is measured and explained, not assumed.
+- **AUTO GAIN:** vendor the upstream gain-control sources byte-identical (extending the pinned closure and its checksums) rather than transcribing them; default off. With AUTO GAIN off, renders must stay bit-identical to the frozen P0 reference (`tests/fixtures/p0-reference.txt`).
+- **Rates:** 44.1, 48, 88.2, 96, 176.4 and 192 kHz, each qualified per quality.
+- The original proposal below is kept as written.
 
 ## Evidence available now
 Direct inspection of [upstream README](https://github.com/pichenettes/eurorack/blob/master/README.md), [processor.h](https://github.com/pichenettes/eurorack/blob/master/beads/dsp/processor.h), [processor.cc](https://github.com/pichenettes/eurorack/blob/master/beads/dsp/processor.cc), [beads.cc](https://github.com/pichenettes/eurorack/blob/master/beads/beads.cc), [cv_reader.h](https://github.com/pichenettes/eurorack/blob/master/beads/cv_reader.h) and [desktop test](https://github.com/pichenettes/eurorack/blob/master/beads/test/beads_test.cc) confirms a discrete FX processor and desktop examples. README says desktop builds were made; original hardware firmware build/run is not verified by its author. No local compile or comparison has been performed for FRACTURE.

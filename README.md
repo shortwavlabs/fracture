@@ -2,14 +2,21 @@
 
 An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP. Original pedal presentation and JUCE host integration; no Eurorack CV connections.
 
-**Status (2026-12-13): P0 engineering prototype.** Standalone, AU and VST3 build on macOS (Apple Silicon). The integrated engine is bit-identical to upstream Beads at its native rates, and the automated and `auval` checks pass. The owner's guitar audition is pending. Only Digital quality at 44.1/48 kHz is the audition target; the other qualities and delay mode are unauditioned. Not a release. Evidence: [docs/evidence/P0-verification.md](docs/evidence/P0-verification.md).
+**Status (2026-12-13): P0 approved; P1 candidate 0.2.0-p1 awaiting audition.** The owner auditioned the P0 AU with a guitar in Logic Pro 13 and approved it ([evidence](docs/evidence/P0-verification.md)). P1 ([plan](docs/P1-PLAN.md), [verification](docs/evidence/P1-verification.md), [audition checklist](docs/P1-AUDITION-CHECKLIST.md)) targets macOS AU and VST3, Windows VST3 and Linux VST3, with no Standalone. The macOS (Apple Silicon), Linux and Windows (x86-64) builds pass their tests and pluginval in CI; only the macOS AU has been played in a DAW. Not a release.
 
-## Build (macOS, Apple Silicon)
+## Build
+
+Get JUCE first (the upstream DSP is vendored):
+
+```bash
+git submodule update --init --depth 1 third_party/JUCE
+```
+
+### macOS (Apple Silicon)
 
 Requires the Xcode command-line tools and CMake 3.22 or later.
 
 ```bash
-git submodule update --init --depth 1 third_party/JUCE
 cmake -S . -B build
 cmake --build build -j 8
 (cd build && ctest --output-on-failure)
@@ -17,16 +24,43 @@ cmake --build build -j 8
 
 Outputs in `build/Fracture_artefacts/Release/`:
 
-- `Standalone/FRACTURE.app`
 - `AU/FRACTURE.component`: copy to `~/Library/Audio/Plug-Ins/Components/`
 - `VST3/FRACTURE.vst3`: copy to `~/Library/Audio/Plug-Ins/VST3/`
 
 The builds are ad-hoc signed for local use only. They are not notarized.
 
-## Play it (Standalone)
+### Linux (x86-64)
 
-1. Open `FRACTURE.app` and allow microphone access when macOS asks.
-2. Open **Options → Audio/MIDI Settings**. Choose your interface, input 1 for guitar, and 48 kHz (or 44.1 kHz). Untick **Mute audio input**: the JUCE standalone mutes input by default.
+Tested on Ubuntu 22.04 (glibc 2.35) with GCC 11. Packages:
+
+```bash
+sudo apt-get install cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev
+```
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The plug-in tests open an editor, so a headless machine needs a display (`xvfb-run -a ctest …`). Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `~/.vst3/`.
+
+### Windows (x86-64)
+
+Tested in CI with Visual Studio 18 (MSVC 19.52, C++ desktop workload) and its CMake, from a Git Bash prompt. MSVC cannot build the unmodified upstream sources the tests use as their oracle, so `engine_tests` needs oracle renders made on Linux or macOS (`build/beads_oracle <dir>` there; CI copies Linux's). Without them it fails on the missing renders.
+
+```bash
+cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE=<dir with the oracle renders>
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\Common Files\VST3\` (needs administrator rights). The binaries are not signed.
+
+## Play it (in a DAW)
+
+1. Install the AU or VST3 as above and rescan plug-ins in your host.
+2. Put FRACTURE on a mono or stereo audio track with your guitar input, and turn on input monitoring.
 3. Start from the defaults: Digital quality, Density 90 %, Mix 60 %, Time 20 %. Time sets how far back in the recording the grains read: about 1.7 s at the default, so the texture trails your playing. Turn Time down for a tighter texture, up for longer echoes. The buffer starts empty, so after launch or a quality change the first wet sound takes that long to appear. Raise Mix for more texture. FREEZE holds a texture. SEED / TAP plays gated grains; hold it for 4 s to return to continuous.
 
 ## Start here
@@ -40,7 +74,7 @@ The builds are ad-hoc signed for local use only. They are not notarized.
 
 ## Project direction
 
-AU/VST3/standalone, first on Apple Silicon; stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality and bypass. A basic native JUCE editor is sufficient for the prototype. Blender assets and polished editor follow only once DSP works.
+AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality and bypass. A basic native JUCE editor is sufficient for the prototype. Blender assets and polished editor follow only once DSP works.
 
 The upstream project is [pichenettes/eurorack](https://github.com/pichenettes/eurorack/tree/master/beads). FRACTURE is an independent adaptation and is not affiliated with or endorsed by the original manufacturer.
 
