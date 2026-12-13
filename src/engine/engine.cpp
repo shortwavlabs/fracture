@@ -170,6 +170,7 @@ void Engine::Prepare(double host_rate, const EngineSettings& s, bool mono) {
   pending_ = false;
   fifo_errors_ = 0;
   controls_.Snap(s.pots);
+  core_.Reset();  // a second prepare renders as the first
   ApplyConfig(s.quality, mono, true);
   input_.Snap(s.auto_gain);
 }

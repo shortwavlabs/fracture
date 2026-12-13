@@ -603,6 +603,99 @@ static void TestBehaviour() {
 // bounded (peak < 2), not run away (the last second no louder than 4x the
 // loudest earlier second) and audible (RMS over the render > 1e-3).
 
+// --- 9. Tail: how long the output sounds after the input stops -----------------
+
+// Seconds from |from| to the end of the last 50 ms window above -90 dBFS RMS
+// (either channel); negative: still above at the end.
+static double TailSeconds(const Render& r, size_t from, double rate) {
+  const size_t w = size_t(rate * 0.05);
+  const double threshold = std::pow(10.0, -90.0 / 20.0);
+  double tail = 0.0;
+  for (size_t i = from; i + w <= r.l.size(); i += w) {
+    double acc = 0.0;
+    for (size_t k = i; k < i + w; ++k) acc += std::max(double(r.l[k]) * r.l[k], double(r.r[k]) * r.r[k]);
+    if (std::sqrt(acc / double(w)) > threshold) tail = double(i + w - from) / rate;
+  }
+  return r.l.size() - from - size_t(tail * rate) < w ? -tail : tail;
+}
+
+static void TestTail() {
+  std::printf("tail after the input stops (48 kHz; seconds until below -90 dBFS RMS, of 60 s; "
+              "host is told %.0f s)\n", fracture::kTailSeconds);
+  const double rate = 48000.0;
+  struct Case { const char* name; std::function<void(EngineSettings&)> set; bool freeze, decays; };
+  const Case cases[] = {
+      {"default preset", [](EngineSettings&) {}, false, true},
+      {"reverb max", [](EngineSettings& s) { s.pots.reverb = 1.0f; }, false, true},
+      {"feedback 0.9", [](EngineSettings& s) { s.pots.feedback = 0.9f; }, false, true},
+      {"feedback max", [](EngineSettings& s) { s.pots.feedback = 1.0f; }, false, true},
+      {"fb+rev max", [](EngineSettings& s) { s.pots.feedback = 1.0f; s.pots.reverb = 1.0f; }, false, true},
+      {"delay, fb 0.9", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 0.9f; }, false, false},
+      {"delay, fb max", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 1.0f; }, false, false},
+      {"freeze held", [](EngineSettings&) {}, true, false},
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  std::printf("  %-15s", "");
+  for (const char* m : media) std::printf(" %8s", m);
+  std::printf("\n");
+  std::vector<float> x = Guitar(rate, 65.0);
+  for (size_t i = size_t(5.0 * rate); i < x.size(); ++i) x[i] = 0.0f;
+  for (const Case& c : cases) {
+    std::printf("  %-15s", c.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = GuitarDefault();
+      s.quality = Quality(q);
+      c.set(s);
+      Engine e;
+      e.Prepare(rate, s, true);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 512; },
+                           [&](size_t pos, EngineSettings& cur) { cur.freeze = c.freeze && pos >= size_t(4.9 * rate); });
+      const double t = TailSeconds(r, size_t(5.0 * rate), rate);
+      if (t < 0) std::printf("   >%4.0f ", -t); else std::printf(" %8.1f", t);
+      // Dirty Tape's input soft clip (P1B) leaves a -55 dBFS floor in silence.
+      if (c.decays && Quality(q) != Quality::kDirtyTape)
+        CHECK(t >= 0 && t <= fracture::kTailSeconds, "%s %s: tail %.1f s exceeds the reported %.0f s",
+              c.name, media[q], t, fracture::kTailSeconds);
+    }
+    std::printf("\n");
+  }
+}
+
+// --- 10. Seed under automation: determinism and tap tempo ----------------------
+
+static void TestSeedAutomation() {
+  std::printf("seed under automation (48 kHz; presses every 0.5 s, held 20 ms)\n");
+  const double rate = 48000.0;
+  const auto x = Guitar(rate, 6.0);
+  const size_t period = size_t(rate / 2), held = 960;
+  struct Mode { const char* name; bool delay, gated; };
+  for (const Mode& m : {Mode{"granular, gated (momentary grains)", false, true},
+                        Mode{"granular, continuous", false, false},
+                        Mode{"delay, taps (tap tempo)", true, true}}) {
+    EngineSettings s = GuitarDefault();
+    s.seed_gated = m.gated;
+    if (m.delay) s.pots.size = 1.0f;
+    auto press = [&](size_t pos, EngineSettings& cur) { cur.seed_pressed = pos % period < held; };
+    auto render = [&](int block, Engine* reuse) {
+      Engine fresh;
+      Engine& e = reuse ? *reuse : fresh;
+      e.Prepare(rate, s, true);
+      return RunEngine(e, x, nullptr, s, [=](size_t) { return block; }, press);
+    };
+    const Render a = render(64, nullptr);
+    const bool same_run = render(64, nullptr).l == a.l;
+    const bool aligned = render(48, nullptr).l == a.l;   // 48 and 64 both divide the press times
+    const bool coarse = render(1024, nullptr).l == a.l;  // presses land up to 1023 frames late
+    Engine reused;
+    render(64, &reused);
+    const bool reprepared = render(64, &reused).l == a.l;
+    std::printf("  %-36s again: %s; 48-frame blocks: %s; 1024-frame blocks: %s; after a second prepare: %s\n",
+                m.name, same_run ? "identical" : "DIFFERS", aligned ? "identical" : "DIFFERS",
+                coarse ? "identical" : "differs", reprepared ? "identical" : "differs");
+    CHECK(same_run && aligned && reprepared, "%s: not deterministic", m.name);
+  }
+}
+
 static void TestQualificationMatrix() {
   std::printf("qualification: 4 media x granular, reverse, delay, freeze, seed gated, "
               "randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS of the last 8 s)\n");
@@ -708,6 +801,8 @@ int main(int argc, char** argv) {
   TestPotLaws();
   TestBlockSizeIndependence();
   TestLatencyAndBypass();
+  TestTail();
+  TestSeedAutomation();
   TestRateBridge();
   TestStability();
   TestBehaviour();

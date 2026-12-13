@@ -46,6 +46,11 @@ class BeadsCore {
   explicit BeadsCore(uint32_t seed = kUpstreamSeed, uint8_t fill = 0);
   ~BeadsCore();
   BeadsCore(const BeadsCore&) = delete;
+
+  // Back to the state the constructor left (memory, processor, random
+  // state), so that rendering again after a host's prepare is identical.
+  // No allocation; clears 832 KiB, so not for the audio thread.
+  void Reset();
   BeadsCore& operator=(const BeadsCore&) = delete;
 
   // Real-time safe (no allocation); clears the delay memory, as upstream does.
@@ -68,6 +73,8 @@ class BeadsCore {
   std::vector<uint16_t> reverb_memory_;
   std::unique_ptr<unsigned char[]> processor_storage_;
   beads::Processor* processor_ = nullptr;
+  const uint32_t seed_;
+  const uint8_t fill_;
   uint32_t rng_state_;
   Quality quality_ = Quality::kDigital;
   bool mono_ = false;

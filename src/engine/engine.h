@@ -20,6 +20,12 @@
 
 namespace fracture {
 
+// What the host is told the tail lasts (getTailLengthSeconds): the longest
+// decaying tail measured, 37.3 s (feedback and reverb at maximum, Dirty Tape
+// without its input soft clip). Delay mode at high feedback and Freeze sound
+// longer, and since P1B Dirty Tape does not fall silent. See TestTail.
+constexpr double kTailSeconds = 40.0;
+
 // Raw panel positions in [0, 1]; 0.5 is the center of every pot.
 struct PotPositions {
   float density = 0.5f, time = 0.5f, size = 0.5f, shape = 0.5f, pitch = 0.5f;

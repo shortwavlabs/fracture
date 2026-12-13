@@ -5,6 +5,7 @@
 #include "beads_core.h"
 
 #include <cassert>
+#include <algorithm>
 #include <cstring>
 #include <new>
 
@@ -53,9 +54,20 @@ BeadsCore::BeadsCore(uint32_t seed, uint8_t fill)
     : delay_memory_(3 * kBankSize, fill),
       reverb_memory_(kReverbSamples, static_cast<uint16_t>(fill * 0x0101u)),
       processor_storage_(new unsigned char[sizeof(beads::Processor)]),
-      rng_state_(seed) {
-  std::memset(processor_storage_.get(), fill, sizeof(beads::Processor));
+      seed_(seed),
+      fill_(fill) {
+  Reset();
+}
+
+void BeadsCore::Reset() {
+  if (processor_) processor_->~Processor();
+  std::fill(delay_memory_.begin(), delay_memory_.end(), fill_);
+  std::fill(reverb_memory_.begin(), reverb_memory_.end(), static_cast<uint16_t>(fill_ * 0x0101u));
+  std::memset(processor_storage_.get(), fill_, sizeof(beads::Processor));
   processor_ = new (processor_storage_.get()) beads::Processor();
+  rng_state_ = seed_;
+  quality_ = Quality::kDigital;
+  mono_ = false;
 
   uint8_t* banks[3] = {
     delay_memory_.data(),
