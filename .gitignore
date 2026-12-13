@@ -1,0 +1,9 @@
+# Build trees and local outputs (never committed)
+build/
+build-*/
+/out/
+
+# Agent coordination state (local, private)
+.agent-state/
+
+.DS_Store

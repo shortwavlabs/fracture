@@ -1,0 +1,70 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.1.0-p0",
+  "product_version": "0.1.0",
+  "created": "2026-12-13T16:21:28Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p0-approved-20261213/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "906673f7b4fde95889ff4c51e3b1c07930df378b283811d7f6c85cea716be446"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p0-approved-20261213/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "81df85889bbb98813c671187d77633297b2b4c8a506f98edd31b476697ca1f7e"
+    },
+    {
+      "name": "standalone",
+      "path": "auditions/p0-approved-20261213/Standalone/FRACTURE.app/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "69a6113dc0d917b33db050ffd3f72bc129cc6b197bada3aa8a0b2be33ae4430b"
+    }
+  ],
+  "source": {
+    "commit": "cf0264d77410823ed231d7103fa736d56641b934",
+    "dirty": false,
+    "basis": "checkout",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS 26.6.2 arm64 workstation (agent session); built from 23bb2a078d87e74ffdf6f50a5abe7f0c879c4279, code-identical to the recorded checkout; JUCE, eurorack and stmlib pinned by that source",
+    "command": "cmake --build build -j 8 --target Fracture_Standalone Fracture_AU Fracture_VST3",
+    "configuration": "Release; arm64; macOS deployment target 11.0; ad-hoc linker signature",
+    "toolchain": [
+      "clang=Apple clang 21.0.0 (clang-2100.4.1.1)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "docs/evidence/P0-verification.md",
+        "sha256": "609e46f618193631cdf7faaa30eb321121dd973902e7e5a235c2e9c9183bb773"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.1.0-p0/au.tree.txt",
+        "sha256": "e0b82f8829c43103275fab9ae3bfd0c1dd8e50be64ad7c10c356aa0de613df7f"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.1.0-p0/vst3.tree.txt",
+        "sha256": "5c19aa416dd8dd6a86adb6567dadffabff22da233d20f668881c939cbb0fd8b2"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.1.0-p0/standalone.tree.txt",
+        "sha256": "68346aacefa1c6e2ad0f8901f13323a051774d4d02eedfcef1286ac5cc4079f3"
+      }
+    ]
+  }
+}

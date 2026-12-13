@@ -1,0 +1,7 @@
+dir 0o755 - Contents
+file 0o644 c01926dcf1d7f308ee966eb807c024bc99e5c91e18d83dceec8ba5fe1359cc80 Contents/Info.plist
+dir 0o755 - Contents/MacOS
+file 0o644 82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0 Contents/PkgInfo
+dir 0o755 - Contents/Resources
+file 0o755 69a6113dc0d917b33db050ffd3f72bc129cc6b197bada3aa8a0b2be33ae4430b Contents/MacOS/FRACTURE
+file 0o644 718eb4c5a3a5564dd832ae9a36cf649f3ef257ce896dd921693eeb6101bd008a Contents/Resources/RecentFilesMenuTemplate.nib
