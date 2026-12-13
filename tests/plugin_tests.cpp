@@ -17,6 +17,7 @@
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
 // macOS only: elsewhere the stress runs but allocations are NOT MEASURED.
 #if defined(__APPLE__)
+#include <execinfo.h>
 #include <pthread.h>
 extern "C" {
 typedef void(malloc_logger_t)(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
@@ -24,16 +25,33 @@ extern malloc_logger_t* malloc_logger;
 }
 static std::atomic<pthread_t> g_watched { nullptr };
 static std::atomic<int> g_allocations { 0 };
+// The call stacks of the first few counted allocations (backtrace() does not allocate).
+static void* g_stacks[4][16];
+static int g_depths[4];
 static void CountAllocations (uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t)
 {
     if ((type & 2u) != 0 && pthread_equal (pthread_self(), g_watched.load (std::memory_order_relaxed)))
-        g_allocations.fetch_add (1, std::memory_order_relaxed);
+    {
+        const int i = g_allocations.fetch_add (1, std::memory_order_relaxed);
+        if (i < 4) g_depths[i] = backtrace (g_stacks[i], 16);
+    }
+}
+static void printStacks (int count)
+{
+    for (int i = 0; i < std::min (count, 4); ++i)
+    {
+        char** names = backtrace_symbols (g_stacks[i], g_depths[i]);
+        std::printf ("    allocation %d:\n", i + 1);
+        for (int f = 1; f < g_depths[i] && f < 9; ++f) std::printf ("      %s\n", names[f]);
+        std::free (names);
+    }
 }
 static void watchThisThread() { g_watched.store (pthread_self()); g_allocations.store (0); }
 static void unwatch() { g_watched.store (nullptr); }
 static constexpr bool kCountsAllocations = true;
 #else
 static std::atomic<int> g_allocations { 0 };
+static void printStacks (int) {}
 static void watchThisThread() {}
 static void unwatch() {}
 static constexpr bool kCountsAllocations = false;
@@ -230,33 +248,64 @@ static void testAudioThreadAllocations (bool withEditor)
 }
 
 // Logic addresses AU parameters by their index in JUCE's list: sorted by the
-// ID's hash, then stable-sorted by version hint. P0's 17 parameters (hint 1)
-// must keep their positions; parameters added later come after them.
+// ID's hash (masked to 31 bits), then stable-sorted by version hint. The P0
+// list below is frozen; parameters added later must come after it.
 static void testAuParameterOrder()
 {
     std::printf ("AU parameter order (as JUCE's AU wrapper lists it)\n");
+    static const char* const p0Order[] = {
+        "mix", "seed", "size", "time", "pitch", "shape", "quality", "timeRandom", "bypass",
+        "shapeRandom", "freeze", "seedMode", "pitchRandom", "reverb", "density", "feedback", "sizeRandom" };
     struct Entry { juce::String id; int hash, hint; };
-    auto sorted = [] (std::vector<Entry> v)
-    {
-        std::sort (v.begin(), v.end(), [] (auto& a, auto& b) { return a.hash < b.hash; });
-        std::stable_sort (v.begin(), v.end(), [] (auto& a, auto& b) { return a.hint < b.hint; });
-        return v;
-    };
     FractureProcessor p;
-    std::vector<Entry> now, p0;
+    std::vector<Entry> now;
     for (auto* param : p.getParameters())
         if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (param))
-        {
-            const Entry e { w->getParameterID(), w->getParameterID().hashCode() & 0x7fffffff, param->getVersionHint() };
-            now.push_back (e);
-            if (e.id != ids::autoGain) p0.push_back (e);
-        }
-    now = sorted (now);
-    p0 = sorted (p0);
-    CHECK (p0.size() == 17, "P0 had 17 parameters, found %d", int (p0.size()));
-    for (size_t i = 0; i < p0.size(); ++i)
-        CHECK (now[i].id == p0[i].id, "AU index %d: %s, P0 had %s", int (i), now[i].id.toRawUTF8(), p0[i].id.toRawUTF8());
+            now.push_back ({ w->getParameterID(), w->getParameterID().hashCode() & 0x7fffffff, param->getVersionHint() });
+    std::sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hash < b.hash; });
+    std::stable_sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hint < b.hint; });
+    CHECK (now.size() == 18, "%d parameters, want P0's 17 plus autoGain", int (now.size()));
+    for (size_t i = 0; i < 17 && i < now.size(); ++i)
+        CHECK (now[i].id == p0Order[i], "AU index %d: %s, P0 had %s", int (i), now[i].id.toRawUTF8(), p0Order[i]);
     CHECK (now.back().id == ids::autoGain, "autoGain is not listed last");
+}
+
+// C2: allocations from the very first callback of a new audio thread: cold
+// start, a change of audio thread, and a repeated prepare.
+static void testFirstCallbackAllocations()
+{
+    std::printf ("audio-thread allocations from the first callback (macOS check)\n");
+    FractureProcessor p;
+    p.prepareToPlay (48000.0, 64);
+    auto run = [&] (const char* what)
+    {
+        int counted = 0;
+        std::thread audio ([&]
+        {
+            juce::AudioBuffer<float> b (2, 64);
+            juce::MidiBuffer m;
+            int64_t n = 0;
+            watchThisThread();
+            for (int k = 0; k < 200; ++k)
+            {
+                fillGuitar (b, 48000.0, n);
+                p.processBlock (b, m);
+            }
+            counted = g_allocations.load();
+            unwatch();
+        });
+        audio.join();
+        if (! kCountsAllocations) { std::printf ("  %s: NOT MEASURED\n", what); return; }
+        // Exactly one: dyld creating the thread_local RNG state (stmlib overlay)
+        // on its first use on this thread. Documented; see docs/evidence.
+        std::printf ("  %s: %d allocations in the first 200 callbacks\n", what, counted);
+        CHECK (counted == 1, "%s: %d allocations, want exactly the one thread_local instantiation", what, counted);
+        if (counted != 1) printStacks (counted);
+    };
+    run ("cold start, first audio thread");
+    run ("same instance, a new audio thread");
+    p.prepareToPlay (48000.0, 64);
+    run ("after a repeated prepare, a new audio thread");
 }
 
 static void testEditorSnapshot (const char* path)
@@ -289,6 +338,7 @@ int main (int argc, char** argv)
     testStateRoundTrip();
     testP0State();
     testAuParameterOrder();
+    testFirstCallbackAllocations();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");

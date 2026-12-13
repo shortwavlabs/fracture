@@ -286,56 +286,62 @@ static void TestHostRates() {
 // --- B5: switching AUTO GAIN is smooth ----------------------------------------
 
 static void TestToggle() {
-  std::printf("AUTO GAIN toggling (crossfade %.0f ms)\n", InputStage::kToggleSeconds * 1000.0);
+  std::printf("AUTO GAIN toggling (crossfade %.0f ms, -20 dBFS sine, 48 kHz Digital)\n",
+              InputStage::kToggleSeconds * 1000.0);
   InputStage s;
   s.Configure(Quality::kDigital, true);
   s.Snap(true);
   const int rate = 48000;
   const size_t q = 12;
-  beads::FloatFrame in[12], out[12];
   uint64_t t = 0;
-  double prev = 0.0, max_step_steady = 0.0, max_step_switch = 0.0;
-  std::vector<float> gains;  // 1 ms gain estimates during the switch
-  double num = 0.0, den = 0.0;
-  size_t k = 0;
-  auto run = [&](double seconds, bool on, bool measure_switch) {
+  double prev = 0.0;
+  // Runs |seconds|; returns the largest sample-to-sample step, and the gain of
+  // each 1 ms (as <out, in> / <in, in>) when |gains| is given.
+  auto run = [&](double seconds, bool on, std::vector<double>* gains) {
+    beads::FloatFrame in[12], out[12];
+    double max_step = 0.0, num = 0.0, den = 0.0;
     for (size_t pos = 0; pos < size_t(seconds * rate); pos += q) {
-      for (size_t i = 0; i < q; ++i, ++t) {
+      for (size_t i = 0; i < q; ++i, ++t)
         in[i].l = in[i].r = float(0.1 * std::sin(kTwoPi * 220.0 * double(t) / rate));
-      }
       s.Process(on, in, out, q);
       for (size_t i = 0; i < q; ++i) {
-        const double step = std::fabs(out[i].l - prev);
+        max_step = std::max(max_step, std::fabs(out[i].l - prev));
         prev = out[i].l;
-        if (measure_switch) {
-          max_step_switch = std::max(max_step_switch, step);
-          num += double(out[i].l) * in[i].l;
-          den += double(in[i].l) * in[i].l;
-          if (++k % 48 == 0) {  // 1 ms
-            gains.push_back(float(num / den));
-            num = den = 0.0;
-          }
-        } else if (on) {
-          max_step_steady = std::max(max_step_steady, step);
+        num += double(out[i].l) * in[i].l;
+        den += double(in[i].l) * in[i].l;
+        if (gains && (pos + i + 1) % 48 == 0) {
+          gains->push_back(num / den);
+          num = den = 0.0;
         }
       }
     }
+    return max_step;
   };
-  run(8.0, true, false);  // learn: steady state at the automatic gain
-  run(0.1, false, true);  // switch off, measure 100 ms
-  bool monotonic = true;
-  int moving = 0;
-  for (size_t i = 1; i < gains.size(); ++i) {
-    if (gains[i] > gains[i - 1] + 1e-4f) monotonic = false;
-    if (gains[i] < gains[i - 1] - 1e-4f) ++moving;
-  }
-  std::printf("  on -> off: gain %.2f -> %.2f over %d ms, monotonic %s; max step %.4f "
-              "(steady at the larger gain: %.4f)\n", gains.front(), gains.back(), moving,
-              monotonic ? "yes" : "NO", max_step_switch, max_step_steady);
-  CHECK(monotonic, "gain not monotonic while switching");
-  CHECK(moving >= 45, "switch lasted %d ms, want at least 50", moving);
-  CHECK(max_step_switch <= max_step_steady * 1.001, "step %.5f exceeds steady %.5f",
-        max_step_switch, max_step_steady);
+  // |direction| +1: the gain must not fall; -1: must not rise.
+  auto report = [](const char* what, const std::vector<double>& g, int direction, double step,
+                   double steady) {
+    bool monotonic = true;
+    int moving = 0;
+    for (size_t i = 1; i < g.size(); ++i) {
+      if (direction * (g[i] - g[i - 1]) < -1e-4) monotonic = false;
+      if (std::fabs(g[i] - g[i - 1]) > 1e-4) ++moving;
+    }
+    std::printf("  %s: gain %.2f -> %.2f (%+.1f dB) over %d ms, monotonic %s; max step %.4f "
+                "(steady at the larger gain: %.4f)\n", what, g.front(), g.back(),
+                20.0 * std::log10(g.back() / g.front()), moving, monotonic ? "yes" : "NO", step, steady);
+    CHECK(monotonic, "%s: gain not monotonic while switching", what);
+    CHECK(moving >= 45, "%s: switch lasted %d ms, want at least 50", what, moving);
+    CHECK(step <= steady * 1.001, "%s: step %.5f exceeds steady %.5f", what, step, steady);
+  };
+  run(7.0, true, nullptr);  // learn
+  const double steady_on = run(1.0, true, nullptr);
+  std::vector<double> down, up;
+  const double step_down = run(0.1, false, &down);
+  run(3.0, false, nullptr);  // off: the automatic path keeps learning unheard
+  const double step_up = run(0.1, true, &up);  // restarts learning, as the long press
+  const double steady_after = run(1.0, true, nullptr);
+  report("on -> off", down, -1, step_down, steady_on);
+  report("off -> on", up, +1, step_up, std::max(steady_on, steady_after));
 }
 
 int main() {
