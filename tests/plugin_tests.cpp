@@ -114,33 +114,56 @@ static void testLayoutsAndAudio()
     }
 }
 
-static void testStateRoundTrip()
-{
-    std::printf ("state round trip\n");
-    FractureProcessor a;
-    const std::pair<const char*, float> values[] = {
-        { ids::density, 0.31f }, { ids::time, 0.77f }, { ids::size, 0.12f }, { ids::shape, 0.9f },
-        { ids::pitch, 0.66f }, { ids::feedback, 0.44f }, { ids::mix, 0.21f }, { ids::reverb, 0.83f },
-        { ids::timeRandom, 0.1f }, { ids::sizeRandom, 0.95f }, { ids::shapeRandom, 0.3f },
-        { ids::pitchRandom, 0.7f }, { ids::seedMode, 1.0f }, { ids::quality, 2.0f }, { ids::bypass, 1.0f },
-        { ids::freeze, 1.0f }, { ids::seed, 1.0f } };
-    for (auto& v : values) setParam (a, v.first, v.second);
-    juce::MemoryBlock state;
-    a.getStateInformation (state);
+static const std::pair<const char*, float> kStateValues[] = {
+    { ids::density, 0.31f }, { ids::time, 0.77f }, { ids::size, 0.12f }, { ids::shape, 0.9f },
+    { ids::pitch, 0.66f }, { ids::feedback, 0.44f }, { ids::mix, 0.21f }, { ids::reverb, 0.83f },
+    { ids::timeRandom, 0.1f }, { ids::sizeRandom, 0.95f }, { ids::shapeRandom, 0.3f },
+    { ids::pitchRandom, 0.7f }, { ids::seedMode, 1.0f }, { ids::quality, 2.0f }, { ids::bypass, 1.0f },
+    { ids::freeze, 1.0f }, { ids::seed, 1.0f } };
 
-    FractureProcessor b;
-    b.setStateInformation (state.getData(), int (state.getSize()));
-    for (auto& v : values)
+static void checkStateValues (FractureProcessor& b, const char* what)
+{
+    for (auto& v : kStateValues)
     {
         const bool released = juce::String (v.first) == ids::freeze || juce::String (v.first) == ids::seed;
         const float want = released ? 0.0f : v.second;
-        CHECK (std::abs (getPlain (b, v.first) - want) < 1e-4f, "%s restored %f, want %f", v.first,
+        CHECK (std::abs (getPlain (b, v.first) - want) < 1e-4f, "%s: %s restored %f, want %f", what, v.first,
                getPlain (b, v.first), want);
     }
+}
+
+static juce::MemoryBlock stateWithTestValues()
+{
+    FractureProcessor a;
+    for (auto& v : kStateValues) setParam (a, v.first, v.second);
+    juce::MemoryBlock state;
+    a.getStateInformation (state);
+    return state;
+}
+
+static void testStateRoundTrip()
+{
+    std::printf ("state round trip\n");
+    const juce::MemoryBlock state = stateWithTestValues();
+    FractureProcessor b;
+    b.setStateInformation (state.getData(), int (state.getSize()));
+    checkStateValues (b, "round trip");
     // Garbage and foreign state are ignored, not crashes.
     const char junk[] = "not a state";
     b.setStateInformation (junk, int (sizeof (junk)));
     CHECK (std::abs (getPlain (b, ids::density) - 0.31f) < 1e-4f, "junk state changed parameters");
+}
+
+// A state saved by the approved P0 build (tests/fixtures/p0-state.bin, written
+// by --write-p0-state at the P0 source) must keep restoring.
+static void testP0State()
+{
+    std::printf ("P0 state restores\n");
+    juce::MemoryBlock p0;
+    CHECK (juce::File (FRACTURE_FIXTURES_DIR "/p0-state.bin").loadFileAsData (p0), "missing P0 state fixture");
+    FractureProcessor b;
+    b.setStateInformation (p0.getData(), int (p0.getSize()));
+    checkStateValues (b, "P0 state");
 }
 
 static void testAudioThreadAllocations (bool withEditor)
@@ -206,9 +229,15 @@ static void testEditorSnapshot (const char* path)
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 2 && juce::String (argv[1]) == "--write-p0-state")
+    {
+        const juce::MemoryBlock state = stateWithTestValues();
+        return juce::File (argv[2]).replaceWithData (state.getData(), state.getSize()) ? 0 : 1;
+    }
     malloc_logger = CountAllocations;
     testLayoutsAndAudio();
     testStateRoundTrip();
+    testP0State();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");

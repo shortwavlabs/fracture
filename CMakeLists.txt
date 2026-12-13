@@ -75,6 +75,16 @@ if(FRACTURE_BUILD_TESTS)
     add_test(NAME oracle_render COMMAND beads_oracle ${ORACLE_DIR})
     add_test(NAME engine_tests COMMAND fracture_tests ${ORACLE_DIR})
     set_tests_properties(engine_tests PROPERTIES DEPENDS oracle_render)
+
+    # The approved P0 sound, as digests of host-rate engine renders. Exact only
+    # for the toolchain that wrote them; any other reports "not compared" (3),
+    # which CTest shows as skipped, never as passed.
+    add_executable(fracture_p0_reference tests/p0_reference.cpp)
+    target_link_libraries(fracture_p0_reference PRIVATE fracture_engine)
+    target_include_directories(fracture_p0_reference PRIVATE tests)
+    add_test(NAME p0_reference COMMAND fracture_p0_reference check
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/p0-reference.txt)
+    set_tests_properties(p0_reference PROPERTIES SKIP_RETURN_CODE 3)
 endif()
 
 # --- JUCE plug-in
@@ -129,6 +139,8 @@ if(FRACTURE_BUILD_PLUGIN)
         target_compile_definitions(fracture_plugin_tests PRIVATE
             $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
         target_compile_options(fracture_plugin_tests PRIVATE -UNDEBUG)
+        target_compile_definitions(fracture_plugin_tests PRIVATE
+            FRACTURE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
         add_test(NAME plugin_tests COMMAND fracture_plugin_tests
             ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
     endif()
