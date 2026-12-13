@@ -5,7 +5,7 @@ Baseline: Beads DSP and stmlib at the revisions pinned in
 `f4cfa769`, stmlib `e3bd7c9c`). The vendored copy is byte-identical to upstream
 (`SHA256SUMS`, `scripts/verify-upstream.sh`). This file lists every change to upstream
 code, every firmware behaviour FRACTURE reproduces outside upstream code, and every
-deliberate omission. Last updated 2026-12-13 (P1A: portability overlays).
+deliberate omission. Last updated 2026-12-13 (P1A: portability overlays; P1B: input gain control).
 
 ## 1. Modified upstream source
 
@@ -15,6 +15,7 @@ deliberate omission. Last updated 2026-12-13 (P1A: portability overlays).
 | `beads/dsp/processor.cc`, `beads/dsp/granular_processor.h`, `beads/dsp/trigger_generator.cc` (P1) | Their variable-length arrays (4, 7 and 1) become fixed arrays of `kFractureMaxBlockSize` = 24 frames, the firmware's `kMaxCodecBlockSize`, declared in the overlay's `beads/fracture_block_size.h` and asserted; FRACTURE passes at most 12 | Portability: MSVC rejects VLAs |
 | `beads/resources.cc` (P1) | Its two empty pointer tables (`lookup_table_i16_table`, `lookup_table_i8_table`, referenced nowhere) get one null entry. Patched when CMake configures, into the build tree, instead of copying 450 KB; configuring fails if the upstream text is not found | Portability: MSVC rejects zero-size arrays |
 | `beads/dsp/delay_controller.cc` (P1) | When a tap interval truncates to zero samples, `max_delay_ / slice_duration` returns 0 explicitly instead of dividing by zero | Portability: the firmware's Cortex-M core (its reset state does not trap division by zero) and Apple arm64 both return 0; x86 raises SIGFPE. Found by the first Linux CI run (`p0_reference` crashed) and located with UBSan |
+| `beads/gain_control.h`, `gain_control.cc` (P1B) | `Process()` takes float frames instead of the codec's 32-bit integers (no int32 conversion), the codec driver header is not included, and `Init(reset)` starts the manual gain at unity instead of zero | Adaptation: a host delivers floats, and the driver is hardware. The firmware's zero start fades manual gain in after power-up; FRACTURE starts settled. With 24-bit input and that start state, both gain paths are bit-identical to the unmodified file in all three soft-clipping modes (`input_stage_tests`) |
 | `beads/dsp/delay_line.h` (P1) | The two 12-bit `Item` specializations keep their pair of 12-bit samples in 3 explicit bytes (`FracturePacked12x2`) instead of GCC packed bitfields | Portability: MSVC lays out those bitfields in 4 bytes, so the delay buffer, sized for 3, would overflow (memory corruption in Vintage Digital and Clean Tape) |
 
 Each change is marked `FRACTURE MODIFICATION` in the file. `src/engine/beads_core.cpp`
@@ -94,7 +95,7 @@ state store what the panel shows.
 
 | Item | Hardware | FRACTURE P0 | Impact / plan |
 |---|---|---|---|
-| Input gain control (AGC) and per-media input soft clip (`gain_control.cc`) | Automatic input level and tape-style saturation | Not built. Input enters the processor at unity gain, with no gain stage before it | Hot input sounds harsher than the module, most of all in the tape modes. P1: port it, with tests against upstream |
+| Input gain control (AGC) and per-media input soft clip (`gain_control.cc`) | Automatic gain by default (a long press of the media button), or a manual gain; the medium's limiting after it | P0: not built. **P1B: built** (`src/engine/input_stage.cpp`), at the native rate before the processor, as in `beads.cc`. AUTO GAIN on: the automatic gain, unclipped. Off: the lowest manual gain, exactly unity, then the medium's limiting: hard clip at full scale (Digital, Vintage Digital), dynamic soft clip (Clean Tape: only once the input peaks above about 0.68), soft clip (Dirty Tape: always, with its 0.05 bias) | With AUTO GAIN off, Digital, Vintage Digital and Clean Tape render the 72 P0 references bit-identically; Dirty Tape differs (residual about −21 dB re. P0), and disabling its soft clip in a diagnostic build restores all 72. Input above 0 dBFS is now clipped in every medium. The firmware switches gain mode within one block; FRACTURE crossfades over 50 ms. The firmware's other manual gain settings (2–255, up to 40×) are not exposed; manual calibration is on the roadmap |
 | Assignable CV term in the mix computation | Adds CV to the selected mix pot | Absent (there are no CV inputs) | None without CV |
 | CV inputs, normalization detection, calibration | Present | Not built | Not applicable to a plug-in |
 | Settings and flash storage | Persist the panel state | Not built; the host saves state | — |

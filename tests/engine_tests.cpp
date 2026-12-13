@@ -485,6 +485,83 @@ static void TestBehaviour() {
   }
 }
 
+// --- 8b. Qualification matrix: every medium, every feature (P1 plan, B8) --------
+// 48 kHz, wet only, 8 s of the guitar scenario. Time is near the newest audio:
+// it is a fraction of the buffer, which is up to 4x longer in the tape media
+// (Dirty Tape, mono: about 32 s), so grains reading further back would read the
+// still-empty buffer, and a frozen buffer would hold silence (as on the
+// hardware). Freeze engages at 4.9 s. Each render must be finite,
+// bounded (peak < 2), not run away (the last second no louder than 4x the
+// loudest earlier second) and audible (RMS over the render > 1e-3).
+
+static void TestQualificationMatrix() {
+  std::printf("qualification: 4 media x granular, reverse, delay, freeze, seed gated, "
+              "randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS)\n");
+  const double rate = 48000.0;
+  const auto x = Guitar(rate, 8.0);
+  struct Case {
+    const char* name;
+    std::function<void(EngineSettings&)> set;
+    std::function<void(size_t, EngineSettings&)> automate;
+    bool stop_input;  // input silenced after 5 s
+  };
+  const size_t press = size_t(rate / 2);
+  const Case cases[] = {
+      {"granular", [](EngineSettings&) {}, {}, false},
+      {"reverse", [](EngineSettings& s) { s.pots.size = 0.05f; }, {}, false},
+      {"delay", [](EngineSettings& s) { s.pots.size = 1.0f; }, {}, false},
+      {"freeze", [](EngineSettings&) {},
+       [=](size_t pos, EngineSettings& cur) { cur.freeze = pos >= size_t(4.9 * rate); }, true},
+      {"seed gated", [](EngineSettings& s) { s.pots.density = 0.5f; s.seed_gated = true; },
+       [=](size_t pos, EngineSettings& cur) { cur.seed_pressed = pos % press < 512; }, false},
+      {"random min", [](EngineSettings& s) {
+         s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 0.0f; },
+       {}, false},
+      {"random max", [](EngineSettings& s) {
+         s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 1.0f; },
+       {}, false},
+      {"auto gain", [](EngineSettings& s) { s.auto_gain = true; }, {}, false},
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  std::printf("  %-11s", "");
+  for (const char* m : media) std::printf(" %8s", m);
+  std::printf("\n");
+  for (const Case& c : cases) {
+    std::printf("  %-11s", c.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = GuitarDefault();
+      s.quality = Quality(q);
+      s.pots.mix = 1.0f;
+      s.pots.time = 0.02f;
+      c.set(s);
+      std::vector<float> in(x);
+      if (c.stop_input)
+        for (size_t i = size_t(5.0 * rate); i < in.size(); ++i) in[i] = 0.0f;
+      Engine e;
+      e.Prepare(rate, s, true);
+      Render r = RunEngine(e, in, nullptr, s, [](size_t k) { return int(32 + k % 480); }, c.automate);
+      float peak = 0.0f;
+      const bool finite = AllFinite(r, &peak);
+      double loudest = 0.0, last = 0.0;
+      for (size_t sec = 0; sec + size_t(rate) <= r.l.size(); sec += size_t(rate)) {
+        const std::vector<float> w(r.l.begin() + long(sec), r.l.begin() + long(sec + size_t(rate)));
+        last = Rms(w);
+        if (sec + 2 * size_t(rate) <= r.l.size()) loudest = std::max(loudest, last);
+      }
+      const double rms = Rms(r.l);
+      std::printf(" %8.1f", 20.0 * std::log10(rms + 1e-12));
+      CHECK(finite, "%s %s: non-finite output", c.name, media[q]);
+      CHECK(peak < 2.0f, "%s %s: peak %f", c.name, media[q], peak);
+      CHECK(last <= 4.0 * loudest, "%s %s: runaway, last second %f vs %f", c.name, media[q], last, loudest);
+      CHECK(rms > 1e-3, "%s %s: silent (%f)", c.name, media[q], rms);
+      CHECK(!c.stop_input || last > 1e-3, "%s %s: frozen buffer silent after the input stopped (%f)",
+            c.name, media[q], last);
+      CHECK(e.fifo_errors() == 0, "%s %s: fifo errors", c.name, media[q]);
+    }
+    std::printf("\n");
+  }
+}
+
 // --- 9. Quality change waits for unfreeze --------------------------------------
 
 static void TestDeferredQualityChange() {
@@ -522,6 +599,7 @@ int main(int argc, char** argv) {
   TestLatencyAndBypass();
   TestStability();
   TestBehaviour();
+  TestQualificationMatrix();
   TestDeferredQualityChange();
   std::printf(g_failures ? "%d FAILURES\n" : "all engine tests passed\n", g_failures);
   return g_failures ? 1 : 0;

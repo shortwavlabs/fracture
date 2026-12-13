@@ -129,14 +129,16 @@ static const std::pair<const char*, float> kStateValues[] = {
     { ids::pitch, 0.66f }, { ids::feedback, 0.44f }, { ids::mix, 0.21f }, { ids::reverb, 0.83f },
     { ids::timeRandom, 0.1f }, { ids::sizeRandom, 0.95f }, { ids::shapeRandom, 0.3f },
     { ids::pitchRandom, 0.7f }, { ids::seedMode, 1.0f }, { ids::quality, 2.0f }, { ids::bypass, 1.0f },
-    { ids::freeze, 1.0f }, { ids::seed, 1.0f } };
+    { ids::freeze, 1.0f }, { ids::seed, 1.0f }, { ids::autoGain, 1.0f } };
 
 static void checkStateValues (FractureProcessor& b, const char* what)
 {
     for (auto& v : kStateValues)
     {
         const bool released = juce::String (v.first) == ids::freeze || juce::String (v.first) == ids::seed;
-        const float want = released ? 0.0f : v.second;
+        // P0 had no AUTO GAIN: its states restore with it off.
+        const bool newerThanP0 = juce::String (v.first) == ids::autoGain && juce::String (what) == "P0 state";
+        const float want = released || newerThanP0 ? 0.0f : v.second;
         CHECK (std::abs (getPlain (b, v.first) - want) < 1e-4f, "%s: %s restored %f, want %f", what, v.first,
                getPlain (b, v.first), want);
     }
@@ -172,6 +174,7 @@ static void testP0State()
     juce::MemoryBlock p0;
     CHECK (juce::File (FRACTURE_FIXTURES_DIR "/p0-state.bin").loadFileAsData (p0), "missing P0 state fixture");
     FractureProcessor b;
+    setParam (b, ids::autoGain, 1.0f);  // must not survive a P0 state
     b.setStateInformation (p0.getData(), int (p0.getSize()));
     checkStateValues (b, "P0 state");
 }
@@ -201,6 +204,7 @@ static void testAudioThreadAllocations (bool withEditor)
             setParam (p, ids::seed, float (k % 9 == 0));
             setParam (p, ids::quality, float ((k / 200) % 4));
             setParam (p, ids::bypass, float ((k / 300) % 2));
+            setParam (p, ids::autoGain, float ((k / 70) % 2));
             p.processBlock (b, m);
         };
         for (int k = 0; k < 400; ++k) block (k);  // warm-up: first-touch thread-local storage
@@ -223,6 +227,36 @@ static void testAudioThreadAllocations (bool withEditor)
     CHECK (counted.load() == 0, "%d allocations on the audio thread", counted.load());
     std::printf ("  allocations in 3600 callbacks: %d (positive control seen: %s)\n", counted.load(),
                  control.load() >= 1 ? "yes" : "NO");
+}
+
+// Logic addresses AU parameters by their index in JUCE's list: sorted by the
+// ID's hash, then stable-sorted by version hint. P0's 17 parameters (hint 1)
+// must keep their positions; parameters added later come after them.
+static void testAuParameterOrder()
+{
+    std::printf ("AU parameter order (as JUCE's AU wrapper lists it)\n");
+    struct Entry { juce::String id; int hash, hint; };
+    auto sorted = [] (std::vector<Entry> v)
+    {
+        std::sort (v.begin(), v.end(), [] (auto& a, auto& b) { return a.hash < b.hash; });
+        std::stable_sort (v.begin(), v.end(), [] (auto& a, auto& b) { return a.hint < b.hint; });
+        return v;
+    };
+    FractureProcessor p;
+    std::vector<Entry> now, p0;
+    for (auto* param : p.getParameters())
+        if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (param))
+        {
+            const Entry e { w->getParameterID(), w->getParameterID().hashCode() & 0x7fffffff, param->getVersionHint() };
+            now.push_back (e);
+            if (e.id != ids::autoGain) p0.push_back (e);
+        }
+    now = sorted (now);
+    p0 = sorted (p0);
+    CHECK (p0.size() == 17, "P0 had 17 parameters, found %d", int (p0.size()));
+    for (size_t i = 0; i < p0.size(); ++i)
+        CHECK (now[i].id == p0[i].id, "AU index %d: %s, P0 had %s", int (i), now[i].id.toRawUTF8(), p0[i].id.toRawUTF8());
+    CHECK (now.back().id == ids::autoGain, "autoGain is not listed last");
 }
 
 static void testEditorSnapshot (const char* path)
@@ -254,6 +288,7 @@ int main (int argc, char** argv)
     testLayoutsAndAudio();
     testStateRoundTrip();
     testP0State();
+    testAuParameterOrder();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");

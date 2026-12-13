@@ -29,6 +29,8 @@ inline constexpr const char* seed = "seed";
 inline constexpr const char* seedMode = "seedMode";
 inline constexpr const char* quality = "quality";
 inline constexpr const char* bypass = "bypass";
+// Added in P1 with version hint 2, so the AU parameter order of P0 is kept.
+inline constexpr const char* autoGain = "autoGain";
 }  // namespace ids
 
 class FractureProcessor final : public juce::AudioProcessor
@@ -84,7 +86,7 @@ private:
         std::atomic<float>* timeRandom; std::atomic<float>* sizeRandom;
         std::atomic<float>* shapeRandom; std::atomic<float>* pitchRandom;
         std::atomic<float>* freeze; std::atomic<float>* seed; std::atomic<float>* seedMode;
-        std::atomic<float>* quality; std::atomic<float>* bypass;
+        std::atomic<float>* quality; std::atomic<float>* bypass; std::atomic<float>* autoGain;
     } raw;
     juce::AudioParameterBool* bypassParam = nullptr;
 

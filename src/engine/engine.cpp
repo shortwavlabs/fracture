@@ -170,11 +170,13 @@ void Engine::Prepare(double host_rate, const EngineSettings& s, bool mono) {
   pending_ = false;
   fifo_errors_ = 0;
   controls_.Snap(s.pots);
-  ApplyConfig(s.quality, mono);
+  ApplyConfig(s.quality, mono, true);
+  input_.Snap(s.auto_gain);
 }
 
-void Engine::ApplyConfig(Quality q, bool mono) {
+void Engine::ApplyConfig(Quality q, bool mono, bool reset_gain) {
   mono_ = mono;
+  input_.Configure(q, reset_gain);
   core_.Configure(q, mono);
   bridge_ = &bridges_[RateIndex(q)];
   bridge_->to_native.Reset();
@@ -188,13 +190,14 @@ void Engine::ApplyConfig(Quality q, bool mono) {
 
 void Engine::RunQuanta(const EngineSettings& s) {
   const size_t quantum = static_cast<size_t>(Quantum(core_.quality()));
-  beads::FloatFrame in[kMaxQuantum], out[kMaxQuantum];
+  beads::FloatFrame in[kMaxQuantum], conditioned[kMaxQuantum], out[kMaxQuantum];
   NativeControls controls;
   while (native_in_.size >= quantum) {
     for (size_t i = 0; i < quantum; ++i) native_in_.Pop(&in[i]);
     controls_.Update(s.pots);
     controls_.Fill(s, &controls);
-    core_.Process(controls, in, out, quantum);
+    input_.Process(s.auto_gain, in, conditioned, quantum);
+    core_.Process(controls, conditioned, out, quantum);
     for (size_t i = 0; i < quantum; ++i) {
       if (bridge_->direct) {
         if (!host_out_.Push(out[i])) ++fifo_errors_;
@@ -218,7 +221,7 @@ void Engine::Process(const float* in_l, const float* in_r, float* out_l,
     const bool wanted = s.quality != core_.quality() || mono != mono_;
     pending_ = wanted;
     if (wanted && !s.freeze && config_gain_ <= 0.0f) {
-      ApplyConfig(s.quality, mono);
+      ApplyConfig(s.quality, mono, mono != mono_);  // as the firmware's codec restart
       pending_ = false;
     }
     const bool fade_out = pending_ && !s.freeze;

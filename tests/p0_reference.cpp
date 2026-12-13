@@ -8,6 +8,10 @@
 //   fracture_p0_reference write <dir>          digests to stdout; 48 kHz renders to <dir>
 //   fracture_p0_reference check <digests> [dir] compare; residuals against renders in dir
 //
+// check also reads <digests directory>/p0-intended-differences.txt: lines
+// "<medium> <reason>". A listed medium may differ (reported as INTENDED, with
+// its residual when renders are given); any other difference fails.
+//
 // Digests are FNV-1a 64 of the interleaved float32 output. They are exact for
 // the toolchain that wrote them (the header names it); another compiler or CPU
 // is compared against its own oracle instead (see docs/P1-PLAN.md).
@@ -174,9 +178,23 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
+  std::map<std::string, std::string> intended;  // medium -> reason
+  if (!write) {
+    std::string path = argv[2];
+    const size_t slash = path.find_last_of("/\\");
+    path = (slash == std::string::npos ? std::string(".") : path.substr(0, slash)) +
+           "/p0-intended-differences.txt";
+    std::ifstream f(path);
+    std::string line;
+    while (std::getline(f, line)) {
+      if (line.empty() || line[0] == '#') continue;
+      const size_t space = line.find(' ');
+      intended[line.substr(0, space)] = space == std::string::npos ? "" : line.substr(space + 1);
+    }
+  }
   const bool comparable = write || want_toolchain == Toolchain();
   if (write) std::printf("# toolchain %s\n", Toolchain().c_str());
-  int differ = 0, total = 0;
+  int differ = 0, total = 0, as_intended = 0;
   for (const Case& c : kCases) {
     for (int q = 0; q < fracture::kNumQualities; ++q) {
       for (double rate : kRates) {
@@ -196,8 +214,9 @@ int main(int argc, char** argv) {
         }
         const bool same = want.count(key) && want[key] == digest;
         if (same) continue;
-        ++differ;
-        std::printf("differs: %s (%s vs %s)", key.c_str(), digest,
+        const bool listed = intended.count(kQualityNames[q]) != 0;
+        if (listed) ++as_intended; else ++differ;
+        std::printf("%s: %s (%s vs %s)", listed ? "INTENDED" : "differs", key.c_str(), digest,
                     want.count(key) ? want[key].c_str() : "missing");
         std::ifstream ref(file, std::ios::binary);
         if (rate == 48000.0 && ref) {
@@ -223,7 +242,11 @@ int main(int argc, char** argv) {
                 want_toolchain.c_str(), Toolchain().c_str(), differ, total);
     return 3;
   }
-  std::printf(differ ? "%d of %d renders differ from P0\n" : "all %d renders identical to P0\n",
-              differ ? differ : total, total);
+  for (const auto& i : intended) std::printf("intended difference, %s: %s\n", i.first.c_str(), i.second.c_str());
+  if (differ) {
+    std::printf("%d of %d renders differ from P0 unexpectedly (%d as intended)\n", differ, total, as_intended);
+  } else {
+    std::printf("%d of %d renders identical to P0, %d differ as intended\n", total - as_intended, total, as_intended);
+  }
   return differ ? 1 : 0;
 }

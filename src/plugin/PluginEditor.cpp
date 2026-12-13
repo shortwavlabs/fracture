@@ -21,7 +21,7 @@ FractureEditor::FractureEditor (FractureProcessor& p) : AudioProcessorEditor (&p
     for (size_t i = 0; i < primary.size(); ++i) setupKnob (primary[i], primaryIds[i].first, primaryIds[i].second);
     for (size_t i = 0; i < random.size(); ++i)  setupKnob (random[i], randomIds[i].first, randomIds[i].second);
 
-    for (auto* b : { &freezeButton, &bypassButton })
+    for (auto* b : { &freezeButton, &bypassButton, &autoGainButton })
     {
         b->setClickingTogglesState (false);
         b->setColour (juce::TextButton::buttonOnColourId, accent);
@@ -30,6 +30,7 @@ FractureEditor::FractureEditor (FractureProcessor& p) : AudioProcessorEditor (&p
     }
     freezeButton.onClick = [this] { setParam (ids::freeze, plain (ids::freeze) >= 0.5f ? 0.0f : 1.0f); };
     bypassButton.onClick = [this] { setParam (ids::bypass, plain (ids::bypass) >= 0.5f ? 0.0f : 1.0f); };
+    autoGainButton.onClick = [this] { setParam (ids::autoGain, plain (ids::autoGain) >= 0.5f ? 0.0f : 1.0f); };
 
     seedButton.setButtonText ("SEED / TAP");
     seedButton.setColour (juce::TextButton::buttonOnColourId, accent);
@@ -131,6 +132,7 @@ void FractureEditor::timerCallback()
     }
     freezeButton.setToggleState (plain (ids::freeze) >= 0.5f, juce::dontSendNotification);
     bypassButton.setToggleState (plain (ids::bypass) >= 0.5f, juce::dontSendNotification);
+    autoGainButton.setToggleState (plain (ids::autoGain) >= 0.5f, juce::dontSendNotification);
     seedButton.setToggleState (plain (ids::seed) >= 0.5f, juce::dontSendNotification);
     const bool gated = plain (ids::seedMode) >= 0.5f;
     seedModeButton.setButtonText (gated ? "SEED: GATED" : "SEED: CONTINUOUS");
@@ -188,11 +190,12 @@ void FractureEditor::resized()
 
     area.removeFromTop (10);
     auto buttons = area.removeFromTop (44);
-    const int bw = buttons.getWidth() / 5;
+    const int bw = buttons.getWidth() / 6;
     freezeButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     seedButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     seedModeButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     qualityBox.setBounds (buttons.removeFromLeft (bw).reduced (4, 10));
+    autoGainButton.setBounds (buttons.removeFromLeft (bw).reduced (4));
     bypassButton.setBounds (buttons.reduced (4));
     area.removeFromTop (6);
     status.setBounds (area.removeFromTop (22));

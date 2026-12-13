@@ -82,6 +82,7 @@ add_library(beads_overlay STATIC ${OVERLAY_SOURCES}
     ${OVERLAY_DIR}/beads/dsp/delay_controller.cc
     ${OVERLAY_DIR}/beads/dsp/trigger_generator.cc
     ${CMAKE_CURRENT_BINARY_DIR}/fracture_overlay/beads/resources.cc
+    ${OVERLAY_DIR}/beads/gain_control.cc
     ${OVERLAY_DIR}/stmlib/utils/random.cc)
 target_include_directories(beads_overlay BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 target_include_directories(beads_overlay SYSTEM PUBLIC ${UPSTREAM_DIR})
@@ -89,7 +90,8 @@ fracture_upstream_settings(beads_overlay)
 
 # --- FRACTURE engine (no JUCE)
 
-add_library(fracture_engine STATIC src/engine/beads_core.cpp src/engine/engine.cpp)
+add_library(fracture_engine STATIC src/engine/beads_core.cpp src/engine/engine.cpp
+    src/engine/input_stage.cpp)
 target_include_directories(fracture_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine)
 target_link_libraries(fracture_engine PUBLIC beads_overlay)
 set_target_properties(fracture_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -123,6 +125,23 @@ if(FRACTURE_BUILD_TESTS)
     else()
         add_test(NAME engine_tests COMMAND fracture_tests --foreign ${FRACTURE_FOREIGN_ORACLE})
     endif()
+
+    # AUTO GAIN: the overlay gain control against the unmodified upstream file
+    # (GNU compilers only, like the oracle), behaviour and toggling.
+    add_executable(fracture_input_stage_tests tests/input_stage_tests.cpp)
+    target_link_libraries(fracture_input_stage_tests PRIVATE fracture_engine)
+    target_compile_options(fracture_input_stage_tests PRIVATE -UNDEBUG)
+    if(NOT MSVC)
+        add_library(gain_control_pristine STATIC tests/gain_control_pristine.cpp)
+        target_include_directories(gain_control_pristine PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/shims ${UPSTREAM_DIR})
+        target_compile_definitions(gain_control_pristine PRIVATE TEST)
+        target_compile_options(gain_control_pristine PRIVATE -w)
+        target_link_libraries(fracture_input_stage_tests PRIVATE gain_control_pristine)
+        target_include_directories(fracture_input_stage_tests PRIVATE tests)
+        target_compile_definitions(fracture_input_stage_tests PRIVATE FRACTURE_HAVE_PRISTINE_GAIN=1)
+    endif()
+    add_test(NAME input_stage_tests COMMAND fracture_input_stage_tests)
 
     # The approved P0 sound, as digests of host-rate engine renders. Exact only
     # for the toolchain that wrote them; any other reports "not compared" (3),

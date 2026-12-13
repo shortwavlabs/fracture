@@ -1,0 +1,4 @@
+# Media whose renders may differ from the frozen P0 reference, and why.
+# Format: <medium> <reason>. Every other medium must stay bit-identical.
+# Each entry needs a measurement and an attribution (docs/P1-PLAN.md, B1).
+dirty P1B: the firmware's input soft clip for Dirty Tape (manual-gain path, AUTO GAIN off). With it disabled in a diagnostic build, all 72 renders match P0 (2026-12-13).

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "beads_core.h"
+#include "input_stage.h"
 #include "pot_laws.h"
 #include "resampler.h"
 
@@ -34,6 +35,7 @@ struct EngineSettings {
   bool seed_gated = false;    // false: continuous (upstream "locked")
   Quality quality = Quality::kDigital;
   bool bypass = false;
+  bool auto_gain = false;  // AUTO GAIN: the firmware's automatic input gain
 };
 
 // Panel pots -> beads::Processor arguments, once per 4 kHz control block.
@@ -83,9 +85,10 @@ class Engine {
   };
 
   static int RateIndex(Quality q);  // 48k, 32k, 24k
-  void ApplyConfig(Quality q, bool mono);
+  void ApplyConfig(Quality q, bool mono, bool reset_gain);
   void RunQuanta(const EngineSettings& s);
 
+  InputStage input_;
   BeadsCore core_;
   Controls controls_;
   Bridge bridges_[3];
