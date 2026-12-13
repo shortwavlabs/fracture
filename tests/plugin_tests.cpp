@@ -567,6 +567,53 @@ static void testFactoryPresets()
     CHECK (p.matchingFactoryPreset() == -1, "an edited Suspension still matches %d", p.matchingFactoryPreset());
 }
 
+// The editor's selector, clicked: ">" and "<" step and wrap; the list recalls.
+static void testPresetSelector()
+{
+    std::printf ("preset selector\n");
+    const int count = int (fracture::kFactoryPresets.size());
+    FractureProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+    juce::TextButton* prev = nullptr;
+    juce::TextButton* next = nullptr;
+    juce::ComboBox* list = nullptr;
+    for (auto* c : editor->getChildren())
+    {
+        if (auto* b = dynamic_cast<juce::TextButton*> (c))
+        {
+            if (b->getButtonText() == "<") prev = b;
+            if (b->getButtonText() == ">") next = b;
+        }
+        if (auto* box = dynamic_cast<juce::ComboBox*> (c); box != nullptr && box->getNumItems() == count)
+            list = box;
+    }
+    CHECK (prev != nullptr && next != nullptr && list != nullptr, "the selector's controls were not found");
+    if (prev == nullptr || next == nullptr || list == nullptr)
+        return;
+    int steps[6];
+    next->onClick();
+    steps[0] = p.matchingFactoryPreset();  // 1
+    prev->onClick();
+    prev->onClick();
+    steps[1] = p.matchingFactoryPreset();  // wraps back to the last
+    list->setSelectedId (9, juce::sendNotificationSync);
+    steps[2] = p.matchingFactoryPreset();  // Suspension
+    next->onClick();
+    steps[3] = p.matchingFactoryPreset();
+    next->onClick();
+    steps[4] = p.matchingFactoryPreset();  // wraps to the first
+    setParam (p, ids::mix, 0.5f);
+    next->onClick();
+    steps[5] = p.matchingFactoryPreset();  // edited: steps on from the last recall
+    const int want[6] = { 1, count - 1, 8, 9, 0, 1 };
+    bool ok = true;
+    for (int i = 0; i < 6; ++i)
+        ok = ok && steps[i] == want[i];
+    CHECK (ok, "selector steps %d %d %d %d %d %d", steps[0], steps[1], steps[2], steps[3], steps[4], steps[5]);
+    std::printf ("  >, <, <, list 9, >, >, edit, > recall presets %d %d %d %d %d %d\n",
+                 steps[0], steps[1], steps[2], steps[3], steps[4], steps[5]);
+}
+
 static void testEditorSnapshot (const char* path)
 {
     std::printf ("editor snapshot -> %s\n", path);
@@ -604,6 +651,7 @@ int main (int argc, char** argv)
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testFactoryPresets();
+    testPresetSelector();
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
 #if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = nullptr;

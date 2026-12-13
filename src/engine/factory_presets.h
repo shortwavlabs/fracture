@@ -49,17 +49,17 @@ inline constexpr std::array<FactoryPreset, 10> kFactoryPresets = {{
     {"displacement", "Displacement", Quality::kDigital, false,
      {0.25f, 0.05f, 0.70f, 0.65f, 0.07f, 0.65f, 0.50f, 0.50f, 0.50f, 0.00f, 0.70f, 0.15f}},
     // Delay mode, repeats about every 200 ms, Shape gating each repeat. Freeze
-    // loops the current slice; tapping Seed sets the tempo. Feedback stays well
-    // under the point (0.30-0.40 here) where the loop starts to run away.
+    // loops the current slice (Time picks it). Feedback stays well under the
+    // point (0.30-0.40 here) where the loop starts to run away.
     {"stutter", "Stutter", Quality::kVintageDigital, false,
      {0.15f, 0.00f, 1.00f, 0.65f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.25f, 0.22f, 0.10f}},
     // About seven random grains a second, from random places in the buffer, of
     // random lengths.
     {"shatter", "Shatter", Quality::kDirtyTape, false,
      {0.80f, 0.40f, 0.50f, 0.25f, 0.50f, 0.85f, 0.70f, 0.50f, 0.50f, 0.20f, 0.60f, 0.20f}},
-    // Regular grains at the fastest rate (Density fully left: 130.8 Hz, C3),
-    // each very short and reading the newest audio: every note rings at C3 and
-    // its harmonics, a metallic resonance. Nudging Density right lowers the
+    // Regular grains at the fastest rate (Density fully left: 130.8 a second),
+    // long (~0.7 s) and reversed at Size 0.05: they sum the newest audio 15.3 ms
+    // apart, a metallic comb at C2 (65.4 Hz). Nudging Density right lowers the
     // pitch (a semitone per 0.0052).
     {"resonance", "Resonance", Quality::kDigital, false,
      {0.00f, 0.00f, 0.05f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.00f, 0.50f, 0.10f}},

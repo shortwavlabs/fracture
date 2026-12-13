@@ -7,6 +7,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <string>
@@ -874,6 +875,7 @@ constexpr double kPresetIdleDb = -70.0;        // and with silence in, 30-40 s; 
                                                // own floor + 3 dB, Fracture's pots in the same
                                                // medium (was: -70 dB for every medium)
 constexpr double kPresetOctaveDb = -12.0;      // octave presets: octave vs fundamental
+constexpr double kResonanceCombMin = 0.25;     // Resonance's comb, a guard set after measuring 0.41
 constexpr double kSuspensionFluctuationDb = 4.0, kSuspensionLevelDb = -40.0,
                  kSuspensionNoteSpreadDb = 6.0;
 
@@ -1076,6 +1078,93 @@ static void TestFactoryPresets() {
                 first - burst + 20.0 * std::log10((m * (2.0 - m) * 1.5) / ((1.0 - m) * (1.0 + m) * 0.75)));
   }
 
+  // Delay presets and Seed. The editor's first press switches Seed Mode to
+  // Gated, which hands the delay to the tap clock, and is not itself a tap;
+  // Density then picks a fraction of the tapped interval. A recall sets Seed
+  // Mode back to Continuous: the delay follows Density again. Checked: tapping
+  // while playing stays safe, and a recall brings back the preset's repeats.
+  // Printed only: the delay set by 2, 3 and 4 presses at Density 50 % and Time
+  // 0, where it should equal the interval (docs/PRESETS.md: erratic below four
+  // presses, cause not established).
+  {
+    auto peaks = [&](const Render& r, size_t at) {
+      const size_t w = size_t(0.005 * rate);
+      std::vector<int> ms;
+      int last = -100;
+      for (size_t i = at; i + w < at + size_t(1.9 * rate); i += w) {
+        const int m = int(1000.0 * double(i - at) / rate);
+        if (AcDb(r.l, i, i + w) > -60.0) { if (m - last > 5) ms.push_back(m); last = m; }
+      }
+      return ms;
+    };
+    auto presses = [&](size_t pos, EngineSettings& cur, int n, double apart, size_t recall) {
+      const double t = double(pos) / rate;
+      cur.seed_gated = t >= 1.0 && pos < recall;
+      cur.seed_pressed = false;
+      for (int k = 0; k < n; ++k) cur.seed_pressed = cur.seed_pressed || (t >= 1.0 + k * apart && t < 1.02 + k * apart);
+    };
+    auto bursts = [&](std::initializer_list<double> at, double len) {
+      std::vector<float> x(size_t(len * rate), 0.0f);
+      for (double b : at)
+        for (size_t i = 0; i < size_t(0.02 * rate); ++i)
+          x[size_t(b * rate) + i] = float(0.25 * std::sin(2.0 * M_PI * 1000.0 * double(i) / rate));
+      return x;
+    };
+    auto print = [](const std::vector<int>& ms) { for (int m : ms) std::printf(" %d", m); };
+    for (const auto& preset : kFactoryPresets) {
+      if (preset.pots.size < 0.99f) continue;
+      EngineSettings s = PresetSettings(preset);  // repeats alone: no dry, reverb, feedback or Time Random
+      s.pots.mix = 1.0f; s.pots.reverb = 0.0f; s.pots.time_random = 0.5f; s.pots.feedback = 0.0f;
+      const std::vector<float> x = bursts({4.0, 9.0}, 11.0);
+      Engine e, plain;
+      e.Prepare(rate, s, true);
+      plain.Prepare(rate, s, true);
+      const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                                 [&](size_t pos, EngineSettings& cur) { presses(pos, cur, 4, 0.5, size_t(6.0 * rate)); });
+      const Render ref = RunEngine(plain, x, nullptr, s, [](size_t) { return 256; }, nullptr);
+      const size_t lat = size_t(e.latency());
+      const std::vector<int> tapped = peaks(r, size_t(4.0 * rate) + lat), back = peaks(r, size_t(9.0 * rate) + lat),
+                             own = peaks(ref, size_t(9.0 * rate) + lat);
+      const Render rp = RunPreset(PresetSettings(preset), phrase,
+                                  [&](size_t pos, EngineSettings& cur) { presses(pos, cur, 4, 0.5, end); });
+      float peak = 0.0f;
+      const bool finite = AllFinite(rp, &peak);
+      double worst = 100.0;
+      for (size_t i = size_t(2.0 * rate); i + size_t(rate) <= stop; i += size_t(rate / 2))
+        worst = std::min(worst, AcDb(rp.l, i, i + size_t(rate)) - AcDb(phrase, i, i + size_t(rate)));
+      std::printf("  %-16s 4 presses 500 ms apart: repeats at", preset.name);
+      print(tapped);
+      std::printf(" ms; after a recall:");
+      print(back);
+      std::printf(" ms (untapped:");
+      print(own);
+      std::printf("); tapping while playing: loudness %+.1f dB, peak %.1f dBFS, worst 1 s vs input %+.1f dB\n",
+                  Loudness(rp, size_t(2.0 * rate), stop) - reference, Db(peak), worst);
+      CHECK(finite && peak <= kPresetPeakMax && worst >= kPresetSilenceDb,
+            "%s while tapping: peak %.1f dBFS, worst %.1f dB", preset.id, Db(peak), worst);
+      CHECK(!back.empty() && !own.empty() && std::abs(back.front() - own.front()) <= 10,
+            "%s: a recall does not bring the repeats back", preset.id);
+    }
+    const auto& stutter = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
+                                        [](const auto& p) { return std::strcmp(p.id, "stutter") == 0; });
+    EngineSettings s = PresetSettings(stutter);
+    s.pots.density = 0.5f; s.pots.shape = 0.0f; s.pots.mix = 1.0f; s.pots.reverb = 0.0f; s.pots.feedback = 0.0f;
+    const std::vector<float> x = bursts({4.5}, 6.5);
+    std::printf("  Stutter at Density 50 %%, Shape 0, Time 0, a burst 2.5-3.5 s after the last press: delay found (ms)\n");
+    for (int n : {2, 3, 4}) {
+      std::printf("    %d presses:", n);
+      for (double apart : {0.25, 0.5, 1.0}) {
+        Engine e;
+        e.Prepare(rate, s, true);
+        const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                                   [&](size_t pos, EngineSettings& cur) { presses(pos, cur, n, apart, x.size()); });
+        std::printf("  %.0f ms apart ->", 1000.0 * apart);
+        print(peaks(r, size_t(4.5 * rate) + size_t(e.latency())));
+      }
+      std::printf("\n");
+    }
+  }
+
   // Octave presets: a 220 Hz tone in; the octave against the fundamental.
   for (const char* id : {"celestial", "displacement"}) {
     const auto& preset = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
@@ -1090,9 +1179,11 @@ static void TestFactoryPresets() {
     CHECK(oct - fund >= kPresetOctaveDb, "%s: octave %.1f dB", id, oct - fund);
   }
 
-  // Resonance: how long a 20 ms burst rings (to 40 dB under its peak), and the
-  // depth of the comb its output makes of white noise (200-700 Hz). A guard
-  // against a change that loses the resonance, not a tuning target.
+  // Resonance: how long a 20 ms burst rings (to 40 dB under its peak), and its
+  // comb. Long reversed grains started every T sum the input at times 2T apart,
+  // a comb at 1/(2T): 65.4 Hz (C2) at Density 0. Measured as the normalized
+  // autocorrelation of its output, white noise in, at that lag. A guard against
+  // a change that loses the resonance, not a tuning target.
   {
     const auto& preset = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
                                        [](const auto& p) { return std::strcmp(p.id, "resonance") == 0; });
@@ -1114,14 +1205,20 @@ static void TestFactoryPresets() {
       noise[i] = float(0.2 * (double(lcg >> 8) / 16777216.0 - 0.5));
     }
     const Render rn = RunPreset(PresetSettings(preset), noise);
-    double hi = -300.0, lo = 300.0;
-    for (double f = 200.0; f <= 700.0; f += 5.0) {
-      const double d = NearDb(rn.l, f, rate, size_t(3.5 * rate), noise.size());
-      hi = std::max(hi, d); lo = std::min(lo, d);
-    }
+    const size_t a0 = size_t(4.5 * rate), len = size_t(rate);
+    auto corr = [&](size_t lag) {
+      double xy = 0.0, xx = 0.0;
+      for (size_t i = a0; i < a0 + len; ++i) { xy += double(rn.l[i]) * rn.l[i + lag]; xx += double(rn.l[i]) * rn.l[i]; }
+      return xy / xx;
+    };
+    const double period = 2.0 / (130.81 * std::pow(2.0, -16.0 * double(preset.pots.density)));
+    const size_t lag = size_t(std::lround(period * rate));
+    double comb = -1.0;
+    for (size_t l = lag - 2; l <= lag + 2; ++l) comb = std::max(comb, corr(l));
     const double ring = 1000.0 * double(last - at) / rate;
-    std::printf("  %-16s a 20 ms burst rings %.0f ms; comb depth on noise %.1f dB\n", preset.name, ring, hi - lo);
-    CHECK(ring >= 200.0, "Resonance rings only %.0f ms", ring);
+    std::printf("  %-16s a 20 ms burst rings %.0f ms; noise in: autocorrelation %.2f at %.2f ms (%.1f Hz)\n",
+                preset.name, ring, comb, 1000.0 * period, 1.0 / period);
+    CHECK(ring >= 200.0 && comb >= kResonanceCombMin, "Resonance: ring %.0f ms, autocorrelation %.2f", ring, comb);
   }
 
   // Suspension as recalled, in all four media: 40 s of a chord, then Freeze.

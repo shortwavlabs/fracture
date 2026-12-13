@@ -42,8 +42,9 @@ These presets are panel-only translations of those ideas, not reproductions.
   holds parameter values only, in the same format as P1 (state version 1). The editor
   works out which preset the values match, 30 times a second. A session saved with a
   preset restores those values, and the list shows that preset again.
-- A tapped tempo (Seed in delay mode) is engine state, not a parameter. A recall does
-  not clear it.
+- A recall sets Seed Mode back to Continuous, which takes the delay away from a tapped
+  tempo and back to Density (measured: after taps then a recall, Tape Echo and Stutter
+  repeat exactly as untapped). See [Seed taps](#seed-taps-outstanding-observation).
 - The editor's list shows the matching preset. After a knob moves it shows the last
   preset recalled, marked "(edited)". Values that match no preset and follow no recall
   show "Custom settings". `<` and `>` step through the bank and wrap around.
@@ -111,8 +112,10 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
   of the first, with a slowly modulated gain. A little Time Random moves the delay time.
   Clean Tape's 12-bit buffer and soft-limited feedback soften each repeat.
 - **Playing.** Single notes and short phrases with gaps.
-- **Freeze and Seed.** Tapping Seed twice sets the delay to the tapped interval.
-  Freeze loops one delay's worth of audio.
+- **Freeze and Seed.** Freeze loops one delay's worth of audio. Tapping Seed hands the
+  delay to the tap clock, and Density then picks a fraction of the tapped interval: ⅛
+  to 1/10 at this Density, so four presses 500 ms apart gave 50 ms repeats. Not part of
+  this preset ([Seed taps](#seed-taps-outstanding-observation)).
 - **Limitations.** Clean Tape has no wow and flutter; only Dirty Tape does. The
   modulation is Time Random and the second tap's gain. The repeats sit 5.4 dB under the
   dry note: louder repeats would make this preset more than 4 dB louder than Fracture.
@@ -159,12 +162,14 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 - **Character.** Rhythmic repeats every 200 ms, each gated by Shape (65 %, the
   manual's tempo-synced repeat envelope), in Vintage Digital's 12-bit colour.
 - **Playing.** Short stabs and muted rhythm.
-- **Freeze and Seed.** This is the beat-repeat preset. Tap Seed in time to set the
-  repeat to the tempo, then engage Freeze to loop the current slice; Time picks the
-  slice. Release Freeze to play on.
-- **Limitations.** No host tempo sync: tap Seed instead. Feedback stays at 25 %: in
-  this delay setting the loop starts to run away between 30 and 40 %, held only by the
-  limiter.
+- **Freeze and Seed.** This is the beat-repeat preset: engage Freeze to loop the
+  current slice; Time picks the slice. Release Freeze to play on. Tapping Seed hands
+  the delay to the tap clock, which at this Density gives ⅛ of the tapped interval (60
+  ms from presses 500 ms apart). Not part of this preset
+  ([Seed taps](#seed-taps-outstanding-observation)).
+- **Limitations.** No host tempo sync, and tap tempo is unreliable below four presses.
+  Feedback stays at 25 %: at this setting, in Vintage Digital, the loop starts to run
+  away between 30 and 40 %, held only by the limiter.
 - **Verified.** First repeat 0.3 dB under the dry note. +3.0 dB, peak −7.8 dBFS.
 
 ### 7. Shatter
@@ -183,21 +188,32 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 
 ### 8. Resonance
 
-- **Character.** Metallic resonance. Regular grains at the fastest rate, 130.8 per
-  second (C3), each very short and reading the newest audio. Every note rings at C3 and
-  its harmonics for about half a second.
-- **Playing.** Short notes and percussive muted strings. The ring is at C3 whatever you
+- **Character.** A metallic comb at C2 (65.4 Hz) and its harmonics, on a backwards
+  smear. Regular grains start 130.8 times a second (Density fully left). At Size 5 %
+  they are long, about 0.7 s, and reversed, so the output at any moment sums the
+  newest audio at points 15.3 ms apart: twice the grain spacing, a comb an octave
+  under the grain rate. Each note swells backwards and rings about half a second (the
+  grain's length).
+- **Playing.** Short notes and percussive muted strings. The comb is at C2 whatever you
   play.
 - **Freeze and Seed.** Freeze holds the ringing buzz.
-- **Tuning.** Nudge Density right to lower the resonance: one semitone per 0.52 % on
-  the knob, so 5 % is about 75 Hz.
+- **Tuning.** Nudge Density right to lower the comb: one semitone per 0.52 % on the
+  knob, so 5 % is about 38 Hz.
 - **Limitations.** The pitch is fixed by Density, not by the guitar. A first version
   used delay mode at its shortest delay (20 ms, a comb with notches every 50 Hz), but
   it rang only 50 ms. In that setting Feedback changed nothing up to 22 %, and from about
   25 % the loop oscillated, held only by the limiter, which ducked the dry guitar by up
   to 19 dB. The regular-grain route rings nine times longer at the same loudness.
-- **Verified.** A 20 ms burst rings 460 ms; the comb on white noise is 10.8 dB deep.
-  +2.9 dB, peak −9.0 dBFS.
+- **Verified.** A 20 ms burst rings 460 ms. White noise in: the output's autocorrelation
+  is 0.41 at 15.29 ms (65.4 Hz), the comb. +2.9 dB, peak −9.0 dBFS.
+- **Correction.** Until the review of 2026-12-13 this section described very short
+  grains ringing at C3, and cited a "comb 10.8 dB deep". Both were wrong. Grains are
+  short only near Size 33 %; at 5 % they are long and reversed. The 10.8 dB was the
+  spread between the highest and lowest point of a noise spectrum (200–700 Hz), which
+  white noise produces with no comb at all. The comb was then measured by
+  autocorrelation, and found at C2, not C3
+  ([evidence/presets-P1-review.txt](evidence/presets-P1-review.txt)). The values did not
+  change.
 
 ### 9. Suspension
 
@@ -219,15 +235,20 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 - **Outstanding observation, not corrected.** In the Freeze investigation, at the
   plug-in's default settings with the wet signal alone, the frozen sound of the tape
   media was 6–7 dB quieter than before Freeze (Clean Tape −35.3 against −29.0 dBFS,
-  Dirty Tape −37.0 against −29.8). At Suspension's settings, as recalled, the drop is
-  smaller: Clean Tape 1.1 dB, Dirty Tape 1.3 dB, Vintage Digital 2.0 dB, Digital none
-  (table). The cause is not established. Nothing was changed for it.
+  Dirty Tape −37.0 against −29.8). It was not measured at Suspension's settings: the
+  table below compares a different pair, the whole output while the chord plays (dry
+  and wet) with the frozen output with silence in. The cause is not established.
+  Nothing was changed for it.
 - **Verified in all four media.** A 40 s strummed A-major chord (A2 E3 A3 C♯4), then
   Freeze from 40 to 60 s with silence in. Measured over 45–60 s. The pass criteria,
   written before the run, are fluctuation ≤ 4 dB, level ≥ −40 dBFS and the four notes
   within 6 dB of each other.
 
-  | Quality | Fluctuation | Frozen level (before Freeze) | Notes A2 E3 A3 C♯4 |
+  "Before" is the whole output over the 10 s before Freeze, the chord still sounding
+  (dry and wet); "frozen" is the output with silence in. Not the wet-only comparison
+  of the observation above.
+
+  | Quality | Fluctuation | Frozen level (before) | Notes A2 E3 A3 C♯4 |
   |---|---|---|---|
   | Digital | 2.9 dB | −22.2 dBFS (−22.6) | −26 −26 −25 −25 |
   | Vintage Digital | 3.1 dB | −25.9 dBFS (−23.9) | −28 −29 −31 −29 |
@@ -250,10 +271,34 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 - **Verified.** −1.5 dB, peak −12.0 dBFS. Tail −60.0 and idle −59.8 dBFS, within 3 dB of
   the medium's floor.
 
+## Seed taps (outstanding observation)
+
+Tap tempo is engine behaviour, not part of any preset, and was not qualified. The
+editor's first press on SEED / TAP switches Seed Mode to Gated, which hands the delay to
+the tap clock; that press is not itself a tap. Density then picks a fraction or
+multiple of the tapped interval (upstream's ratio table), and Time multiplies it. A
+recall, or SEED: CONTINUOUS, gives the delay back to Density.
+
+Measured with Stutter's medium at Density 50 % and Time 0, where the delay should equal
+the interval between presses (a burst 2.5–3.5 s after the last press):
+
+| Presses | 250 ms apart | 500 ms apart | 1000 ms apart |
+|---|---|---|---|
+| 2 | 245 ms | none (no repeat beyond the burst) | 495 ms |
+| 3 | none | 495 ms | 1000 ms |
+| 4 | 250 ms | 500 ms | 995 ms |
+
+Four presses were right in every case measured; two or three were not. The cause is not
+established: it may be upstream's tap clock, which would behave the same on the
+module, or this plug-in's handling of Seed. Nothing was changed. While tapping, the
+delay presets stayed safe (finite, peaks −8.7 and −7.7 dBFS, no silence).
+
 ## Qualification
 
-`fracture_tests` renders every preset through the engine on all three CI platforms; the
-output is in [evidence/presets-P1.txt](evidence/presets-P1.txt). The stimulus is a
+`fracture_tests` renders every preset through the engine. CI runs it on macOS, Windows
+and Linux; the output recorded here is the macOS run, in
+[evidence/presets-P1.txt](evidence/presets-P1.txt) and, for the checks added after the
+review, [evidence/presets-P1-review.txt](evidence/presets-P1-review.txt). The stimulus is a
 guitar-like phrase, peaking at −6 dBFS: plucked strings (Karplus-Strong), 8 s of single
 notes, 8 s of strummed three-note chords, a note held 4 s, then 40 s of silence. 48 kHz,
 256-frame blocks, AUTO GAIN, Freeze and Bypass off.
@@ -269,7 +314,8 @@ notes, 8 s of strummed three-note chords, a note held 4 s, then 40 s of silence.
 | Octaves | Celestial and Displacement: the octave within 12 dB of the 220 Hz input tone |
 | Suspension | As above, in all four media |
 | Switching | All ten recalled in turn every 2 s while playing, one engine: finite, no sample above 0 dBFS |
-| Resonance (a guard, not a target) | A 20 ms burst rings at least 200 ms |
+| Resonance (a guard, not a target) | A 20 ms burst rings at least 200 ms; white noise in, the output's autocorrelation at twice the grain spacing is at least 0.25 (set after measuring 0.41) |
+| Seed taps | Delay presets, four presses 500 ms apart while playing: finite, no sample above 0 dBFS, no silence. After taps then a recall, the first repeat within 10 ms of the untapped preset's |
 
 Also asserted: the ids are unique and the values in range; no two presets are equal;
 Fracture equals the P0 defaults; the octave knob positions give exactly ±12 semitones.
@@ -315,11 +361,12 @@ by lowering their Mix instead.
 - **Fracture is quiet.** It sits 2.3 dB under its own dry signal. A preset with a plain
   dry path and anything added is already near +3 dB. Delay presets can have only
   moderate repeats inside the ±4 dB window.
-- **Feedback runs away at short delays.** In Digital delay mode, the loop switches from
-  stable to self-oscillating over a narrow step of Feedback: 20–25 % at a 20 ms delay,
-  30–40 % at Stutter's delay. Above the step, the limiter holds the level and ducks the
-  dry guitar. The step comes from upstream's feedback law and is unchanged; the presets
-  keep well below it.
+- **Feedback runs away at short delays.** In delay mode the loop switches from stable
+  to self-oscillating over a narrow step of Feedback: 20–25 % in Digital at Density 3 %
+  (a 22 ms delay), 30–40 % at Stutter's setting in Vintage Digital. Above the step, the
+  limiter holds the level and ducks the dry guitar. The cause is not established: the
+  feedback law alone gives a loop gain far under one at 25 % (0.25² × 1.5 ≈ 0.09 in
+  Digital). No DSP was changed for it; the presets keep well below it.
 - **Shortest delay.** In delay mode the shortest delay is 20 ms in Digital, longer in
   the other media (40–70 ms). Delay mode cannot make high, bell-like resonances.
 
@@ -332,6 +379,7 @@ by lowering their Mix instead.
 | Build | 2026-12-13 20:31:31–20:32:05Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
 | Preserved at | `auditions/p1-presets-candidate-20261213/` (not in Git; no independent backup, as for P0 and P1) |
 | Installed | No. The installed AU is still the P1 candidate (tree `7798643588e6…`, verified after validation) |
+| Since | Later commits change tests, documents and comments only: `git diff 718d714 -- src CMakeLists.txt` shows two comments in `src/engine/factory_presets.h`, rewritten in the same lines. The candidate was not rebuilt |
 
 | Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.0-presets/)) |
 |---|---|---|

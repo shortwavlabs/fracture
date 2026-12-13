@@ -64,13 +64,13 @@ Play each preset as suggested, then as you like. "Seed" means the SEED / TAP but
 | # | Preset | Listen for | Try | Result |
 |---|---|---|---|---|
 | 1 | Fracture | The approved P0 texture, unchanged | Anything | |
-| 2 | Tape Echo | Warm repeats near 320 and 410 ms, gently moving | Single notes with gaps. Tap Seed twice to set the delay | |
+| 2 | Tape Echo | Warm repeats near 320 and 410 ms, gently moving | Single notes with gaps | |
 | 3 | Afterglow | Dry guitar into a large reverb, no grains | Chords, slow lines | |
 | 4 | Celestial | Octave-up shimmer building over a few seconds | Held notes, open chords; FREEZE for a pad | |
 | 5 | Displacement | An octave down, with some grain texture | Single notes, riffs | |
-| 6 | Stutter | Gated rhythmic repeats every 200 ms | Tap Seed in time, then FREEZE to loop a slice; move TIME while frozen | |
+| 6 | Stutter | Gated rhythmic repeats every 200 ms | Stabs; FREEZE to loop a slice; move TIME while frozen | |
 | 7 | Shatter | Random slices of the last seconds, Dirty Tape saturation | Phrases, then stop and listen; FREEZE to scatter a fixed pool | |
-| 8 | Resonance | Each note ringing at C3 for about half a second, metallic | Short and muted notes; nudge DENSITY right to retune it | |
+| 8 | Resonance | A metallic comb at C2 (65 Hz), each note swelling backwards and ringing about half a second | Short and muted notes; nudge DENSITY right to lower it | |
 | 9 | Suspension | A smooth, steady frozen chord | See below | |
 | 10 | Degraded Memory | Worn, wavering, saturated grains; Dirty Tape's character | Slow phrases and chords; FREEZE | |
 
@@ -90,9 +90,18 @@ Freeze is off on recall. For each Quality:
 | Clean Tape | | | |
 | Dirty Tape | | | |
 
-Outstanding observation, not corrected: at the plug-in's default settings the frozen
-sound of the tape media measured 6–7 dB quieter than before Freeze. At Suspension's
-settings the measured drop is 1–2 dB. Say whether you hear a level drop that matters.
+Outstanding observation, not corrected: at the plug-in's default settings, the frozen
+wet sound of the tape media measured 6–7 dB quieter than the wet sound before Freeze.
+It was not measured at Suspension's settings. Say whether you hear a level drop that
+matters.
+
+## Seed taps (optional, not part of any preset)
+
+SEED / TAP in a delay preset hands the delay to tapped tempo, and the preset list then
+shows "(edited)". In the measurement, four presses set the delay reliably; two or three
+often did not. At Tape Echo's and Stutter's Density the delay becomes a fraction of
+the tapped interval (⅛ to 1/10), so repeats get short. Recalling the preset gives the
+knobs back. If you try it, note what you hear here: ______
 
 ## Decisions for the owner
 
