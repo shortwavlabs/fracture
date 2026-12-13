@@ -28,13 +28,13 @@
 
 #include "beads/dsp/processor.h"
 
-// FRACTURE MODIFICATION (2026-12-13, Shortwav Labs): the variable-length arrays
-// in Process() (a GNU extension that MSVC rejects) are fixed arrays bounded by
-// the firmware's largest codec block, kMaxCodecBlockSize = 24 frames
-// (beads/drivers/codec.h). FRACTURE calls Process() with at most 12 frames.
-// Nothing else differs from upstream; see docs/UPSTREAM-MODIFICATIONS.md.
+// FRACTURE MODIFICATION (2026-12-13, Shortwav Labs): portability only. The
+// variable-length arrays (a GNU extension that MSVC rejects) are fixed arrays of
+// kFractureMaxBlockSize = 24 frames, the firmware's largest codec block
+// (beads/fracture_block_size.h). FRACTURE passes at most 12. Nothing else
+// differs from upstream; see docs/UPSTREAM-MODIFICATIONS.md.
 #include <cassert>
-namespace { const size_t kFractureMaxBlockSize = 24; }
+#include "beads/fracture_block_size.h"
 
 #include <algorithm>
 

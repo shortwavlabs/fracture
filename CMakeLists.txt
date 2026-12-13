@@ -51,14 +51,37 @@ if(NOT MSVC)
 endif()
 
 # Upstream plus the overlay in src/engine/overlay, which shadows the patched
-# files. The overlay directory is the complete list of modified upstream files.
+# files. The overlay directory and the generated resources.cc below are the
+# complete list of modified upstream files (docs/UPSTREAM-MODIFICATIONS.md).
 set(OVERLAY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 set(OVERLAY_SOURCES ${BEADS_SOURCES})
 list(REMOVE_ITEM OVERLAY_SOURCES ${UPSTREAM_DIR}/beads/dsp/processor.cc
-    ${UPSTREAM_DIR}/beads/dsp/delay_controller.cc)
+    ${UPSTREAM_DIR}/beads/dsp/delay_controller.cc
+    ${UPSTREAM_DIR}/beads/dsp/trigger_generator.cc
+    ${UPSTREAM_DIR}/beads/resources.cc)
+
+# resources.cc (450 KB of tables) is patched at configure time rather than
+# copied: its two empty, never-referenced pointer tables are zero-size arrays,
+# which MSVC rejects. Each gets one null entry; nothing else changes.
+file(READ ${UPSTREAM_DIR}/beads/resources.cc FRACTURE_RESOURCES)
+foreach(table lookup_table_i16_table lookup_table_i8_table)
+    string(FIND "${FRACTURE_RESOURCES}" "${table}[] = {\n};" found)
+    if(found EQUAL -1)
+        message(FATAL_ERROR "resources.cc: empty ${table} not found; the upstream file changed")
+    endif()
+    string(REPLACE "${table}[] = {\n};" "${table}[] = {\n  0,  // FRACTURE: MSVC has no zero-size arrays\n};"
+        FRACTURE_RESOURCES "${FRACTURE_RESOURCES}")
+endforeach()
+set(generated ${CMAKE_CURRENT_BINARY_DIR}/fracture_overlay/beads/resources.cc)
+file(WRITE ${generated}.new "${FRACTURE_RESOURCES}")
+file(COPY_FILE ${generated}.new ${generated} ONLY_IF_DIFFERENT)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${UPSTREAM_DIR}/beads/resources.cc)
+
 add_library(beads_overlay STATIC ${OVERLAY_SOURCES}
     ${OVERLAY_DIR}/beads/dsp/processor.cc
     ${OVERLAY_DIR}/beads/dsp/delay_controller.cc
+    ${OVERLAY_DIR}/beads/dsp/trigger_generator.cc
+    ${CMAKE_CURRENT_BINARY_DIR}/fracture_overlay/beads/resources.cc
     ${OVERLAY_DIR}/stmlib/utils/random.cc)
 target_include_directories(beads_overlay BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 target_include_directories(beads_overlay SYSTEM PUBLIC ${UPSTREAM_DIR})

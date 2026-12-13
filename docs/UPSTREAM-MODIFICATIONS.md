@@ -12,7 +12,8 @@ deliberate omission. Last updated 2026-12-13 (P1A: portability overlays).
 | File | Change | Reason |
 |---|---|---|
 | `stmlib/utils/random.h`, `random.cc` | `Random::rng_state_` becomes `static thread_local` (marker `FRACTURE_RNG_PATCHED`) | Instance safety |
-| `beads/dsp/processor.cc` (P1) | The four variable-length arrays in `Process()` become fixed arrays of 24 frames, the firmware's `kMaxCodecBlockSize`; FRACTURE passes at most 12 | Portability: MSVC rejects VLAs |
+| `beads/dsp/processor.cc`, `beads/dsp/granular_processor.h`, `beads/dsp/trigger_generator.cc` (P1) | Their variable-length arrays (4, 7 and 1) become fixed arrays of `kFractureMaxBlockSize` = 24 frames, the firmware's `kMaxCodecBlockSize`, declared in the overlay's `beads/fracture_block_size.h` and asserted; FRACTURE passes at most 12 | Portability: MSVC rejects VLAs |
+| `beads/resources.cc` (P1) | Its two empty pointer tables (`lookup_table_i16_table`, `lookup_table_i8_table`, referenced nowhere) get one null entry. Patched when CMake configures, into the build tree, instead of copying 450 KB; configuring fails if the upstream text is not found | Portability: MSVC rejects zero-size arrays |
 | `beads/dsp/delay_controller.cc` (P1) | When a tap interval truncates to zero samples, `max_delay_ / slice_duration` returns 0 explicitly instead of dividing by zero | Portability: the firmware's Cortex-M core (its reset state does not trap division by zero) and Apple arm64 both return 0; x86 raises SIGFPE. Found by the first Linux CI run (`p0_reference` crashed) and located with UBSan |
 | `beads/dsp/delay_line.h` (P1) | The two 12-bit `Item` specializations keep their pair of 12-bit samples in 3 explicit bytes (`FracturePacked12x2`) instead of GCC packed bitfields | Portability: MSVC lays out those bitfields in 4 bytes, so the delay buffer, sized for 3, would overflow (memory corruption in Vintage Digital and Clean Tape) |
 
