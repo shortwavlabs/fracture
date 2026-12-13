@@ -1,8 +1,55 @@
 # P0 verification record (2026-12-13)
 
 Scope: the P0 end-of-day gate in [ROADMAP.md](../ROADMAP.md). **Automated checks and
-the owner's guitar audition are kept apart.** No audition has happened yet. A passing
-build or test run is not a passing audition.
+the owner's guitar audition are kept apart.** The audition (below) is a subjective
+verdict by the owner; it is not a measurement, and the measurements are not an
+audition.
+
+## Owner audition: P0 approved (subjective)
+
+Reported by the owner on 2026-12-13, about the approved baseline below.
+
+| | |
+|---|---|
+| Guitar | Vola OZ-7 QGM J1 |
+| Host | Logic Pro 13, AU |
+| Machine | Apple Silicon M5 Max |
+| Rate, buffer | 48 kHz, 64 samples |
+| Verdict | **P0 APPROVED** |
+
+The owner's observations, not measured by any test:
+
+- Overall: "It sounds absolutely fantastic!!!!"
+- The reverb is lush, with a bit of modulation.
+- The grain texture is complex, rich and glitchy, as intended.
+- The randomization controls behave as expected.
+- Real-time performance is excellent, with low perceived CPU use. No CPU figure was
+  measured in Logic.
+
+Which bytes were auditioned: the AU installed at
+`~/Library/Audio/Plug-Ins/Components/FRACTURE.component`. Its whole tree matches
+the preserved AU below (same tree digest), including permission bits.
+
+## Approved baseline (musical regression reference)
+
+| | |
+|---|---|
+| Record | [ops/releases/0.1.0-p0/manifest.json](../../ops/releases/0.1.0-p0/manifest.json): class `audition`, label `0.1.0-p0` |
+| Preserved copy | `auditions/p0-approved-20261213/` in the owner's checkout. Local only and excluded from git; never overwritten or rebuilt |
+| Independent backup | **Not yet made.** There is no external volume or restic on the machine; owner action required |
+| Source | `23bb2a0`. This is inferred: the bundles were built at 15:54:52–15:55:26Z, the commit was made at 15:55:59Z with no source edits in between, and every later commit changes only docs, `ops/` and evidence. The manifest records the checkout at `cf0264d`, which is code-identical (`git diff 23bb2a0 cf0264d -- src tests CMakeLists.txt third_party scripts .gitmodules` is empty) |
+| Configuration | Release, arm64, macOS 11.0 deployment target, Apple clang 21.0.0, CMake 4.5.1, JUCE 9.0.3; ad-hoc linker signature, not notarized |
+
+| Bundle | Executable SHA-256 | Whole-tree digest ([manifests](../../ops/releases/0.1.0-p0/)) |
+|---|---|---|
+| AU `FRACTURE.component` (auditioned) | `906673f7b4fde95889ff4c51e3b1c07930df378b283811d7f6c85cea716be446` | `e0b82f8829c43103275fab9ae3bfd0c1dd8e50be64ad7c10c356aa0de613df7f` |
+| VST3 `FRACTURE.vst3` | `81df85889bbb98813c671187d77633297b2b4c8a506f98edd31b476697ca1f7e` | `5c19aa416dd8dd6a86adb6567dadffabff22da233d20f668881c939cbb0fd8b2` |
+| Standalone `FRACTURE.app` | `69a6113dc0d917b33db050ffd3f72bc129cc6b197bada3aa8a0b2be33ae4430b` | `68346aacefa1c6e2ad0f8901f13323a051774d4d02eedfcef1286ac5cc4079f3` |
+
+The tree digest is the SHA-256 of a manifest listing each entry's type, permission bits,
+content SHA-256 or link target, and relative path, in sorted order. A rebuild of
+`23bb2a0` does not reproduce these bytes, because JUCE embeds build timestamps. P1
+compares against the preserved bundles, or against renders made from them.
 
 ## What was tested
 
@@ -105,16 +152,15 @@ was immediate.
 |---|---|
 | Pinned sources, licences inspected, reproducible build | **Pass** for the sources and licences. The build uses tracked files only: `git status --ignored` shows nothing but `build/` and `.agent-state/`. It has not been rebuilt from a fresh clone |
 | Oracle finite nonzero output; seeded adapter evidence | **Pass**, bit-identical |
-| Standalone starts, plays input and wet effect, bypasses safely | Starts: **pass**. Wet processing and bypass: **pass headless**. Live interface input: **owner audition pending** |
-| Controls respond musically; Freeze; Seed | Parameter path, laws and behaviour: **pass (automated)**. Freeze-off resume and the musical response: **owner audition pending** |
+| Standalone starts, plays input and wet effect, bypasses safely | Starts: **pass**. Wet processing and bypass: **pass headless**. Live interface input: **pass (owner audition, Logic AU, 48 kHz / 64)** |
+| Controls respond musically; Freeze; Seed | Parameter path, laws and behaviour: **pass (automated)**. Musical response: **approved by the owner**. Freeze-off resume was not reported separately |
 | 48 kHz Digital; 44.1 kHz | **Pass (automated)** at both. Vintage Digital, Clean Tape, Dirty Tape and delay mode pass the same automated checks but are **unauditioned**, and the editor labels them so |
 | State, no audio-thread allocation or locking, finite output, block sizes, feedback, multi-instance | **Pass** as measured above. Multi-instance is verified at engine level, not with two plug-in instances in a host |
-| Owner guitar audition | **Not done** |
+| Owner guitar audition | **Approved 2026-12-13** (subjective; see above) |
 
 ## Not tested
 
-- Real guitar through an audio interface (the owner's audition).
-- Any DAW host (Logic, Live, Reaper), including a session save and reopen.
+- Instrumented host tests. The owner played the AU in Logic Pro 13, but no session save and reopen, automation or offline render in a host was checked.
 - Steinberg's VST3 validator. pluginval skipped it, since no validator binary was found on this machine.
 - Host rates above 96 kHz; 88.2 and 96 kHz were exercised at engine level only.
 - CPU load in a host; Intel and universal builds; Windows and Linux.
