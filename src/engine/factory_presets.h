@@ -48,15 +48,20 @@ inline constexpr std::array<FactoryPreset, 10> kFactoryPresets = {{
     // read from slightly varying places, as in Suspension.
     {"displacement", "Displacement", Quality::kDigital, false,
      {0.25f, 0.05f, 0.70f, 0.65f, 0.07f, 0.65f, 0.50f, 0.50f, 0.50f, 0.00f, 0.70f, 0.15f}},
-    // Delay mode, repeats about every 200 ms, Shape gating each repeat. Freeze
-    // loops the current slice (Time picks it). Feedback stays well under the
-    // point (0.30-0.40 here) where the loop starts to run away.
+    // Delay mode, repeats about every 150 ms (mono input) with a second tap at
+    // 0.77 of it (Density right of centre). Shape 0.20 gates each repeat with an
+    // instant attack and a decay through the period: chopped repeats, not the
+    // smeared swell of higher Shape values. Freeze loops the current slice (Time
+    // picks it), chopped the same way: a beat repeat. Left of centre, or with
+    // more Feedback, entering delay mode on recall peaked above 0 dBFS.
     {"stutter", "Stutter", Quality::kVintageDigital, false,
-     {0.15f, 0.00f, 1.00f, 0.65f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.25f, 0.22f, 0.10f}},
-    // About seven random grains a second, from random places in the buffer, of
-    // random lengths.
+     {0.87f, 0.00f, 1.00f, 0.20f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.25f, 0.25f, 0.10f}},
+    // About 22 random grains a second, 10-37 ms long, some reversed (Size near
+    // its shortest point with Size Random +23 %), with hard edges (Shape 0.25),
+    // read from the last 0-4.5 s (Time 0, Time Random +14 %): fragments of what
+    // was just played, audible within about 0.2 s.
     {"shatter", "Shatter", Quality::kDirtyTape, false,
-     {0.80f, 0.40f, 0.50f, 0.25f, 0.50f, 0.85f, 0.70f, 0.50f, 0.50f, 0.20f, 0.60f, 0.20f}},
+     {0.90f, 0.00f, 0.38f, 0.25f, 0.50f, 0.70f, 0.75f, 0.50f, 0.50f, 0.20f, 0.55f, 0.20f}},
     // Regular grains at the fastest rate (Density fully left: 130.8 a second),
     // long (~0.7 s) and reversed at Size 0.05: they sum the newest audio 15.3 ms
     // apart, a metallic comb at C2 (65.4 Hz). Nudging Density right lowers the
@@ -69,9 +74,10 @@ inline constexpr std::array<FactoryPreset, 10> kFactoryPresets = {{
     {"suspension", "Suspension", Quality::kDigital, false,
      {0.25f, 0.20f, 0.75f, 0.70f, 0.50f, 0.70f, 0.50f, 0.50f, 0.50f, 0.00f, 0.70f, 0.40f}},
     // Dirty Tape's saturation, wow and flutter, with long grains and a little
-    // random pitch.
+    // random pitch. Time 0 reads the last 0-2.5 s (Time Random +8 %), so the wet
+    // follows the playing within about 0.5 s. (Time 0.45 read 13-16 s back.)
     {"degraded-memory", "Degraded Memory", Quality::kDirtyTape, false,
-     {0.75f, 0.45f, 0.70f, 0.55f, 0.50f, 0.65f, 0.60f, 0.50f, 0.58f, 0.25f, 0.60f, 0.30f}},
+     {0.75f, 0.00f, 0.70f, 0.55f, 0.50f, 0.65f, 0.60f, 0.50f, 0.58f, 0.25f, 0.60f, 0.30f}},
 }};
 
 }  // namespace fracture

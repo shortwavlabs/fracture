@@ -875,23 +875,14 @@ constexpr double kPresetIdleDb = -70.0;        // and with silence in, 30-40 s; 
                                                // own floor + 3 dB, Fracture's pots in the same
                                                // medium (was: -70 dB for every medium)
 constexpr double kPresetOctaveDb = -12.0;      // octave presets: octave vs fundamental
-constexpr double kResonanceCombMin = 0.25;     // Resonance's comb, a guard set after measuring 0.41
+constexpr double kResonanceCombMin = 0.25;
+constexpr double kPresetWetOnsetMax = 1.0, kPresetDevelopedMax = 4.0;  // seconds, intermittent plucks     // Resonance's comb, a guard set after measuring 0.41
 constexpr double kSuspensionFluctuationDb = 4.0, kSuspensionLevelDb = -40.0,
                  kSuspensionNoteSpreadDb = 6.0;
 
-// A guitar-like phrase at 48 kHz, peaking at -6 dBFS: 8 s of single notes every
-// 0.5 s, 8 s of three-note chords strummed every 2 s, a note held 4 s. Plucked
-// strings (Karplus-Strong) from a private generator.
-static std::vector<float> GuitarPhrase(double rate, double seconds) {
-  struct Pluck { double at, f; };
-  std::vector<Pluck> plucks;
-  const double melody[] = {82.41, 110.0, 146.83, 196.0, 246.94, 196.0, 146.83, 110.0};
-  for (int i = 0; i < 16; ++i) plucks.push_back({0.5 * i, melody[i % 8] * (i >= 8 ? 2.0 : 1.0)});
-  const double chords[4][3] = {{110.0, 164.81, 220.0}, {98.0, 146.83, 196.0},
-                               {130.81, 196.0, 261.63}, {82.41, 123.47, 164.81}};
-  for (int c = 0; c < 4; ++c)
-    for (int k = 0; k < 3; ++k) plucks.push_back({8.0 + 2.0 * c + 0.02 * k, chords[c][k]});
-  plucks.push_back({16.0, 196.0});
+// Plucked strings (Karplus-Strong) from a private generator, peaking at -6 dBFS.
+struct Pluck { double at, f, length; };
+static std::vector<float> RenderPlucks(double rate, double seconds, const std::vector<Pluck>& plucks) {
   std::vector<double> y(size_t(rate * seconds), 0.0);
   uint32_t lcg = 777u;
   for (const Pluck& p : plucks) {
@@ -903,7 +894,7 @@ static std::vector<float> GuitarPhrase(double rate, double seconds) {
       lp += 0.5 * ((double(lcg >> 8) / 16777216.0 - 0.5) - lp);  // a soft pick
       v = lp;
     }
-    const size_t length = std::min(y.size() - std::min(y.size(), start), size_t((p.at >= 16.0 ? 4.0 : 2.0) * rate));
+    const size_t length = std::min(y.size() - std::min(y.size(), start), size_t(p.length * rate));
     for (size_t i = 0, j = 0; i < length; ++i) {
       const size_t next = (j + 1) % n;
       const double out = line[j];
@@ -917,6 +908,33 @@ static std::vector<float> GuitarPhrase(double rate, double seconds) {
   std::vector<float> out(y.size());
   for (size_t i = 0; i < y.size(); ++i) out[i] = float(0.5 * y[i] / peak);
   return out;
+}
+
+// A guitar-like phrase at 48 kHz: 8 s of single notes every 0.5 s, 8 s of
+// three-note chords strummed every 2 s, a note held 4 s.
+static std::vector<float> GuitarPhrase(double rate, double seconds) {
+  std::vector<Pluck> plucks;
+  const double melody[] = {82.41, 110.0, 146.83, 196.0, 246.94, 196.0, 146.83, 110.0};
+  for (int i = 0; i < 16; ++i) plucks.push_back({0.5 * i, melody[i % 8] * (i >= 8 ? 2.0 : 1.0), 2.0});
+  const double chords[4][3] = {{110.0, 164.81, 220.0}, {98.0, 146.83, 196.0},
+                               {130.81, 196.0, 261.63}, {82.41, 123.47, 164.81}};
+  for (int c = 0; c < 4; ++c)
+    for (int k = 0; k < 3; ++k) plucks.push_back({8.0 + 2.0 * c + 0.02 * k, chords[c][k], 2.0});
+  plucks.push_back({16.0, 196.0, 4.0});
+  return RenderPlucks(rate, seconds, plucks);
+}
+
+// Intermittent playing: groups of one to three notes 0.3 s apart, each ringing
+// 1.2 s, separated by silences of 2 to 4.5 s, from 0.5 s to about 30 s.
+static std::vector<float> IntermittentPlucks(double rate, double seconds) {
+  std::vector<Pluck> plucks;
+  const double melody[] = {110.0, 146.83, 196.0, 164.81, 220.0, 130.81, 246.94, 98.0};
+  const int group[] = {2, 1, 3, 2, 1};
+  const double gap[] = {3.0, 2.0, 4.5, 2.5, 3.5};
+  int k = 0;
+  for (double t = 0.5; t < 30.0; t += gap[k % 5], ++k)
+    for (int i = 0; i < group[k % 5]; ++i) plucks.push_back({t + 0.3 * i, melody[(k + i) % 8], 1.2});
+  return RenderPlucks(rate, seconds, plucks);
 }
 
 // Loudness: ITU-R BS.1770 K-weighting at 48 kHz, both channels, ungated, in LUFS.
@@ -1266,6 +1284,53 @@ static void TestFactoryPresets() {
 
 // --- 10. Seed under automation: determinism and tap tempo ----------------------
 
+// Wet onset on intermittent plucks: a fresh instance, Mix 1 and Reverb 0, so only
+// the grains or delay taps are heard. First: the first 20 ms window above
+// -45 dBFS (AC, either channel) after the first pluck at 0.5 s. Developed: the end
+// of the first 2 s window (0.25 s steps) whose level is within 3 dB of the level
+// over 20-30 s of playing. Fragmentation: the spread (standard deviation, dB) of
+// 10 ms levels over 20-30 s, counting windows above -70 dBFS.
+struct WetOnset { double first_s, developed_s, level_db, spread_db; };
+static WetOnset MeasureWetOnset(EngineSettings s, const std::vector<float>& x) {
+  const double rate = 48000.0;
+  s.pots.mix = 1.0f;
+  s.pots.reverb = 0.0f;
+  const Render r = RunPreset(s, x);
+  auto level = [&](size_t from, size_t to) { return std::max(AcDb(r.l, from, to), AcDb(r.r, from, to)); };
+  const size_t w = size_t(0.02 * rate), first_pluck = size_t(0.5 * rate);
+  const size_t a = size_t(20.0 * rate), b = size_t(30.0 * rate);
+  WetOnset o{-1.0, -1.0, level(a, b), 0.0};
+  for (size_t i = first_pluck; i + w <= b; i += w)
+    if (level(i, i + w) > -45.0) { o.first_s = double(i - first_pluck) / rate; break; }
+  const size_t win = size_t(2.0 * rate), hop = size_t(0.25 * rate);
+  for (size_t i = first_pluck; i + win <= b; i += hop)
+    if (level(i, i + win) >= o.level_db - 3.0) { o.developed_s = double(i + win - first_pluck) / rate; break; }
+  double sum = 0.0, sum2 = 0.0, n = 0.0;
+  for (size_t i = a; i + w / 2 <= b; i += w / 2) {
+    const double d = level(i, i + w / 2);
+    if (d > -70.0) { sum += d; sum2 += d * d; n += 1.0; }
+  }
+  if (n > 1.0) o.spread_db = std::sqrt(std::max(0.0, sum2 / n - (sum / n) * (sum / n)));
+  return o;
+}
+
+static void TestPresetOnset() {
+  std::printf("preset wet onset (intermittent plucks, fresh instance, Mix 1, Reverb 0): "
+              "first audible (> -45 dBFS) / developed (within 3 dB of the 20-30 s median), seconds after the first pluck\n");
+  const std::vector<float> x = IntermittentPlucks(48000.0, 34.0);
+  for (const auto& p : fracture::kFactoryPresets) {
+    const WetOnset o = MeasureWetOnset(PresetSettings(p), x);
+    std::printf("  %-16s %-15s first %6.2f  developed %6.2f  level %6.1f dBFS  spread %4.1f dB\n", p.name,
+                kQualityNames[int(p.quality)], o.first_s, o.developed_s, o.level_db, o.spread_db);
+    // Shatter and Degraded Memory were revised for a late wet onset (13.5 and
+    // 7.8 s before); guards set after measuring 0.22 and 0.52 s.
+    if (std::strcmp(p.id, "shatter") == 0 || std::strcmp(p.id, "degraded-memory") == 0)
+      CHECK(o.first_s >= 0.0 && o.first_s <= kPresetWetOnsetMax && o.developed_s >= 0.0 &&
+            o.developed_s <= kPresetDevelopedMax, "%s: wet onset %.2f s, developed %.2f s", p.id, o.first_s,
+            o.developed_s);
+  }
+}
+
 static void TestSeedAutomation() {
   std::printf("seed under automation (48 kHz; presses every 0.5 s, held 20 ms)\n");
   const double rate = 48000.0;
@@ -1407,6 +1472,7 @@ int main(int argc, char** argv) {
   TestTail();
   TestFreeze();
   TestFactoryPresets();
+  TestPresetOnset();
   TestSeedAutomation();
   TestRateBridge();
   TestStability();
