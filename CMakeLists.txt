@@ -118,4 +118,18 @@ if(FRACTURE_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+
+    if(FRACTURE_BUILD_TESTS)
+        # Headless plug-in checks: layouts, state, audio-thread allocations, editor snapshot.
+        add_executable(fracture_plugin_tests tests/plugin_tests.cpp)
+        target_link_libraries(fracture_plugin_tests PRIVATE Fracture fracture_engine)
+        # Compile with the shared-code target's exact JUCE configuration (no second copy of JUCE).
+        target_include_directories(fracture_plugin_tests PRIVATE
+            $<TARGET_PROPERTY:Fracture,INCLUDE_DIRECTORIES>)
+        target_compile_definitions(fracture_plugin_tests PRIVATE
+            $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
+        target_compile_options(fracture_plugin_tests PRIVATE -UNDEBUG)
+        add_test(NAME plugin_tests COMMAND fracture_plugin_tests
+            ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
+    endif()
 endif()

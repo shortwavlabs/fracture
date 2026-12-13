@@ -1,0 +1,188 @@
+// FRACTURE — JUCE audio processor.
+// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
+// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+namespace
+{
+using fracture::ApplyPotLaw;
+using fracture::PotLaw;
+
+// Every knob stores its raw pot position in [0, 1]; the engine applies the
+// upstream laws. Text shows what the position means.
+std::unique_ptr<juce::AudioParameterFloat> pot (const char* id, const char* name, float def,
+                                                std::function<juce::String (float)> text)
+{
+    return std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (0.0f, 1.0f), def,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction (
+            [text] (float v, int) { return text (v); }));
+}
+
+juce::String percent (float v) { return juce::String (juce::roundToInt (v * 100.0f)) + "%"; }
+
+juce::String bipolar (float v)
+{
+    const int amount = juce::roundToInt (ApplyPotLaw (PotLaw::kAttenuverter, v) * 100.0f);
+    if (amount == 0) return "off";
+    return (amount > 0 ? "walk +" : "jump ") + juce::String (amount) + "%";
+}
+
+juce::String semitones (float v)
+{
+    const float st = ApplyPotLaw (PotLaw::kDetune, v);
+    return juce::String (st, std::abs (st - std::round (st)) < 0.05f ? 0 : 1) + " st";
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
+{
+    // Defaults: an audible guitar texture. Random grains right of the density
+    // centre (the centre itself makes no periodic grains), Time near the newest
+    // audio, moderate feedback, half mix, randomization off.
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+    p.push_back (pot (ids::density, "Density", 0.80f, percent));
+    p.push_back (pot (ids::time, "Time", 0.20f, percent));
+    p.push_back (pot (ids::size, "Size", 0.55f,
+                      [] (float v) { return v > 0.99f ? juce::String ("delay") : percent (v); }));
+    p.push_back (pot (ids::shape, "Shape", 0.40f, percent));
+    p.push_back (pot (ids::pitch, "Pitch", 0.50f, semitones));
+    p.push_back (pot (ids::feedback, "Feedback", 0.30f, percent));
+    p.push_back (pot (ids::mix, "Mix", 0.50f, percent));
+    p.push_back (pot (ids::reverb, "Reverb", 0.30f, percent));
+    p.push_back (pot (ids::timeRandom, "Time Random", 0.50f, bipolar));
+    p.push_back (pot (ids::sizeRandom, "Size Random", 0.50f, bipolar));
+    p.push_back (pot (ids::shapeRandom, "Shape Random", 0.50f, bipolar));
+    p.push_back (pot (ids::pitchRandom, "Pitch Random", 0.50f, bipolar));
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::freeze, 1 }, "Freeze", false));
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::seed, 1 }, "Seed", false));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { ids::seedMode, 1 }, "Seed Mode", juce::StringArray { "Continuous", "Gated" }, 0));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { ids::quality, 1 }, "Quality",
+        juce::StringArray { "Digital", "Vintage Digital", "Clean Tape", "Dirty Tape" }, 0));
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { ids::bypass, 1 }, "Bypass", false));
+    return { p.begin(), p.end() };
+}
+}  // namespace
+
+FractureProcessor::FractureProcessor()
+    : AudioProcessor (BusesProperties()
+                          .withInput ("Input", juce::AudioChannelSet::mono(), true)
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "FRACTURE", createLayout())
+{
+    auto r = [this] (const char* id) { return apvts.getRawParameterValue (id); };
+    raw = { r (ids::density), r (ids::time), r (ids::size), r (ids::shape), r (ids::pitch),
+            r (ids::feedback), r (ids::mix), r (ids::reverb),
+            r (ids::timeRandom), r (ids::sizeRandom), r (ids::shapeRandom), r (ids::pitchRandom),
+            r (ids::freeze), r (ids::seed), r (ids::seedMode), r (ids::quality), r (ids::bypass) };
+    bypassParam = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter (ids::bypass));
+}
+
+bool FractureProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    // Mono guitar or stereo in, always stereo out.
+    const auto in = layouts.getMainInputChannelSet();
+    return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo()
+        && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
+}
+
+fracture::EngineSettings FractureProcessor::readSettings() const
+{
+    fracture::EngineSettings s;
+    s.pots.density = raw.density->load();
+    s.pots.time = raw.time->load();
+    s.pots.size = raw.size->load();
+    s.pots.shape = raw.shape->load();
+    s.pots.pitch = raw.pitch->load();
+    s.pots.feedback = raw.feedback->load();
+    s.pots.mix = raw.mix->load();
+    s.pots.reverb = raw.reverb->load();
+    s.pots.time_random = raw.timeRandom->load();
+    s.pots.size_random = raw.sizeRandom->load();
+    s.pots.shape_random = raw.shapeRandom->load();
+    s.pots.pitch_random = raw.pitchRandom->load();
+    s.freeze = raw.freeze->load() >= 0.5f;
+    s.seed_pressed = raw.seed->load() >= 0.5f;
+    s.seed_gated = raw.seedMode->load() >= 0.5f;
+    s.quality = static_cast<fracture::Quality> (juce::jlimit (0, fracture::kNumQualities - 1,
+                                                               juce::roundToInt (raw.quality->load())));
+    s.bypass = raw.bypass->load() >= 0.5f;
+    return s;
+}
+
+void FractureProcessor::prepareToPlay (double sampleRate, int)
+{
+    engine.Prepare (sampleRate, readSettings(), getTotalNumInputChannels() == 1);
+    setLatencySamples (engine.latency());
+    currentSampleRate.store (sampleRate);
+    activeQuality.store (static_cast<int> (engine.active_quality()));
+    qualityPending.store (false);
+}
+
+void FractureProcessor::process (juce::AudioBuffer<float>& buffer, bool forceBypass)
+{
+    juce::ScopedNoDenormals noDenormals;
+    auto settings = readSettings();
+    settings.bypass = settings.bypass || forceBypass;
+
+    const int n = buffer.getNumSamples();
+    if (buffer.getNumChannels() < 2 || getTotalNumInputChannels() < 1)
+    {
+        buffer.clear();
+        return;
+    }
+    // In place: the engine reads each input sample before writing that output sample.
+    const float* inL = buffer.getReadPointer (0);
+    const float* inR = getTotalNumInputChannels() > 1 ? buffer.getReadPointer (1) : nullptr;
+    engine.Process (inL, inR, buffer.getWritePointer (0), buffer.getWritePointer (1), n, settings);
+    for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
+        buffer.clear (ch, 0, n);
+
+    qualityPending.store (engine.config_pending(), std::memory_order_relaxed);
+    activeQuality.store (static_cast<int> (engine.active_quality()), std::memory_order_relaxed);
+}
+
+void FractureProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    process (buffer, false);
+}
+
+void FractureProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    process (buffer, true);  // same latency-aligned, crossfaded bypass
+}
+
+void FractureProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    state.setProperty ("stateVersion", stateVersion, nullptr);
+    if (auto xml = state.createXml())
+        copyXmlToBinary (*xml, destData);
+}
+
+void FractureProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    auto xml = getXmlFromBinary (data, sizeInBytes);
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType()))
+        return;
+    // The recorded buffer is not saved, so a restored Freeze would hold silence;
+    // Seed is a momentary press. Both restore released.
+    for (auto* child : xml->getChildIterator())
+        if (child->hasTagName ("PARAM")
+            && (child->getStringAttribute ("id") == ids::freeze || child->getStringAttribute ("id") == ids::seed))
+            child->setAttribute ("value", 0.0);
+    apvts.replaceState (juce::ValueTree::fromXml (*xml));
+}
+
+juce::AudioProcessorEditor* FractureProcessor::createEditor()
+{
+    return new FractureEditor (*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new FractureProcessor();
+}
