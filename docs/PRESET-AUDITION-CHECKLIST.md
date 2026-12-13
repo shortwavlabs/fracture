@@ -6,7 +6,7 @@ Only Stutter, Shatter and Degraded Memory changed; the seven approved presets ar
 byte-identical. What changed and why is in [PRESETS.md](PRESETS.md) and
 [DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats).
 
-**Install** (not done yet: 0.3.0-presets stays installed until the owner decides). From
+**Install.** Done on 2026-12-13 at the owner's request: tree `2b7b2ae81538…` installed, auval passed three times, reporting 0.3.1. The steps are kept for reference. From
 the repository folder, with Logic closed, check that `99477c3429f4…` (0.3.0) is
 installed, then replace it. 0.3.0 stays preserved in
 `auditions/p1-presets-candidate-20261213/` and in the local archive:

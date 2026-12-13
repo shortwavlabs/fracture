@@ -455,7 +455,7 @@ presets' values are byte-identical.
 | Source | `b95d28c`, clean tree. Version 0.3.1. The manifest was written at `38a86ac`, which adds evidence, documents and test texts only |
 | Build | 2026-12-13 22:03:48–22:04:23Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
 | Preserved at | `auditions/p1-presets-r2-candidate-20261213/` (not in Git). Not yet in the local archive, which predates it |
-| Installed | No. 0.3.0-presets stays installed (tree `99477c3429f4…`, auval reports 0.3.0 again) until the owner decides |
+| Installed | Yes, since 2026-12-13 22:20Z, at the owner's request, in place of 0.3.0-presets: tree `2b7b2ae81538…`, auval passed three times, reporting 0.3.1. 0.3.0 stays preserved in `auditions/p1-presets-candidate-20261213/` and in the local archive, for the rollback in the [checklist](PRESET-AUDITION-CHECKLIST.md). P1 stays at `~/FRACTURE-P1-aside/` |
 
 | Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.1-presets/)) |
 |---|---|---|
