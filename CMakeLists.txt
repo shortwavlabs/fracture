@@ -54,9 +54,11 @@ endif()
 # files. The overlay directory is the complete list of modified upstream files.
 set(OVERLAY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 set(OVERLAY_SOURCES ${BEADS_SOURCES})
-list(REMOVE_ITEM OVERLAY_SOURCES ${UPSTREAM_DIR}/beads/dsp/processor.cc)
+list(REMOVE_ITEM OVERLAY_SOURCES ${UPSTREAM_DIR}/beads/dsp/processor.cc
+    ${UPSTREAM_DIR}/beads/dsp/delay_controller.cc)
 add_library(beads_overlay STATIC ${OVERLAY_SOURCES}
     ${OVERLAY_DIR}/beads/dsp/processor.cc
+    ${OVERLAY_DIR}/beads/dsp/delay_controller.cc
     ${OVERLAY_DIR}/stmlib/utils/random.cc)
 target_include_directories(beads_overlay BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 target_include_directories(beads_overlay SYSTEM PUBLIC ${UPSTREAM_DIR})

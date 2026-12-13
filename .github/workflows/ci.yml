@@ -53,6 +53,18 @@ jobs:
             | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1
       - name: Tests
         run: xvfb-run -a ctest --test-dir build --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-linux
+          path: p0-renders
+          retention-days: 7
       - name: Oracle renders for the Windows job
         uses: actions/upload-artifact@v4
         with:
@@ -95,6 +107,18 @@ jobs:
           lipo -archs build/Fracture_artefacts/Release/AU/FRACTURE.component/Contents/MacOS/FRACTURE
       - name: Tests
         run: ctest --test-dir build --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-macos
+          path: p0-renders
+          retention-days: 7
       - name: auval
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -149,6 +173,18 @@ jobs:
           grep -E "CMAKE_CXX_COMPILER_(ID|VERSION) " build/CMakeFiles/*/CMakeCXXCompiler.cmake
       - name: Tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: P0 renders for the cross-platform comparison
+        if: success() || failure()
+        run: |
+          mkdir -p p0-renders
+          build/Release/fracture_p0_reference.exe write p0-renders > p0-renders/digests.txt
+      - name: Keep the P0 renders
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-renders-windows
+          path: p0-renders
+          retention-days: 7
       - name: pluginval (VST3, strictness 10)
         run: |
           curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_Windows.zip"
