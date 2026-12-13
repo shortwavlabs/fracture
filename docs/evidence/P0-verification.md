@@ -9,7 +9,7 @@ build or test run is not a passing audition.
 | | |
 |---|---|
 | Branch | `p0/beads-juce` |
-| Code revision | `98c791c`, plus a comment-only MIT notice in `src/engine/engine.cpp`. The binaries below were rebuilt from that exact source |
+| Code revision | `657329c`. CTest and auval were re-run on binaries built from it. The commit adding this record changes docs only |
 | Upstream | eurorack `f4cfa769`, stmlib `e3bd7c9c` (byte-identical, `scripts/verify-upstream.sh` passed) |
 | JUCE | 9.0.3, `be29c81492b6151c8ea8d14c840e1311963b3a83` (submodule) |
 | Toolchain | Apple clang 21.0.0 (clang-2100.4.1.1), CMake 4.5.1, Release, arm64, deployment target macOS 11.0 |
@@ -18,9 +18,9 @@ build or test run is not a passing audition.
 SHA-256 of the binaries tested (ad-hoc linker signature, not notarized):
 
 ```
-32780197c68f7de4c5bb78a57933fc8e22c01054648973c5c521f6c74a210880  Standalone/FRACTURE.app/Contents/MacOS/FRACTURE
-900bc351841441374f524011ab7055669d747000ea75f2d1286402abd77800ab  AU/FRACTURE.component/Contents/MacOS/FRACTURE
-ff957208f3beeff7070867685202899c8aa340ace8defbdf41f82b6e7bac24cc  VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE
+92030a467418de4c630d2a1a531a26c29533e181cd7982124af7df4198f03678  Standalone/FRACTURE.app/Contents/MacOS/FRACTURE
+39ffe0dfbd01318472f14097d55248d60ecdf290a2196593168d582b28237f8e  AU/FRACTURE.component/Contents/MacOS/FRACTURE
+e5c6260d497a9e34b3da38b6965c144591c6dbeb25d4437ab891edf9da24946e  VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE
 ```
 
 ## Commands
@@ -56,7 +56,7 @@ auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/
 | Audio-thread allocations | `plugin_tests`: macOS `malloc_logger` on the audio thread, over 3,600 callbacks of 256 frames at 48 kHz with automation of 7 parameters (including Freeze, Seed, quality and bypass) every callback, set from the audio thread. Run with the editor closed and with it open. A positive-control `malloc` inside the window must be counted | **0 allocations** in both runs; positive control counted |
 | Editor | `plugin_tests` snapshot ([editor-P0.png](editor-P0.png)) | renders; labels and value readouts correct |
 | AU validation | `auval -v aufx Frct SwLb` ([log](auval-P0.txt)) | AU VALIDATION SUCCEEDED (17 parameters, latency and tail properties) |
-| Standalone launch | `open` the app, running after 6 s, system log checked, then quit | started; no crash or error logged |
+| Standalone launch | `open` the app, running after 6 s, system log checked, then quit | started; no crash or error logged (run on the `98c791c` build; later changes are a comment and a readout string) |
 
 ### Exactly what the allocation check covers
 

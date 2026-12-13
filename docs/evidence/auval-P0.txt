@@ -15,12 +15,12 @@ Component Version: 0.1.0 (0x100)
 --------------------------------------------------
 TESTING OPEN TIMES:
 COLD:
-Time to open AudioUnit:         152.238 ms
+Time to open AudioUnit:         187.531 ms
 WARM:
-Time to open AudioUnit:         0.639  ms
+Time to open AudioUnit:         1.178  ms
 This AudioUnit is a version 2 implementation.
 FIRST TIME:
-Time for initialization:        0.323 ms
+Time for initialization:        0.640 ms
 
 * * PASS
 --------------------------------------------------
@@ -65,7 +65,7 @@ VERIFYING SPECIAL PROPERTIES:
 
 VERIFYING CUSTOM UI
 Cocoa Views Available: 1
-  JUCE_AUCocoaViewClass_b7e9a81f584e0cdc
+  JUCE_AUCocoaViewClass_94c33e79d41148a0
     PASS
 
 HAS FACTORY PRESETS
@@ -140,7 +140,7 @@ Value: 3,  String: Dirty Tape
 Parameter ID:746984944
 Name: Time Random
 Parameter Type: Generic
-Values: Minimum = jump -100%, Default = off, Maximum = walk +100%
+Values: Minimum = -100%, Default = off, Maximum = +100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 
@@ -154,7 +154,7 @@ Flags: Values Have Strings, High Resolution, Readable, Writable
 Parameter ID:827401156
 Name: Shape Random
 Parameter Type: Generic
-Values: Minimum = jump -100%, Default = off, Maximum = walk +100%
+Values: Minimum = -100%, Default = off, Maximum = +100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 
@@ -179,7 +179,7 @@ Value: 1,  String: Gated
 Parameter ID:1078207523
 Name: Pitch Random
 Parameter Type: Generic
-Values: Minimum = jump -100%, Default = off, Maximum = walk +100%
+Values: Minimum = -100%, Default = off, Maximum = +100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 
@@ -207,7 +207,7 @@ Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable
 Parameter ID:2125196324
 Name: Size Random
 Parameter Type: Generic
-Values: Minimum = jump -100%, Default = off, Maximum = walk +100%
+Values: Minimum = -100%, Default = off, Maximum = +100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 
