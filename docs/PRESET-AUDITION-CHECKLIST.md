@@ -1,0 +1,103 @@
+# Factory preset audition checklist (candidate 0.3.0-presets)
+
+For the owner, with a guitar, in Logic Pro: 48 kHz, buffer 64, as for the P0 and P1
+auditions. What each preset is meant to do, its exact values and its measurements are in
+[PRESETS.md](PRESETS.md). This checklist covers what only listening can decide. Write a
+verdict in each Result cell (keep, retune, replace, or a note). Leave untried items
+empty.
+
+## Install, and put P1 back afterwards
+
+The candidate's AU has the same identity as P1's, so installing it replaces P1 in Logic.
+P1 stays preserved in `auditions/p1-candidate-20261213/`, and P0 in
+`auditions/p0-approved-20261213/` (and in `~/FRACTURE-P0-aside/`, untouched). From the
+repository folder, with Logic closed, first check what is installed:
+
+```bash
+python3 scripts/tree-manifest.py ~/Library/Audio/Plug-Ins/Components/FRACTURE.component > /dev/null
+```
+
+It prints `7798643588e6…` (P1). Move P1 aside and install the candidate:
+
+```bash
+mkdir ~/FRACTURE-P1-aside && mv ~/Library/Audio/Plug-Ins/Components/FRACTURE.component ~/FRACTURE-P1-aside/
+```
+
+```bash
+ditto auditions/p1-presets-candidate-20261213/AU/FRACTURE.component ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
+```
+
+```bash
+python3 scripts/tree-manifest.py ~/Library/Audio/Plug-Ins/Components/FRACTURE.component > /dev/null
+```
+
+It prints `99477c3429f4…` (the candidate). Open Logic. The plug-in should show version
+0.3.0, with a PRESET row under the title. If Logic still shows 0.2.0, rescan the AU in
+Logic's Plug-in Manager.
+
+To put P1 back, with Logic closed (the candidate stays preserved in `auditions/`):
+
+```bash
+mv ~/Library/Audio/Plug-Ins/Components/FRACTURE.component ~/.Trash/FRACTURE-0.3.0-candidate.component
+```
+
+```bash
+mv ~/FRACTURE-P1-aside/FRACTURE.component ~/Library/Audio/Plug-Ins/Components/ && rmdir ~/FRACTURE-P1-aside
+```
+
+## The selector
+
+| # | Check | Result |
+|---|---|---|
+| S1 | A new instance shows "Fracture" and sounds like the approved P0 default | |
+| S2 | `<` and `>` step through all ten presets and wrap around; the list recalls any preset | |
+| S3 | Turning a knob marks the list "(edited)"; recalling the preset again clears it | |
+| S4 | With FREEZE, AUTO GAIN or BYPASS on, a recall turns them off (recall un-bypasses: is that what you want?) | |
+| S5 | Save the Logic project on, say, Shatter; close and reopen it: the list shows Shatter and it sounds the same | |
+| S6 | Switching presets while playing: no click, burst or level jump you would call a fault | |
+| S7 | Levels across the bank feel even enough. Measured: within −1.7 to +3.3 dB of Fracture | |
+
+## Preset by preset
+
+Play each preset as suggested, then as you like. "Seed" means the SEED / TAP button.
+
+| # | Preset | Listen for | Try | Result |
+|---|---|---|---|---|
+| 1 | Fracture | The approved P0 texture, unchanged | Anything | |
+| 2 | Tape Echo | Warm repeats near 320 and 410 ms, gently moving | Single notes with gaps. Tap Seed twice to set the delay | |
+| 3 | Afterglow | Dry guitar into a large reverb, no grains | Chords, slow lines | |
+| 4 | Celestial | Octave-up shimmer building over a few seconds | Held notes, open chords; FREEZE for a pad | |
+| 5 | Displacement | An octave down, with some grain texture | Single notes, riffs | |
+| 6 | Stutter | Gated rhythmic repeats every 200 ms | Tap Seed in time, then FREEZE to loop a slice; move TIME while frozen | |
+| 7 | Shatter | Random slices of the last seconds, Dirty Tape saturation | Phrases, then stop and listen; FREEZE to scatter a fixed pool | |
+| 8 | Resonance | Each note ringing at C3 for about half a second, metallic | Short and muted notes; nudge DENSITY right to retune it | |
+| 9 | Suspension | A smooth, steady frozen chord | See below | |
+| 10 | Degraded Memory | Worn, wavering, saturated grains; Dirty Tape's character | Slow phrases and chords; FREEZE | |
+
+## Suspension in all four media
+
+Freeze is off on recall. For each Quality:
+
+1. Recall Suspension, then set Quality.
+2. Strum a chord and let it ring at least 4 seconds.
+3. Press FREEZE while it rings, and listen for 20 seconds. Then play over it.
+4. Press FREEZE again to release.
+
+| Quality | Smooth, steady, the chord still recognisable? | Level against Digital | Result |
+|---|---|---|---|
+| Digital | | (reference) | |
+| Vintage Digital | | | |
+| Clean Tape | | | |
+| Dirty Tape | | | |
+
+Outstanding observation, not corrected: at the plug-in's default settings the frozen
+sound of the tape media measured 6–7 dB quieter than before Freeze. At Suspension's
+settings the measured drop is 1–2 dB. Say whether you hear a level drop that matters.
+
+## Decisions for the owner
+
+| # | Decision | Answer |
+|---|---|---|
+| D1 | Keep, retune or replace each preset (the table above) | |
+| D2 | Expose the presets to hosts as programs (adds a VST3 "Program" parameter; the order becomes permanent), or keep the editor-only list | |
+| D3 | Keep Fracture as the default | |

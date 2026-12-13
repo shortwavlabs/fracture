@@ -323,6 +323,39 @@ by lowering their Mix instead.
 - **Shortest delay.** In delay mode the shortest delay is 20 ms in Digital, longer in
   the other media (40–70 ms). Delay mode cannot make high, bell-like resonances.
 
+## Candidate 0.3.0-presets
+
+| | |
+|---|---|
+| Record | [ops/releases/0.3.0-presets/manifest.json](../ops/releases/0.3.0-presets/manifest.json), class `audition` (manifest SHA-256 `64f5bb44d635c9b925260a4be284a112e94d2ea0df58dd9682652a5447498641`) |
+| Source | `718d714`, clean tree. The manifest was written at `a67510d`, which adds evidence only |
+| Build | 2026-12-13 20:31:31–20:32:05Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
+| Preserved at | `auditions/p1-presets-candidate-20261213/` (not in Git; no independent backup, as for P0 and P1) |
+| Installed | No. The installed AU is still the P1 candidate (tree `7798643588e6…`, verified after validation) |
+
+| Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.0-presets/)) |
+|---|---|---|
+| AU `FRACTURE.component`, version 0.3.0 | `318e69b96f10258affd15a2c95e94c609d409db722573c69491e2d1997f0f444` | `99477c3429f425e0790eafa4dae8a928cd78f71a518a89d549a393a45813748c` |
+| VST3 `FRACTURE.vst3` | `d11e6d4a9d97b1c0b051b86bc1b4e31477123b6a2e25ba2aad70378031f6882a` | `cdba6c58e657a2b9db5f7df8a96b7be6ab82634c81565dbb09a1680c220ed2c1` |
+
+Validation of these bytes, on this machine:
+
+| Check | Result | Log |
+|---|---|---|
+| auval `aufx Frct SwLb` | AU VALIDATION SUCCEEDED, version 0.3.0 | [auval-presets-P1.txt](evidence/auval-presets-P1.txt) |
+| pluginval 1.0.4, strictness 10, AU | SUCCESS, v0.3.0 loaded. One warning, "Current program is -1", as in the P0 and P1 logs | [pluginval-au-presets-P1.txt](evidence/pluginval-au-presets-P1.txt) |
+| pluginval 1.0.4, strictness 10, VST3 | SUCCESS | [pluginval-vst3-presets-P1.txt](evidence/pluginval-vst3-presets-P1.txt) |
+
+For auval and the AU run of pluginval, the candidate AU was installed in place of the P1
+AU, then P1 was put back and verified (tree `7798…`, auval reports 0.2.0). Each time
+the installed AU changed, auval's first run still reported the previous version (the
+system's component cache). Only the second run, which reported the right version,
+counts.
+
+Not covered by this record: Windows and Linux builds of this source (CI runs on the
+pull request), a DAW session save and reopen, and any listening. The listening is in
+[PRESET-AUDITION-CHECKLIST.md](PRESET-AUDITION-CHECKLIST.md).
+
 ## Deferred decisions
 
 For the owner, after the audition:
