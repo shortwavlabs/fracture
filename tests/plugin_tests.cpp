@@ -7,12 +7,15 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <map>
 #include <thread>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "PluginProcessor.h"
+#include "factory_presets.h"
 
 // --- Audio-thread allocation counter (macOS malloc_logger hook) -----------------
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
@@ -473,6 +476,97 @@ static void testConcurrentInstances()
     CHECK (alone[0] != alone[1], "the two settings render the same");
 }
 
+// --- Factory presets: recall, host gestures, state, Freeze ---------------------
+struct GestureCount final : juce::AudioProcessorListener
+{
+    std::map<int, int> begins, ends;  // by parameter index
+    void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+    void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+    void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int i) override { ++begins[i]; }
+    void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int i) override { ++ends[i]; }
+};
+
+static void testFactoryPresets()
+{
+    std::printf ("factory presets\n");
+    // The ids, names and order are permanent: a host program list or a saved
+    // selection may come to depend on them.
+    const char* const expected[][2] = { { "fracture", "Fracture" }, { "tape-echo", "Tape Echo" },
+        { "afterglow", "Afterglow" }, { "celestial", "Celestial" }, { "displacement", "Displacement" },
+        { "stutter", "Stutter" }, { "shatter", "Shatter" }, { "resonance", "Resonance" },
+        { "suspension", "Suspension" }, { "degraded-memory", "Degraded Memory" } };
+    CHECK (fracture::kFactoryPresets.size() == std::size (expected), "%zu presets", fracture::kFactoryPresets.size());
+    for (size_t i = 0; i < std::min (fracture::kFactoryPresets.size(), std::size (expected)); ++i)
+        CHECK (std::strcmp (fracture::kFactoryPresets[i].id, expected[i][0]) == 0
+                   && std::strcmp (fracture::kFactoryPresets[i].name, expected[i][1]) == 0,
+               "preset %zu is %s", i, fracture::kFactoryPresets[i].id);
+
+    {
+        FractureProcessor p;
+        CHECK (p.matchingFactoryPreset() == 0, "a new instance is not Fracture (%d)", p.matchingFactoryPreset());
+    }
+
+    const int count = int (fracture::kFactoryPresets.size());
+    int passed = 0;
+    for (int i = 0; i < count; ++i)
+    {
+        const auto& preset = fracture::kFactoryPresets[size_t (i)];
+        FractureProcessor p;
+        p.prepareToPlay (48000.0, 256);
+        juce::AudioBuffer<float> buffer (2, 256);
+        juce::MidiBuffer midi;
+        int64_t n = 0;
+        // Start from the next preset, frozen, with everything a recall turns off on.
+        p.applyFactoryPreset ((i + 1) % count);
+        for (auto* id : { ids::freeze, ids::autoGain, ids::bypass })
+            setParam (p, id, 1.0f);
+        for (int b = 0; b < 200; ++b) { fillGuitar (buffer, 48000.0, n); p.processBlock (buffer, midi); }
+
+        GestureCount gestures;
+        p.addListener (&gestures);
+        p.applyFactoryPreset (i);
+        p.removeListener (&gestures);
+        bool finite = true;
+        for (int b = 0; b < 200; ++b)
+        {
+            fillGuitar (buffer, 48000.0, n);
+            p.processBlock (buffer, midi);
+            for (int c = 0; c < 2; ++c)
+                for (int s = 0; s < buffer.getNumSamples(); ++s)
+                    finite = finite && std::isfinite (buffer.getSample (c, s));
+        }
+
+        bool balanced = gestures.begins.size() == 18 && gestures.ends.size() == 18;
+        for (const auto& [index, begun] : gestures.begins)
+            balanced = balanced && begun == 1 && gestures.ends[index] == 1;
+        juce::MemoryBlock state;
+        p.getStateInformation (state);
+        FractureProcessor restored;
+        restored.setStateInformation (state.getData(), int (state.getSize()));
+
+        const bool ok = p.matchingFactoryPreset() == i && finite && balanced
+                        && getPlain (p, ids::freeze) == 0.0f && getPlain (p, ids::seed) == 0.0f
+                        && getPlain (p, ids::bypass) == 0.0f && getPlain (p, ids::autoGain) == 0.0f
+                        && p.activeQuality.load() == int (preset.quality) && ! p.qualityPending.load()
+                        && restored.matchingFactoryPreset() == i;
+        CHECK (ok, "%s: match %d, finite %d, gestures %zu/%zu balanced %d, freeze %.0f bypass %.0f auto gain %.0f, "
+                   "quality %d (pending %d), restored match %d",
+               preset.id, p.matchingFactoryPreset(), int (finite), gestures.begins.size(), gestures.ends.size(),
+               int (balanced), getPlain (p, ids::freeze), getPlain (p, ids::bypass), getPlain (p, ids::autoGain),
+               p.activeQuality.load(), int (p.qualityPending.load()), restored.matchingFactoryPreset());
+        passed += ok ? 1 : 0;
+    }
+    std::printf ("  %d of %d recalled from the next preset, frozen with AUTO GAIN and Bypass on: values exact, "
+                 "Freeze, Seed, AUTO GAIN and Bypass off, the quality applied, 18 balanced gestures, finite audio, "
+                 "restored from the saved state\n", passed, count);
+
+    // An edited value is no preset; restoring it brings the edit back.
+    FractureProcessor p;
+    p.applyFactoryPreset (8);
+    setParam (p, ids::mix, 0.5f);
+    CHECK (p.matchingFactoryPreset() == -1, "an edited Suspension still matches %d", p.matchingFactoryPreset());
+}
+
 static void testEditorSnapshot (const char* path)
 {
     std::printf ("editor snapshot -> %s\n", path);
@@ -509,6 +603,7 @@ int main (int argc, char** argv)
     testCallbackTiming();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
+    testFactoryPresets();
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
 #if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = nullptr;

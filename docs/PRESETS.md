@@ -1,0 +1,333 @@
+# FRACTURE factory presets (provisional)
+
+Ten factory presets, measured with guitar-like test signals and **not yet heard by the
+owner**. The bank is provisional until the owner's audition
+([PRESET-AUDITION-CHECKLIST.md](PRESET-AUDITION-CHECKLIST.md)). The sound is the
+owner's call; the numbers below only show that each preset is free of the faults a test
+can find.
+
+## Credits and sources
+
+- **Video.** The bank is inspired in part by Fess Grandiose's Beads demonstration,
+  *5 Ways to Use Beads From Mutable Instruments* (Reverb, 27 April 2021,
+  <https://www.youtube.com/watch?v=eV4C3PQ4PK0>). Its chapters (delay, reverb, shimmer
+  reverb, pitch shifter, beat repeater, beat splicer, oscillator) suggested what the bank
+  should cover. Its description gives no settings and its captions were not available,
+  so **no value here comes from the video**, and no preset claims to reproduce a patch
+  from it.
+- **Manual.** The official Beads manual
+  (<https://pichenettes.github.io/mutable-instruments-documentation/modules/beads/manual/>)
+  describes what each control does. The relevant points are Density's two sides, delay
+  mode with Size fully clockwise, Freeze looping a slice in delay mode, and Shape gating
+  delay repeats.
+- **Code.** The upstream source (`third_party/eurorack/beads`, commit `f4cfa76`) gives
+  the exact laws: grain rates, delay times, the mix law and the feedback law.
+- **Measurement.** Every value was chosen or checked by the qualification test below.
+
+Many of the video's and the manual's techniques use control voltages, an external clock
+or patched feedback: a fast arpeggio into Pitch for chords, an envelope scrubbing Time,
+a sequencer playing slices, an audio-rate clock into Seed. FRACTURE has no CV inputs.
+These presets are panel-only translations of those ideas, not reproductions.
+
+## How a recall works
+
+- A preset sets all twelve knobs, Quality and Seed Mode. It also releases Freeze and
+  Seed and turns AUTO GAIN and Bypass off. **Recalling a preset un-bypasses the plug-in.**
+- Freeze is always off after a recall. The buffer is not part of a preset: play into it,
+  then engage Freeze.
+- Each value is set as a host gesture (begin, set, end), so a host that records
+  automation records the recall. A host playing automation for a parameter overrides the
+  recalled value, as for any knob.
+- Nothing about presets is saved in the plug-in's state: no index, no name. The state
+  holds parameter values only, in the same format as P1 (state version 1). The editor
+  works out which preset the values match, 30 times a second. A session saved with a
+  preset restores those values, and the list shows that preset again.
+- A tapped tempo (Seed in delay mode) is engine state, not a parameter. A recall does
+  not clear it.
+- The editor's list shows the matching preset. After a knob moves it shows the last
+  preset recalled, marked "(edited)". Values that match no preset and follow no recall
+  show "Custom settings". `<` and `>` step through the bank and wrap around.
+
+**Where the presets live.** The table is `src/engine/factory_presets.h`: plain data with
+no JUCE, used by the plug-in, its tests and any future editor (the Blender-based UI can
+use it unchanged). The ids (`fracture`, `tape-echo` and so on) are stable: never rename
+or reuse one. The test suite pins the ids, names and order.
+
+**Not done: a host program list.** The plug-in still reports a single program to hosts.
+Exposing the ten presets as host programs would add a VST3 "Program" parameter and fix
+the bank's order permanently. That is an owner decision, deferred until the bank is
+approved (see [Deferred decisions](#deferred-decisions)).
+
+## The bank
+
+As the editor shows them. The raw positions in [0, 1] are in
+`src/engine/factory_presets.h`. "Rnd" is the knob's random amount: "off" means none.
+
+| Preset | id | Quality | Density | Time | Size | Shape | Pitch | Time Rnd | Size Rnd | Shape Rnd | Pitch Rnd | Feedback | Mix | Reverb |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fracture | `fracture` | Digital | 90 % | 20 % | 55 % | 40 % | 0 st | off | off | off | off | 30 % | 60 % | 30 % |
+| Tape Echo | `tape-echo` | Clean Tape | 82 % | 0 % | delay | 0 % | 0 st | +5 % | off | off | off | 35 % | 12 % | 20 % |
+| Afterglow | `afterglow` | Digital | 50 % | 20 % | 55 % | 40 % | 0 st | off | off | off | off | 0 % | 0 % | 85 % |
+| Celestial | `celestial` | Digital | 82 % | 25 % | 70 % | 70 % | +12 st | off | off | off | off | 45 % | 50 % | 70 % |
+| Displacement | `displacement` | Digital | 25 % | 5 % | 70 % | 65 % | −12 st | +8 % | off | off | off | 0 % | 70 % | 15 % |
+| Stutter | `stutter` | Vintage Digital | 15 % | 0 % | delay | 65 % | 0 st | off | off | off | off | 25 % | 22 % | 10 % |
+| Shatter | `shatter` | Dirty Tape | 80 % | 40 % | 50 % | 25 % | 0 st | +48 % | +14 % | off | off | 20 % | 60 % | 20 % |
+| Resonance | `resonance` | Digital | 0 % | 0 % | 5 % | 50 % | 0 st | off | off | off | off | 0 % | 50 % | 10 % |
+| Suspension | `suspension` | Digital | 25 % | 20 % | 75 % | 70 % | 0 st | +14 % | off | off | off | 0 % | 70 % | 40 % |
+| Degraded Memory | `degraded-memory` | Dirty Tape | 75 % | 45 % | 70 % | 55 % | 0 st | +8 % | +3 % | off | +2 % | 25 % | 60 % | 30 % |
+
+Seed Mode is Continuous in every preset.
+
+**Two facts behind the values:**
+
+- **Density.** In granular mode, Density left of centre gives regular grains: 131 per
+  second fully left, halving for every 6.25 % turned toward the centre, so 8 per
+  second at 25 %. Right of centre it gives random grains, up to 65 per second on average fully
+  right (22 at 90 %). The centre makes none.
+- **Delay mode** (Size fully right). Density sets the delay: the further from centre,
+  the shorter. Right of centre it adds a second tap at 0.77 of the delay. Time
+  multiplies the delay.
+
+## Preset by preset
+
+Levels are from the qualification test. **Loudness** is the K-weighted loudness of
+20 s of playing, given relative to Fracture's (−27.4 LUFS). A plain dry signal (Mix 0,
+Reverb 0) measures +2.3 dB on this scale: Fracture is quieter than its own dry signal,
+because its Mix of 60 % lowers the dry path and its grains are sparse.
+
+### 1. Fracture
+
+- **Character.** The approved P0 default: a granular texture behind the dry guitar.
+  These are exactly the parameter defaults, unchanged since P0.
+- **Playing.** Anything. Single notes leave room for the grains.
+- **Freeze and Seed.** Optional. Freeze holds the last few seconds as a cloud.
+- **Limitations.** None new.
+- **Verified.** The table equals the parameter defaults and P0's values, and a new
+  instance shows "Fracture". Loudness reference (−27.4 LUFS), peak −11.2 dBFS.
+
+### 2. Tape Echo
+
+- **Character.** A warm two-tap echo: repeats near 320 and 410 ms, the second at 0.77
+  of the first, with a slowly modulated gain. A little Time Random moves the delay time.
+  Clean Tape's 12-bit buffer and soft-limited feedback soften each repeat.
+- **Playing.** Single notes and short phrases with gaps.
+- **Freeze and Seed.** Tapping Seed twice sets the delay to the tapped interval.
+  Freeze loops one delay's worth of audio.
+- **Limitations.** Clean Tape has no wow and flutter; only Dirty Tape does. The
+  modulation is Time Random and the second tap's gain. The repeats sit 5.4 dB under the
+  dry note: louder repeats would make this preset more than 4 dB louder than Fracture.
+  Feedback can go up (no runaway up to 60 % in the measurement), at the cost of
+  loudness.
+- **Verified.** +3.2 dB, peak −8.4 dBFS, tail −82 dBFS 38–40 s after playing stops.
+
+### 3. Afterglow
+
+- **Character.** Reverb only. At Density's centre no grains play, so the guitar goes
+  dry into a large reverb (85 %).
+- **Playing.** Chords and slow lines.
+- **Freeze and Seed.** None: with no grains, Freeze has nothing audible to hold.
+- **Limitations.** The reverb is upstream's, unchanged, with no pre-delay or decay
+  control. Turning Density away from the centre brings grains in.
+- **Verified.** +3.3 dB, peak −11.6 dBFS, silent 38–40 s after playing stops.
+
+### 4. Celestial
+
+- **Character.** Shimmer: grains an octave up, fed back (45 %) and into the reverb, so
+  octaves build above the guitar.
+- **Playing.** Held notes and open chords; the octave stack takes a few seconds to
+  build.
+- **Freeze and Seed.** Freeze holds the shimmer as a pad.
+- **Limitations.** Granular shimmer, not the pitch-shifted reverb feedback of a
+  dedicated shimmer pedal. Grains are random (about 9 a second), so the octave
+  flickers. More Feedback adds further octaves.
+- **Verified.** With a 220 Hz tone in, 440 Hz comes out 3.7 dB under 220 Hz (pass:
+  above −12 dB). +3.2 dB, peak −10.6 dBFS.
+
+### 5. Displacement
+
+- **Character.** An octave down: long, overlapping regular grains (8 a second) at
+  −12 semitones, read from slightly varying places.
+- **Playing.** Single notes and riffs. Fast passages smear.
+- **Freeze and Seed.** Freeze holds an octave-down drone.
+- **Limitations.** Granular pitch shifting, not a tracking octave pedal: there is
+  grain texture and a short lag.
+- **Verified.** With a 220 Hz tone in, 110 Hz comes out 2.4 dB above 220 Hz. +0.7 dB,
+  peak −11.5 dBFS.
+
+### 6. Stutter
+
+- **Character.** Rhythmic repeats every 200 ms, each gated by Shape (65 %, the
+  manual's tempo-synced repeat envelope), in Vintage Digital's 12-bit colour.
+- **Playing.** Short stabs and muted rhythm.
+- **Freeze and Seed.** This is the beat-repeat preset. Tap Seed in time to set the
+  repeat to the tempo, then engage Freeze to loop the current slice; Time picks the
+  slice. Release Freeze to play on.
+- **Limitations.** No host tempo sync: tap Seed instead. Feedback stays at 25 %: in
+  this delay setting the loop starts to run away between 30 and 40 %, held only by the
+  limiter.
+- **Verified.** First repeat 0.3 dB under the dry note. +3.0 dB, peak −7.8 dBFS.
+
+### 7. Shatter
+
+- **Character.** Randomized slicing: about seven random grains a second, from random
+  places in the last seconds of audio (Time Random +48 %), of random lengths (Size Random
+  +14 %), in Dirty Tape's saturated buffer.
+- **Playing.** Phrases, then let the buffer scatter them.
+- **Freeze and Seed.** Freeze turns the buffer into a fixed pool of slices to scatter.
+- **Limitations.** Panel randomness only: no clocked slicing (the manual's sequencer and
+  gate patch). With silence in, Dirty Tape's grains replay a DC offset as a faint noise
+  near −62 dBFS (see the open Dirty Tape decision in the P1 record). Fracture's own
+  settings in Dirty Tape measure the same.
+- **Verified.** −1.7 dB, peak −8.7 dBFS. Tail and idle −62 dBFS, the medium's own
+  floor.
+
+### 8. Resonance
+
+- **Character.** Metallic resonance. Regular grains at the fastest rate, 130.8 per
+  second (C3), each very short and reading the newest audio. Every note rings at C3 and
+  its harmonics for about half a second.
+- **Playing.** Short notes and percussive muted strings. The ring is at C3 whatever you
+  play.
+- **Freeze and Seed.** Freeze holds the ringing buzz.
+- **Tuning.** Nudge Density right to lower the resonance: one semitone per 0.52 % on
+  the knob, so 5 % is about 75 Hz.
+- **Limitations.** The pitch is fixed by Density, not by the guitar. A first version
+  used delay mode at its shortest delay (20 ms, a comb with notches every 50 Hz), but
+  it rang only 50 ms. In that setting Feedback changed nothing up to 22 %, and from about
+  25 % the loop oscillated, held only by the limiter, which ducked the dry guitar by up
+  to 19 dB. The regular-grain route rings nine times longer at the same loudness.
+- **Verified.** A 20 ms burst rings 460 ms; the comb on white noise is 10.8 dB deep.
+  +2.9 dB, peak −9.0 dBFS.
+
+### 9. Suspension
+
+- **Character.** A smooth, sustained frozen texture, from the Freeze investigation
+  ([evidence/P1-freeze-investigation.md](evidence/P1-freeze-investigation.md)): Density
+  25 %, Size 75 %, Shape 70 %, Pitch 0 st, Time Random +14 %, as established there and
+  unchanged. Mix 70 %, Reverb 40 %, Feedback 0, Digital.
+- **Playing, and capturing.** Freeze is off on recall. To capture:
+  1. Recall Suspension.
+  2. Play a chord or a phrase and let it ring for at least 4 seconds. The grains read
+     the last few seconds, and the frozen sound is what the buffer holds when you press
+     Freeze.
+  3. Press FREEZE while the sound is still ringing. The editor's status line shows
+     FROZEN.
+  4. Play over the drone, or change Time to move through the held audio.
+  5. Press FREEZE again to release; recording resumes at once.
+- **Limitations.** Freeze is upstream's. The sound holds the buffer's grains, not a
+  spectral freeze. Its smoothness depends on what was in the buffer.
+- **Outstanding observation, not corrected.** In the Freeze investigation, at the
+  plug-in's default settings with the wet signal alone, the frozen sound of the tape
+  media was 6–7 dB quieter than before Freeze (Clean Tape −35.3 against −29.0 dBFS,
+  Dirty Tape −37.0 against −29.8). At Suspension's settings, as recalled, the drop is
+  smaller: Clean Tape 1.1 dB, Dirty Tape 1.3 dB, Vintage Digital 2.0 dB, Digital none
+  (table). The cause is not established. Nothing was changed for it.
+- **Verified in all four media.** A 40 s strummed A-major chord (A2 E3 A3 C♯4), then
+  Freeze from 40 to 60 s with silence in. Measured over 45–60 s. The pass criteria,
+  written before the run, are fluctuation ≤ 4 dB, level ≥ −40 dBFS and the four notes
+  within 6 dB of each other.
+
+  | Quality | Fluctuation | Frozen level (before Freeze) | Notes A2 E3 A3 C♯4 |
+  |---|---|---|---|
+  | Digital | 2.9 dB | −22.2 dBFS (−22.6) | −26 −26 −25 −25 |
+  | Vintage Digital | 3.1 dB | −25.9 dBFS (−23.9) | −28 −29 −31 −29 |
+  | Clean Tape | 3.3 dB | −23.4 dBFS (−22.3) | −27 −27 −26 −27 |
+  | Dirty Tape | 3.1 dB | −24.3 dBFS (−23.0) | −27 −30 −27 −28 |
+
+  +2.3 dB, peak −9.5 dBFS (Digital, playing).
+
+### 10. Degraded Memory
+
+- **Character.** A saturated, worn granular memory: Dirty Tape's saturation, wow and
+  flutter, with long random grains (about four a second) from further back in the buffer
+  and a little feedback. Dirty Tape's added saturation is the character the owner asked
+  to preserve.
+- **Playing.** Slow phrases and chords.
+- **Freeze and Seed.** Freeze holds a wavering, degraded loop.
+- **Limitations.** Size Random (+3 %) and Pitch Random (+2 %) sit just outside the
+  knobs' dead zone, so they do very little. They are there as starting points to turn
+  up. The idle floor is Dirty Tape's, as for Shatter.
+- **Verified.** −1.5 dB, peak −12.0 dBFS. Tail −60.0 and idle −59.8 dBFS, within 3 dB of
+  the medium's floor.
+
+## Qualification
+
+`fracture_tests` renders every preset through the engine on all three CI platforms; the
+output is in [evidence/presets-P1.txt](evidence/presets-P1.txt). The stimulus is a
+guitar-like phrase, peaking at −6 dBFS: plucked strings (Karplus-Strong), 8 s of single
+notes, 8 s of strummed three-note chords, a note held 4 s, then 40 s of silence. 48 kHz,
+256-frame blocks, AUTO GAIN, Freeze and Bypass off.
+
+| Criterion | Pass |
+|---|---|
+| Level | K-weighted loudness of the playing within ±4 dB of Fracture's |
+| Peak | No sample above 0 dBFS |
+| No silence | Every 1 s window while playing: output no more than 20 dB under the input |
+| Tail | Level 38–40 s after playing stops at most −70 dBFS, or the medium's floor + 3 dB, and not rising |
+| Idle | Silence in, level over 30–40 s at most −70 dBFS, or the medium's floor + 3 dB |
+| Finite | No NaN or infinity |
+| Octaves | Celestial and Displacement: the octave within 12 dB of the 220 Hz input tone |
+| Suspension | As above, in all four media |
+| Switching | All ten recalled in turn every 2 s while playing, one engine: finite, no sample above 0 dBFS |
+| Resonance (a guard, not a target) | A 20 ms burst rings at least 200 ms |
+
+Also asserted: the ids are unique and the values in range; no two presets are equal;
+Fracture equals the P0 defaults; the octave knob positions give exactly ±12 semitones.
+
+`fracture_plugin_tests` recalls each preset in the plug-in. It starts from the next
+preset, frozen, with AUTO GAIN and Bypass on, then checks that:
+
+- the values are exact;
+- Freeze, Seed, AUTO GAIN and Bypass are off;
+- the new Quality is applied;
+- each of the 18 parameters had one balanced gesture;
+- the audio is finite;
+- a new instance restores the preset from the saved state.
+
+It also checks that a new instance is Fracture and that an edited preset matches
+nothing.
+
+**Results.** Every criterion passes for every preset. Margins: the loudest preset is
+Afterglow at +3.3 dB. The loudest peak is Stutter's, −7.8 dBFS. Switching peaks at
+−8.6 dBFS.
+
+### Criteria changed after the first run
+
+The criteria were written before any tuning run. After the first run, two were changed,
+because they failed the reference itself rather than a preset:
+
+1. **No silence.** Was: every 1 s window while playing above −50 dBFS. Fracture, the
+   approved P0 sound, measured −51.8 dBFS in its quietest window: the phrase itself has
+   quiet moments. The criterion became relative to the input (output no more than
+   20 dB under it). In that run, Afterglow (−56.1), Displacement (−56.7) and Resonance's
+   first version (−57.0) also failed the absolute floor.
+2. **Tail and idle.** Was: −70 dBFS for every medium. Dirty Tape with Fracture's own
+   settings measures −62.0 dBFS (tail) and −61.7 dBFS (idle). Its grains replay the DC
+   offset left by its input stage, an open P1 decision. The limit became −70 dBFS or the
+   medium's own floor + 3 dB.
+
+The first run's output is kept in [evidence/presets-P1.txt](evidence/presets-P1.txt).
+The level window (±4 dB) was **not** changed. The delay presets were brought inside it
+by lowering their Mix instead.
+
+### Limits of the engine found while tuning
+
+- **Fracture is quiet.** It sits 2.3 dB under its own dry signal. A preset with a plain
+  dry path and anything added is already near +3 dB. Delay presets can have only
+  moderate repeats inside the ±4 dB window.
+- **Feedback runs away at short delays.** In Digital delay mode, the loop switches from
+  stable to self-oscillating over a narrow step of Feedback: 20–25 % at a 20 ms delay,
+  30–40 % at Stutter's delay. Above the step, the limiter holds the level and ducks the
+  dry guitar. The step comes from upstream's feedback law and is unchanged; the presets
+  keep well below it.
+- **Shortest delay.** In delay mode the shortest delay is 20 ms in Digital, longer in
+  the other media (40–70 ms). Delay mode cannot make high, bell-like resonances.
+
+## Deferred decisions
+
+For the owner, after the audition:
+
+- **Host program list.** Expose the ten presets to hosts as programs (adds a VST3
+  "Program" parameter and fixes the order permanently), or keep the editor-only list.
+- **The bank itself.** Keep, retune or replace any preset. Change the default, which
+  stays Fracture.

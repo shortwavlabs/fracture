@@ -3,6 +3,7 @@
 // Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "engine.h"
+#include "factory_presets.h"
 #include "resampler.h"
 #include "scenarios.h"
 
@@ -856,6 +858,315 @@ static void TestFreeze() {
   }
 }
 
+// --- 9c. Factory presets: musical qualification ---------------------------------
+//
+// Every preset of factory_presets.h, rendered through the engine as recalled.
+// Pass criteria, written on 2026-12-13 before any tuning run. Two were changed
+// after the first run, when Fracture itself (the approved P0 sound) failed the
+// absolute silence floor and Dirty Tape with Fracture's pots failed the -70 dB
+// floor; the first versions, the numbers and the reasons are in docs/PRESETS.md.
+constexpr double kPresetLevelWindowDb = 4.0;   // loudness within +-4 dB of Fracture's
+constexpr double kPresetPeakMax = 1.0;         // no sample above 0 dBFS (input peaks at -6)
+constexpr double kPresetSilenceDb = -20.0;     // every 1 s window: output at least input - 20 dB
+                                               // (was: above -50 dBFS)
+constexpr double kPresetTailDb = -70.0;        // AC level 38-40 s after the input stops,
+constexpr double kPresetIdleDb = -70.0;        // and with silence in, 30-40 s; or the medium's
+                                               // own floor + 3 dB, Fracture's pots in the same
+                                               // medium (was: -70 dB for every medium)
+constexpr double kPresetOctaveDb = -12.0;      // octave presets: octave vs fundamental
+constexpr double kSuspensionFluctuationDb = 4.0, kSuspensionLevelDb = -40.0,
+                 kSuspensionNoteSpreadDb = 6.0;
+
+// A guitar-like phrase at 48 kHz, peaking at -6 dBFS: 8 s of single notes every
+// 0.5 s, 8 s of three-note chords strummed every 2 s, a note held 4 s. Plucked
+// strings (Karplus-Strong) from a private generator.
+static std::vector<float> GuitarPhrase(double rate, double seconds) {
+  struct Pluck { double at, f; };
+  std::vector<Pluck> plucks;
+  const double melody[] = {82.41, 110.0, 146.83, 196.0, 246.94, 196.0, 146.83, 110.0};
+  for (int i = 0; i < 16; ++i) plucks.push_back({0.5 * i, melody[i % 8] * (i >= 8 ? 2.0 : 1.0)});
+  const double chords[4][3] = {{110.0, 164.81, 220.0}, {98.0, 146.83, 196.0},
+                               {130.81, 196.0, 261.63}, {82.41, 123.47, 164.81}};
+  for (int c = 0; c < 4; ++c)
+    for (int k = 0; k < 3; ++k) plucks.push_back({8.0 + 2.0 * c + 0.02 * k, chords[c][k]});
+  plucks.push_back({16.0, 196.0});
+  std::vector<double> y(size_t(rate * seconds), 0.0);
+  uint32_t lcg = 777u;
+  for (const Pluck& p : plucks) {
+    const size_t n = size_t(rate / p.f), start = size_t(p.at * rate);
+    std::vector<double> line(n);
+    double lp = 0.0;
+    for (auto& v : line) {
+      lcg = lcg * 1664525u + 1013904223u;
+      lp += 0.5 * ((double(lcg >> 8) / 16777216.0 - 0.5) - lp);  // a soft pick
+      v = lp;
+    }
+    const size_t length = std::min(y.size() - std::min(y.size(), start), size_t((p.at >= 16.0 ? 4.0 : 2.0) * rate));
+    for (size_t i = 0, j = 0; i < length; ++i) {
+      const size_t next = (j + 1) % n;
+      const double out = line[j];
+      line[j] = 0.996 * 0.5 * (line[j] + line[next]);
+      j = next;
+      y[start + i] += out;
+    }
+  }
+  double peak = 0.0;
+  for (double v : y) peak = std::max(peak, std::abs(v));
+  std::vector<float> out(y.size());
+  for (size_t i = 0; i < y.size(); ++i) out[i] = float(0.5 * y[i] / peak);
+  return out;
+}
+
+// Loudness: ITU-R BS.1770 K-weighting at 48 kHz, both channels, ungated, in LUFS.
+static double Loudness(const Render& r, size_t from, size_t to) {
+  double acc = 0.0;
+  for (const auto* ch : {&r.l, &r.r}) {
+    double x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0;
+    for (size_t i = 0; i < to; ++i) {
+      const double x = (*ch)[i];
+      const double y = 1.53512485958697 * x - 2.69169618940638 * x1 + 1.19839281085285 * x2
+                       + 1.69065929318241 * y1 - 0.73248077421585 * y2;
+      const double z = y - 2.0 * y1 + y2 + 1.99004745483398 * z1 - 0.99007225036621 * z2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y; z2 = z1; z1 = z;
+      if (i >= from) acc += z * z;
+    }
+  }
+  return -0.691 + 10.0 * std::log10(acc / double(to - from) + 1e-20);
+}
+
+static double AcDb(const std::vector<float>& x, size_t from, size_t to) {
+  double mean = 0.0, acc = 0.0;
+  for (size_t i = from; i < to; ++i) mean += x[i];
+  mean /= double(to - from);
+  for (size_t i = from; i < to; ++i) acc += (x[i] - mean) * (x[i] - mean);
+  return 10.0 * std::log10(acc / double(to - from) + 1e-24);
+}
+
+static const char* const kQualityNames[] = {"Digital", "Vintage Digital", "Clean Tape", "Dirty Tape"};
+
+static EngineSettings PresetSettings(const fracture::FactoryPreset& p) {
+  EngineSettings s;
+  s.pots = p.pots;
+  s.quality = p.quality;
+  s.seed_gated = p.seed_gated;
+  return s;  // Freeze, Seed, Bypass and AUTO GAIN off, as on recall
+}
+
+static Render RunPreset(const EngineSettings& s, const std::vector<float>& x,
+                        const std::function<void(size_t, EngineSettings&)>& automate = {}) {
+  Engine e;
+  e.Prepare(48000.0, s, true);
+  return RunEngine(e, x, nullptr, s, [](size_t) { return 256; }, automate);
+}
+
+// Level near f: 100 ms windows (about 10 Hz wide), dB.
+static double NearDb(const std::vector<float>& y, double f, double rate, size_t from, size_t to) {
+  const size_t w = size_t(0.1 * rate);
+  double acc = 0.0, n = 0.0;
+  for (size_t i = from; i + w <= to; i += w, n += 1.0) acc += std::norm(Tone(y, f, rate, i, i + w));
+  return 10.0 * std::log10(acc / n + 1e-24);
+}
+
+static void TestFactoryPresets() {
+  using fracture::kFactoryPresets;
+  const double rate = 48000.0;
+  std::printf("factory presets (48 kHz, guitar-like phrase peaking at -6 dBFS for 20 s, then silence)\n");
+
+  // Table invariants: ids unique, values legal, the octave pots exact, Fracture
+  // the approved P0 defaults (the plug-in tests check the parameter layout too).
+  const float p0[] = {0.90f, 0.20f, 0.55f, 0.40f, 0.50f, 0.50f, 0.50f, 0.50f, 0.50f, 0.30f, 0.60f, 0.30f};
+  const auto& f0 = kFactoryPresets[0].pots;
+  const float f0v[] = {f0.density, f0.time, f0.size, f0.shape, f0.pitch, f0.time_random, f0.size_random,
+                       f0.shape_random, f0.pitch_random, f0.feedback, f0.mix, f0.reverb};
+  CHECK(std::memcmp(p0, f0v, sizeof p0) == 0 && kFactoryPresets[0].quality == Quality::kDigital &&
+        !kFactoryPresets[0].seed_gated, "Fracture is not the P0 default");
+  for (size_t i = 0; i < kFactoryPresets.size(); ++i) {
+    const auto& p = kFactoryPresets[i].pots;
+    for (float v : {p.density, p.time, p.size, p.shape, p.pitch, p.time_random, p.size_random,
+                    p.shape_random, p.pitch_random, p.feedback, p.mix, p.reverb})
+      CHECK(v >= 0.0f && v <= 1.0f, "%s: value out of range", kFactoryPresets[i].id);
+    for (size_t j = 0; j < i; ++j)
+      CHECK(std::strcmp(kFactoryPresets[i].id, kFactoryPresets[j].id) != 0 &&
+            std::memcmp(&kFactoryPresets[i].pots, &kFactoryPresets[j].pots, sizeof(p)) != 0,
+            "%s and %s collide", kFactoryPresets[i].id, kFactoryPresets[j].id);
+  }
+  CHECK(fracture::ApplyPotLaw(fracture::PotLaw::kDetune, 0.93f) == 12.0f &&
+        fracture::ApplyPotLaw(fracture::PotLaw::kDetune, 0.07f) == -12.0f, "octave pot positions");
+
+  const double play = 20.0;
+  const size_t stop = size_t(play * rate), end = size_t((play + 40.0) * rate);
+  std::vector<float> phrase = GuitarPhrase(rate, play + 40.0);
+  const std::vector<float> silence(size_t(40.0 * rate), 0.0f);
+  // Each medium's own floor: Fracture's pots in that medium, after the phrase and
+  // with silence in. (Dirty Tape's input soft clip leaves a DC offset in the
+  // buffer, which grains replay as low-level sound.)
+  double tail_floor[fracture::kNumQualities], idle_floor[fracture::kNumQualities];
+  for (int q = 0; q < fracture::kNumQualities; ++q) {
+    EngineSettings s = PresetSettings(kFactoryPresets[0]);
+    s.quality = Quality(q);
+    const Render r = RunPreset(s, phrase), idle = RunPreset(s, silence);
+    tail_floor[q] = std::max(AcDb(r.l, stop + size_t(38 * rate), end), AcDb(r.r, stop + size_t(38 * rate), end));
+    idle_floor[q] = std::max(AcDb(idle.l, size_t(30 * rate), idle.l.size()), AcDb(idle.r, size_t(30 * rate), idle.r.size()));
+    std::printf("  medium floor %-15s (Fracture's pots): tail 38-40 s %6.1f dB, idle %6.1f dB\n",
+                kQualityNames[q], tail_floor[q], idle_floor[q]);
+  }
+  double reference = 0.0;
+  for (const auto& preset : kFactoryPresets) {
+    const EngineSettings s = PresetSettings(preset);
+    const Render r = RunPreset(s, phrase);
+    float peak = 0.0f;
+    const bool finite = AllFinite(r, &peak);
+    const double loud = Loudness(r, size_t(rate), stop);
+    if (&preset == &kFactoryPresets[0]) reference = loud;
+    double quietest = 100.0;  // output against input, the worst 1 s window
+    for (size_t i = size_t(rate); i + size_t(rate) <= stop; i += size_t(rate / 2))
+      quietest = std::min(quietest, AcDb(r.l, i, i + size_t(rate)) - AcDb(phrase, i, i + size_t(rate)));
+    const double tail = std::max(AcDb(r.l, stop + size_t(38 * rate), end), AcDb(r.r, stop + size_t(38 * rate), end));
+    const double tail10 = AcDb(r.l, stop + size_t(10 * rate), stop + size_t(12 * rate));
+    const Render idle = RunPreset(s, silence);
+    const double idle_db = std::max(AcDb(idle.l, size_t(30 * rate), idle.l.size()),
+                                    AcDb(idle.r, size_t(30 * rate), idle.r.size()));
+    std::printf("  %-16s %-15s loudness %6.1f LUFS (%+5.1f dB), peak %5.1f dBFS, worst 1 s vs input %+5.1f dB, "
+                "tail at 10 s %6.1f / 38-40 s %6.1f dB, idle %6.1f dB\n",
+                preset.name, kQualityNames[int(preset.quality)], loud, loud - reference, Db(peak), quietest,
+                tail10, tail, idle_db);
+    CHECK(finite, "%s: non-finite output", preset.id);
+    CHECK(std::abs(loud - reference) <= kPresetLevelWindowDb, "%s: loudness %+.1f dB from Fracture",
+          preset.id, loud - reference);
+    CHECK(peak <= kPresetPeakMax, "%s: peak %.1f dBFS", preset.id, Db(peak));
+    const int q = int(preset.quality);
+    CHECK(quietest >= kPresetSilenceDb, "%s: output %.1f dB under the input", preset.id, quietest);
+    CHECK(tail <= std::max(kPresetTailDb, tail_floor[q] + 3.0) && tail <= tail10 + 1.0,
+          "%s: tail %.1f dB at 38-40 s", preset.id, tail);
+    CHECK(idle_db <= std::max(kPresetIdleDb, idle_floor[q] + 3.0), "%s: sound with silence in (%.1f dB)",
+          preset.id, idle_db);
+  }
+
+  // Delay presets: repeats of a 20 ms 1 kHz burst, wet only, no reverb or
+  // feedback; peaks of the 10 ms envelope. (A one-sample click is no use here: it
+  // comes out as a strong pulse about 256 core samples late at every setting.)
+  for (const auto& preset : kFactoryPresets) {
+    if (preset.pots.size < 0.99f) continue;
+    EngineSettings s = PresetSettings(preset);
+    s.pots.mix = 1.0f; s.pots.reverb = 0.0f; s.pots.time_random = 0.5f; s.pots.feedback = 0.0f;
+    // The burst comes 3 s after recall: the delay time glides to its setting
+    // first (at 1 s no repeat is there yet).
+    std::vector<float> x(size_t(6.0 * rate), 0.0f);
+    for (size_t i = 0; i < size_t(0.02 * rate); ++i)
+      x[size_t(3.0 * rate) + i] = float(0.25 * std::sin(2.0 * M_PI * 1000.0 * double(i) / rate));
+    Engine e;
+    e.Prepare(rate, s, true);
+    const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; });
+    const size_t t0 = size_t(3.0 * rate) + size_t(e.latency()), w = size_t(0.01 * rate);
+    std::vector<double> env;
+    for (size_t i = t0; i + w < r.l.size(); i += w) env.push_back(AcDb(r.l, i, i + w));
+    // The first repeat against the dry note at the recalled Mix: the repeat's
+    // level at Mix 100 % against the burst, plus the upstream mix law (wet
+    // m(2-m)1.5, dry (1-m)(1+m)0.75). 10 ms windows: about +-1 dB.
+    const double burst = AcDb(x, size_t(3.0 * rate), size_t(3.0 * rate) + w);
+    const double m = std::min(preset.pots.mix * 1.005, 1.0);
+    double first = -300.0;
+    std::printf("  %-16s repeats at", preset.name);
+    for (size_t k = 1; k + 1 < env.size(); ++k)
+      if (env[k] > env[k - 1] && env[k] >= env[k + 1] && env[k] > -60.0) {
+        std::printf(" %.0f ms", 10.0 * double(k));
+        if (first < -200.0) first = env[k];
+      }
+    std::printf("; first repeat %+.1f dB against the dry note\n",
+                first - burst + 20.0 * std::log10((m * (2.0 - m) * 1.5) / ((1.0 - m) * (1.0 + m) * 0.75)));
+  }
+
+  // Octave presets: a 220 Hz tone in; the octave against the fundamental.
+  for (const char* id : {"celestial", "displacement"}) {
+    const auto& preset = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
+                                       [&](const auto& p) { return std::strcmp(p.id, id) == 0; });
+    std::vector<float> tone(size_t(12.0 * rate));
+    for (size_t i = 0; i < tone.size(); ++i) tone[i] = float(0.25 * std::sin(2.0 * M_PI * 220.0 * double(i) / rate));
+    const Render r = RunPreset(PresetSettings(preset), tone);
+    const double octave = std::strcmp(id, "celestial") == 0 ? 440.0 : 110.0;
+    const double fund = NearDb(r.l, 220.0, rate, size_t(4 * rate), tone.size());
+    const double oct = NearDb(r.l, octave, rate, size_t(4 * rate), tone.size());
+    std::printf("  %-16s 220 Hz in: %.0f Hz at %+.1f dB against 220 Hz\n", preset.name, octave, oct - fund);
+    CHECK(oct - fund >= kPresetOctaveDb, "%s: octave %.1f dB", id, oct - fund);
+  }
+
+  // Resonance: how long a 20 ms burst rings (to 40 dB under its peak), and the
+  // depth of the comb its output makes of white noise (200-700 Hz). A guard
+  // against a change that loses the resonance, not a tuning target.
+  {
+    const auto& preset = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
+                                       [](const auto& p) { return std::strcmp(p.id, "resonance") == 0; });
+    std::vector<float> x(size_t(6.0 * rate), 0.0f);
+    for (size_t i = 0; i < size_t(0.02 * rate); ++i)
+      x[size_t(3.0 * rate) + i] = float(0.25 * std::sin(2.0 * M_PI * 1000.0 * double(i) / rate));
+    const Render r = RunPreset(PresetSettings(preset), x);
+    const size_t w = size_t(0.01 * rate);
+    double top = -300.0;
+    size_t at = 0, last = 0;
+    for (size_t i = size_t(3.0 * rate); i + w < r.l.size(); i += w)
+      if (AcDb(r.l, i, i + w) > top) { top = AcDb(r.l, i, i + w); at = i; }
+    for (size_t i = at; i + w < r.l.size(); i += w)
+      if (AcDb(r.l, i, i + w) > top - 40.0) last = i;
+    std::vector<float> noise(size_t(7.0 * rate), 0.0f);
+    uint32_t lcg = 99u;
+    for (size_t i = size_t(3.0 * rate); i < noise.size(); ++i) {
+      lcg = lcg * 1664525u + 1013904223u;
+      noise[i] = float(0.2 * (double(lcg >> 8) / 16777216.0 - 0.5));
+    }
+    const Render rn = RunPreset(PresetSettings(preset), noise);
+    double hi = -300.0, lo = 300.0;
+    for (double f = 200.0; f <= 700.0; f += 5.0) {
+      const double d = NearDb(rn.l, f, rate, size_t(3.5 * rate), noise.size());
+      hi = std::max(hi, d); lo = std::min(lo, d);
+    }
+    const double ring = 1000.0 * double(last - at) / rate;
+    std::printf("  %-16s a 20 ms burst rings %.0f ms; comb depth on noise %.1f dB\n", preset.name, ring, hi - lo);
+    CHECK(ring >= 200.0, "Resonance rings only %.0f ms", ring);
+  }
+
+  // Suspension as recalled, in all four media: 40 s of a chord, then Freeze.
+  {
+    const auto& preset = *std::find_if(kFactoryPresets.begin(), kFactoryPresets.end(),
+                                       [](const auto& p) { return std::strcmp(p.id, "suspension") == 0; });
+    const size_t on = size_t(40.0 * rate), off = size_t(60.0 * rate);
+    std::vector<float> chord = Chord(rate, 60.0);
+    for (size_t i = on; i < chord.size(); ++i) chord[i] = 0.0f;
+    const double notes[] = {110.0, 164.81, 220.0, 277.18};
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = PresetSettings(preset);
+      s.quality = Quality(q);
+      const Render r = RunPreset(s, chord, [&](size_t pos, EngineSettings& cur) { cur.freeze = pos >= on; });
+      const size_t from = on + size_t(5.0 * rate);
+      const double fluct = Fluctuation(r.l, from, off, rate);
+      const double level = Db(Rms(std::vector<float>(r.l.begin() + long(from), r.l.begin() + long(off))));
+      const double before = Db(Rms(std::vector<float>(r.l.begin() + long(on - 10 * size_t(rate)), r.l.begin() + long(on))));
+      double lo = 0.0, hi = -200.0;
+      std::printf("  Suspension %-15s frozen: fluctuation %.1f dB, level %.1f dBFS (%.1f before Freeze), notes [",
+                  kQualityNames[q], fluct, level, before);
+      for (double f : notes) {
+        const double d = NearDb(r.l, f, rate, from, off);
+        lo = std::min(lo, d); hi = std::max(hi, d);
+        std::printf(" %.0f", d);
+      }
+      std::printf(" ]\n");
+      CHECK(fluct <= kSuspensionFluctuationDb && level >= kSuspensionLevelDb && hi - lo <= kSuspensionNoteSpreadDb,
+            "Suspension %s: fluctuation %.1f, level %.1f, note spread %.1f", kQualityNames[q], fluct, level, hi - lo);
+    }
+  }
+
+  // Cycling through all ten while playing: a recall every 2 s, one engine.
+  {
+    EngineSettings s = PresetSettings(kFactoryPresets[0]);
+    const Render r = RunPreset(s, phrase, [&](size_t pos, EngineSettings& cur) {
+      cur = PresetSettings(kFactoryPresets[(pos / size_t(2.0 * rate)) % kFactoryPresets.size()]);
+    });
+    float peak = 0.0f;
+    const bool finite = AllFinite(r, &peak);
+    std::printf("  cycling all ten every 2 s: finite %s, peak %.1f dBFS\n", finite ? "yes" : "NO", Db(peak));
+    CHECK(finite && peak <= kPresetPeakMax, "cycling presets: peak %.1f dBFS", Db(peak));
+  }
+}
+
 // --- 10. Seed under automation: determinism and tap tempo ----------------------
 
 static void TestSeedAutomation() {
@@ -998,6 +1309,7 @@ int main(int argc, char** argv) {
   TestLatencyAndBypass();
   TestTail();
   TestFreeze();
+  TestFactoryPresets();
   TestSeedAutomation();
   TestRateBridge();
   TestStability();

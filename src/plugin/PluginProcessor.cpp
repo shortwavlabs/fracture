@@ -4,6 +4,7 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "factory_presets.h"
 
 namespace
 {
@@ -184,6 +185,61 @@ void FractureProcessor::setStateInformation (const void* data, int sizeInBytes)
     // A parameter the state does not mention (AUTO GAIN in a P0 state) takes its
     // default: APVTS's child-added listener does that (JUCE 9.0.3; tested).
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
+}
+
+namespace
+{
+using PotMember = float fracture::PotPositions::*;
+const std::pair<const char*, PotMember> presetPots[] = {
+    { ids::density, &fracture::PotPositions::density }, { ids::time, &fracture::PotPositions::time },
+    { ids::size, &fracture::PotPositions::size }, { ids::shape, &fracture::PotPositions::shape },
+    { ids::pitch, &fracture::PotPositions::pitch }, { ids::feedback, &fracture::PotPositions::feedback },
+    { ids::mix, &fracture::PotPositions::mix }, { ids::reverb, &fracture::PotPositions::reverb },
+    { ids::timeRandom, &fracture::PotPositions::time_random },
+    { ids::sizeRandom, &fracture::PotPositions::size_random },
+    { ids::shapeRandom, &fracture::PotPositions::shape_random },
+    { ids::pitchRandom, &fracture::PotPositions::pitch_random } };
+}
+
+void FractureProcessor::applyFactoryPreset (int index)
+{
+    if (index < 0 || index >= int (fracture::kFactoryPresets.size()))
+        return;
+    const auto& preset = fracture::kFactoryPresets[size_t (index)];
+    auto set = [this] (const char* id, float plain)
+    {
+        auto* p = apvts.getParameter (id);
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (plain));
+        p->endChangeGesture();
+    };
+    // Freeze first: a frozen engine holds a quality change back.
+    for (auto* id : { ids::freeze, ids::seed, ids::autoGain, ids::bypass })
+        set (id, 0.0f);
+    for (const auto& [id, member] : presetPots)
+        set (id, preset.pots.*member);
+    set (ids::quality, float (int (preset.quality)));
+    set (ids::seedMode, preset.seed_gated ? 1.0f : 0.0f);
+}
+
+int FractureProcessor::matchingFactoryPreset() const
+{
+    auto plain = [this] (const char* id)
+    {
+        auto* p = apvts.getParameter (id);
+        return p->convertFrom0to1 (p->getValue());
+    };
+    for (size_t i = 0; i < fracture::kFactoryPresets.size(); ++i)
+    {
+        const auto& preset = fracture::kFactoryPresets[i];
+        bool same = juce::roundToInt (plain (ids::quality)) == int (preset.quality)
+                    && (plain (ids::seedMode) >= 0.5f) == preset.seed_gated;
+        for (const auto& [id, member] : presetPots)
+            same = same && std::abs (plain (id) - preset.pots.*member) < 1.0e-4f;
+        if (same)
+            return int (i);
+    }
+    return -1;
 }
 
 juce::AudioProcessorEditor* FractureProcessor::createEditor()

@@ -63,6 +63,14 @@ public:
 
     juce::AudioProcessorParameter* getBypassParameter() const override { return bypassParam; }
 
+    // Factory presets (src/engine/factory_presets.h), message thread only. A
+    // recall sets every pot, Quality and Seed Mode with host gestures, releases
+    // Freeze and Seed and turns AUTO GAIN and Bypass off. No preset index is
+    // stored: the state stays parameter values only, and the selection shown is
+    // derived from them.
+    void applyFactoryPreset (int index);
+    int matchingFactoryPreset() const;  // -1: the parameters match no preset
+
     juce::AudioProcessorValueTreeState apvts;
 
     // Read by the editor (message thread), written by the audio thread.
