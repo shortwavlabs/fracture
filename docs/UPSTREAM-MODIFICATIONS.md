@@ -1,0 +1,106 @@
+# Upstream modifications and deviations
+
+Baseline: Beads DSP and stmlib at the revisions pinned in
+[third_party/eurorack/UPSTREAM.md](../third_party/eurorack/UPSTREAM.md) (eurorack
+`f4cfa769`, stmlib `e3bd7c9c`). The vendored copy is byte-identical to upstream
+(`SHA256SUMS`, `scripts/verify-upstream.sh`). This file lists every change to upstream
+code, every firmware behaviour FRACTURE reproduces outside upstream code, and every
+deliberate omission. Last updated 2026-12-13 (P0).
+
+## 1. Modified upstream source: one file pair
+
+| File | Change | Reason |
+|---|---|---|
+| `stmlib/utils/random.h`, `random.cc` | `Random::rng_state_` becomes `static thread_local` (marker `FRACTURE_RNG_PATCHED`) | Instance safety |
+
+The modified copies live in `src/engine/overlay/` and shadow the vendored headers
+(the overlay include directory comes first). The overlay directory is the complete
+list of modified upstream files.
+
+**Why.** `rng_state_` is the only mutable static in the processor's dependency
+closure. With several plug-in instances in one host, it is shared, so one instance's
+grain scheduling would perturb another's, and instances on different audio threads
+would race on it (a data race, undefined behaviour).
+
+**How.** `thread_local` removes the cross-thread race. Instances that share one audio
+thread would still share that thread's state, so `BeadsCore` also gives each instance
+its own state: it loads the instance's state into the RNG before every call into the
+processor and saves it afterwards.
+
+**Evidence** (`tests/engine_tests.cpp`):
+- `TestCoreMatchesOracle`: the patched core is bit-identical to unmodified upstream
+  in all 8 scenarios, covering all four qualities, mono, freeze/seed, delay mode and
+  extreme feedback. The patch does not change the random sequence.
+- `TestInstanceIsolation`: two instances, interleaved on one thread and run on two
+  threads, each stay bit-identical to the oracle. A different seed changes the
+  output, and a given seed repeats exactly.
+
+**Build guard.** `beads_pristine` (unmodified, used only by the oracle) and
+`beads_overlay` (used by the engine) are separate libraries. The oracle refuses to
+compile against the patched header, and the engine refuses to compile without it.
+
+**Residual.** The first touch of a `thread_local` on a new thread can allocate TLS
+storage once per thread (dyld on macOS). It is bounded and does not recur on that
+thread.
+
+## 2. Build configuration (no source change)
+
+- `-DTEST`: stmlib uses its portable C paths instead of ARM inline assembly
+  (ssat/usat/vsqrt), as upstream's own desktop test makefile does.
+- Warnings are silenced for vendored files only (`-w`).
+- `ENABLE_HARDWARE_24K` is defined by upstream `processor.h` itself and kept, so
+  Dirty Tape runs at 24 kHz and Clean Tape at 48 kHz I/O with a 24 kHz core, as on
+  the hardware.
+
+## 3. Firmware behaviour reproduced in FRACTURE code
+
+Upstream's panel handling lives in the hardware firmware (`beads.cc`, `cv_reader`,
+`ui.cc`), which is not compiled. FRACTURE transcribes the parts a plug-in needs. The
+transcriptions keep upstream's MIT notices (`src/engine/pot_laws.h`, `src/engine/engine.cpp`).
+
+| Behaviour | Upstream source | FRACTURE |
+|---|---|---|
+| Pot laws: normal; attenuverter for the four random amounts, ±1 with a small centre dead zone; detune for Pitch, ±24 st with detents at 0, 1, 3, 4, 7 and 12 | `cv_reader.h` | `pot_laws.h` |
+| One-pole smoothing 0.05 per 4 kHz block on every pot; 0.001 hysteresis on Time | `cv_reader.cc` | `pot_laws.h`, `Controls` |
+| Parameter fill with every CV input unpatched (`has_cv = false`, `cv = 0`), so the four random amounts behave as on an unpatched module | `beads.cc` | `Controls::Fill` |
+| Mix pots: position × 1.005, clamped to [0, 1] | `beads.cc` | `Controls::Fill` |
+| Seed button: LOCKED (continuous) by default; pressed is ON; released in gated mode is OFF; a hold of 4 s or more re-locks | `ui.cc` | `Controls::Fill`, editor |
+| 4 kHz control block: processing quantum = native rate / 4000 frames | `beads.cc` | `BeadsCore` |
+| Media change clears the delay memory | `processor.cc` (`Configure`) | unchanged, called by the engine |
+
+The raw parameter values in the plug-in are pot positions in [0, 1]. The laws are
+applied in the engine, never in the host parameter ranges, so automation and saved
+state store what the panel shows.
+
+## 4. Deliberate omissions and deviations
+
+| Item | Hardware | FRACTURE P0 | Impact / plan |
+|---|---|---|---|
+| Input gain control (AGC) and per-media input soft clip (`gain_control.cc`) | Automatic input level and tape-style saturation | Not built. Input enters the processor at unity gain, with no gain stage before it | Hot input sounds harsher than the module, most of all in the tape modes. P1: port it, with tests against upstream |
+| Assignable CV term in the mix computation | Adds CV to the selected mix pot | Absent (there are no CV inputs) | None without CV |
+| CV inputs, normalization detection, calibration | Present | Not built | Not applicable to a plug-in |
+| Settings and flash storage | Persist the panel state | Not built; the host saves state | — |
+| Automatic wavetable synth when no input is patched | Present | Not built | Out of scope (PRD) |
+| Output gate, monophonic mode | Configurable | Fixed off | — |
+| Pot smoothing at start-up | Glides from 0 at power-on | Snapped to the current value at prepare | Avoids a start-up sweep |
+| Captured buffer in saved state | Lost at power-off | Not saved; Freeze and Seed are released on restore | A restored session never opens frozen on an empty buffer |
+| Variable-length arrays in upstream code | Accepted by GCC/clang | Unchanged | Blocks MSVC; a Windows build needs a narrow patch (P1+) |
+
+## 5. Host integration (original FRACTURE code)
+
+- **Rate bridge.** Each quality runs at its native rate (Digital 48 kHz, Vintage
+  Digital 32 kHz, Clean Tape 48 kHz I/O, Dirty Tape 24 kHz). When the host rate
+  equals the native rate the samples pass straight through. Otherwise a windowed-sinc
+  resampler is used (Kaiser β = 8, 16 zero crossings, cutoff at 90 % of the lower
+  Nyquist frequency).
+- **Latency.** One constant latency per host rate, the maximum over all qualities,
+  so switching quality never changes the reported latency. It is 85 samples at
+  44.1 kHz, 92 at 48 kHz, 166 at 88.2 kHz and 180 at 96 kHz.
+- **Mono input** is copied to both channels, since upstream's mono delay items store
+  (L + R) / 2. Output is always stereo.
+- **Quality and mono changes** are deferred while Freeze is on (a change clears the
+  captured buffer, as on the hardware), then applied after a 5 ms fade-out.
+- **Bypass** crossfades over 10 ms to the dry input, delayed by the latency.
+- The audio thread does not allocate, lock or do I/O. All buffers are sized in
+  `Prepare`. See [evidence/P0-verification.md](evidence/P0-verification.md) for the
+  measurement and its known residuals.
