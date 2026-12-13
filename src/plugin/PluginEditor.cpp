@@ -146,7 +146,7 @@ void FractureEditor::timerCallback()
     if (proc.qualityPending.load()) notes.add ("quality change waits for Freeze off");
     if (plain (ids::size) > 0.99f) notes.add ("delay mode: Density/Time set the delay, Seed taps tempo (unauditioned)");
     if (plain (ids::freeze) >= 0.5f) notes.add ("FROZEN");
-    notes.add ("P0 engineering build: only Digital at 44.1/48 kHz is the audition target");
+    notes.add ("P1 engineering build: Digital approved in P0; the other media await audition");
     status.setText (notes.joinIntoString ("  |  "), juce::dontSendNotification);
 }
 
@@ -160,7 +160,9 @@ void FractureEditor::paint (juce::Graphics& g)
     g.drawText ("FRACTURE", header.removeFromLeft (200), juce::Justification::centredLeft);
     g.setColour (juce::Colours::grey);
     g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("granular texture | based on Beads DSP by Emilie Gillet (MIT) | temporary editor",
+    // UTF-8 source text must be marked as such: a plain literal is read as ASCII.
+    g.drawText (juce::String (juce::CharPointer_UTF8 (
+                    "granular texture | based on Beads DSP by \xc3\x89milie Gillet (MIT) | temporary editor")),
                 header, juce::Justification::centredRight);
     g.setColour (panel);
     g.fillRoundedRectangle (area.removeFromTop (330).toFloat(), 6.0f);

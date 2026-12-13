@@ -192,6 +192,25 @@ static void testStateRoundTrip()
 
 // A state saved by the approved P0 build (tests/fixtures/p0-state.bin, written
 // by --write-p0-state at the P0 source) must keep restoring.
+// D5: the state holds parameters only, never captured audio: its size does
+// not change with what the instance has recorded.
+static void testStateExcludesAudio()
+{
+    std::printf ("state excludes captured audio\n");
+    FractureProcessor fresh, played;
+    played.prepareToPlay (48000.0, 512);
+    juce::AudioBuffer<float> b (2, 512);
+    juce::MidiBuffer m;
+    int64_t n = 0;
+    for (int k = 0; k < 300; ++k) { fillGuitar (b, 48000.0, n); played.processBlock (b, m); }
+    juce::MemoryBlock a, c;
+    fresh.getStateInformation (a);
+    played.getStateInformation (c);
+    CHECK (a == c, "state changed after recording audio (%d vs %d bytes)", int (a.getSize()), int (c.getSize()));
+    CHECK (c.getSize() < 4096, "state is %d bytes", int (c.getSize()));
+    std::printf ("  %d bytes, identical before and after recording 3.2 s\n", int (c.getSize()));
+}
+
 static void testP0State()
 {
     std::printf ("P0 state restores\n");
@@ -483,6 +502,7 @@ int main (int argc, char** argv)
     testLayoutsAndAudio();
     testStateRoundTrip();
     testP0State();
+    testStateExcludesAudio();
     testAuParameterOrder();
     testFirstCallbackAllocations();
     testConcurrentInstances();
