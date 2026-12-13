@@ -1,4 +1,40 @@
-# Factory preset audition checklist (candidate 0.3.0-presets)
+# Factory preset audition checklist (candidates 0.3.0-presets and 0.3.1-presets)
+
+## Second round: candidate 0.3.1-presets
+
+Only Stutter, Shatter and Degraded Memory changed; the seven approved presets are
+byte-identical. What changed and why is in [PRESETS.md](PRESETS.md) and
+[DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats).
+
+**Install** (not done yet: 0.3.0-presets stays installed until the owner decides). From
+the repository folder, with Logic closed, check that `99477c3429f4…` (0.3.0) is
+installed, then replace it. 0.3.0 stays preserved in
+`auditions/p1-presets-candidate-20261213/` and in the local archive:
+
+```bash
+python3 scripts/tree-manifest.py ~/Library/Audio/Plug-Ins/Components/FRACTURE.component > /dev/null
+```
+
+```bash
+rm -rf ~/Library/Audio/Plug-Ins/Components/FRACTURE.component && ditto auditions/p1-presets-r2-candidate-20261213/AU/FRACTURE.component ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
+```
+
+```bash
+auval -v aufx Frct SwLb
+```
+
+Run auval until it reports 0.3.1 (0x301): the first runs after a swap can still report
+the previous version. The tree digest is `2b7b2ae81538…`. To go back to 0.3.0, use the
+same commands with `auditions/p1-presets-candidate-20261213/`.
+
+| # | Preset | Listen for | Try | Result |
+|---|---|---|---|---|
+| 6 | Stutter | Two or three hard-edged repeats, about 125 and 160 ms; a chopped loop when frozen | Stabs and muted rhythm; FREEZE while playing, move TIME | |
+| 7 | Shatter | Glitchy fragments of the last few seconds within a fraction of a second, distinct from Fracture | Single notes and short phrases with gaps; FREEZE | |
+| 10 | Degraded Memory | The approved worn, saturated sound, now following the playing within about half a second | Slow phrases and chords; FREEZE | |
+
+## First round: candidate 0.3.0-presets
+
 
 For the owner, with a guitar, in Logic Pro: 48 kHz, buffer 64, as for the P0 and P1
 auditions. What each preset is meant to do, its exact values and its measurements are in

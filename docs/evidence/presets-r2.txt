@@ -1,0 +1,58 @@
+FRACTURE factory presets, revision 2: test output (docs/PRESETS.md, docs/DSP-BEHAVIOR.md)
+
+Source b95d28c (branch p1/presets), clean tree. build/, Release, arm64, macOS
+deployment target 11.0, Apple clang 21.0.0, 2026-12-13. `ctest` in build/: 5 of 5
+suites passed (oracle_render, engine_tests, input_stage_tests, p0_reference,
+plugin_tests). Excerpt of engine_tests: the factory-preset qualification and the
+wet-onset measurement.
+
+Changed against 0.3.0-presets (718d714): Stutter, Shatter and Degraded Memory only.
+The seven approved presets' values are byte-identical in src/engine/factory_presets.h,
+and every result line both runs print for them is identical to docs/evidence/presets-P1.txt.
+Two lines differ because 170ded9 changed the test, not the presets: Resonance's comb is
+now measured as an autocorrelation, and the tap-while-playing check was added.
+The onset header's "median" is a misnomer, corrected in the next commit: "developed" is the
+end of the first 2 s window within 3 dB of the 20-30 s energy level.
+
+factory presets (48 kHz, guitar-like phrase peaking at -6 dBFS for 20 s, then silence)
+  medium floor Digital         (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Vintage Digital (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Clean Tape      (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Dirty Tape      (Fracture's pots): tail 38-40 s  -62.0 dB, idle  -61.7 dB
+  Fracture         Digital         loudness  -27.4 LUFS ( +0.0 dB), peak -11.2 dBFS, worst 1 s vs input  -6.1 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Tape Echo        Clean Tape      loudness  -24.1 LUFS ( +3.2 dB), peak  -8.4 dBFS, worst 1 s vs input  -2.5 dB, tail at 10 s  -81.0 / 38-40 s  -82.0 dB, idle -240.0 dB
+  Afterglow        Digital         loudness  -24.1 LUFS ( +3.3 dB), peak -11.6 dBFS, worst 1 s vs input  -3.6 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Celestial        Digital         loudness  -24.2 LUFS ( +3.2 dB), peak -10.6 dBFS, worst 1 s vs input  -4.2 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Displacement     Digital         loudness  -26.7 LUFS ( +0.7 dB), peak -11.5 dBFS, worst 1 s vs input  -7.9 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Stutter          Vintage Digital loudness  -23.6 LUFS ( +3.8 dB), peak  -2.8 dBFS, worst 1 s vs input  -3.0 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Shatter          Dirty Tape      loudness  -27.4 LUFS ( -0.1 dB), peak  -8.8 dBFS, worst 1 s vs input  -6.1 dB, tail at 10 s  -61.2 / 38-40 s  -61.5 dB, idle  -61.1 dB
+  Resonance        Digital         loudness  -24.5 LUFS ( +2.9 dB), peak  -9.0 dBFS, worst 1 s vs input  -4.1 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Suspension       Digital         loudness  -25.1 LUFS ( +2.3 dB), peak  -9.5 dBFS, worst 1 s vs input  -6.3 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Degraded Memory  Dirty Tape      loudness  -27.2 LUFS ( +0.2 dB), peak  -8.3 dBFS, worst 1 s vs input  -6.9 dB, tail at 10 s  -60.9 / 38-40 s  -59.9 dB, idle  -59.8 dB
+  Tape Echo        repeats at 320 ms 410 ms; first repeat -5.4 dB against the dry note
+  Stutter          repeats at 140 ms 170 ms; first repeat -1.9 dB against the dry note
+  Tape Echo        4 presses 500 ms apart: repeats at 50 ms; after a recall: 310 405 ms (untapped: 310 405); tapping while playing: loudness +2.5 dB, peak -8.7 dBFS, worst 1 s vs input -2.9 dB
+  Stutter          4 presses 500 ms apart: repeats at 40 ms; after a recall: 125 160 ms (untapped: 125 160); tapping while playing: loudness +2.1 dB, peak -2.8 dBFS, worst 1 s vs input -3.1 dB
+  Stutter at Density 50 %, Shape 0, Time 0, a burst 2.5-3.5 s after the last press: delay found (ms)
+    2 presses:  250 ms apart -> 245  500 ms apart -> 0  1000 ms apart -> 495
+    3 presses:  250 ms apart -> 0  500 ms apart -> 495  1000 ms apart -> 1000
+    4 presses:  250 ms apart -> 250  500 ms apart -> 500  1000 ms apart -> 995
+  Celestial        220 Hz in: 440 Hz at -3.7 dB against 220 Hz
+  Displacement     220 Hz in: 110 Hz at +2.4 dB against 220 Hz
+  Resonance        a 20 ms burst rings 460 ms; noise in: autocorrelation 0.41 at 15.29 ms (65.4 Hz)
+  Suspension Digital         frozen: fluctuation 2.9 dB, level -22.2 dBFS (-22.6 before Freeze), notes [ -26 -26 -25 -25 ]
+  Suspension Vintage Digital frozen: fluctuation 3.1 dB, level -25.9 dBFS (-23.9 before Freeze), notes [ -28 -29 -31 -29 ]
+  Suspension Clean Tape      frozen: fluctuation 3.3 dB, level -23.4 dBFS (-22.3 before Freeze), notes [ -27 -27 -26 -27 ]
+  Suspension Dirty Tape      frozen: fluctuation 3.1 dB, level -24.3 dBFS (-23.0 before Freeze), notes [ -27 -30 -27 -28 ]
+  cycling all ten every 2 s: finite yes, peak -7.0 dBFS
+preset wet onset (intermittent plucks, fresh instance, Mix 1, Reverb 0): first audible (> -45 dBFS) / developed (within 3 dB of the 20-30 s median), seconds after the first pluck
+  Fracture         Digital         first   1.60  developed   2.00  level  -34.1 dBFS  spread 13.6 dB
+  Tape Echo        Clean Tape      first   0.08  developed   2.00  level  -21.0 dBFS  spread 19.2 dB
+  Afterglow        Digital         first  -1.00  developed   2.00  level -240.0 dBFS  spread  0.0 dB
+  Celestial        Digital         first   1.80  developed   2.25  level  -30.0 dBFS  spread 12.0 dB
+  Displacement     Digital         first   0.64  developed   2.00  level  -29.8 dBFS  spread  8.2 dB
+  Stutter          Vintage Digital first   0.00  developed   2.00  level  -26.1 dBFS  spread 12.5 dB
+  Shatter          Dirty Tape      first   0.22  developed   2.50  level  -34.0 dBFS  spread 15.2 dB
+  Resonance        Digital         first   0.04  developed   2.00  level  -26.9 dBFS  spread 10.4 dB
+  Suspension       Digital         first   1.82  developed   2.25  level  -29.7 dBFS  spread  7.7 dB
+  Degraded Memory  Dirty Tape      first   0.52  developed   2.00  level  -32.9 dBFS  spread 14.6 dB

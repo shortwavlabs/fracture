@@ -71,11 +71,11 @@ As the editor shows them. The raw positions in [0, 1] are in
 | Afterglow | `afterglow` | Digital | 50 % | 20 % | 55 % | 40 % | 0 st | off | off | off | off | 0 % | 0 % | 85 % |
 | Celestial | `celestial` | Digital | 82 % | 25 % | 70 % | 70 % | +12 st | off | off | off | off | 45 % | 50 % | 70 % |
 | Displacement | `displacement` | Digital | 25 % | 5 % | 70 % | 65 % | −12 st | +8 % | off | off | off | 0 % | 70 % | 15 % |
-| Stutter | `stutter` | Vintage Digital | 15 % | 0 % | delay | 65 % | 0 st | off | off | off | off | 25 % | 22 % | 10 % |
-| Shatter | `shatter` | Dirty Tape | 80 % | 40 % | 50 % | 25 % | 0 st | +48 % | +14 % | off | off | 20 % | 60 % | 20 % |
+| Stutter | `stutter` | Vintage Digital | 87 % | 0 % | delay | 20 % | 0 st | off | off | off | off | 25 % | 25 % | 10 % |
+| Shatter | `shatter` | Dirty Tape | 90 % | 0 % | 38 % | 25 % | 0 st | +14 % | +23 % | off | off | 20 % | 55 % | 20 % |
 | Resonance | `resonance` | Digital | 0 % | 0 % | 5 % | 50 % | 0 st | off | off | off | off | 0 % | 50 % | 10 % |
 | Suspension | `suspension` | Digital | 25 % | 20 % | 75 % | 70 % | 0 st | +14 % | off | off | off | 0 % | 70 % | 40 % |
-| Degraded Memory | `degraded-memory` | Dirty Tape | 75 % | 45 % | 70 % | 55 % | 0 st | +8 % | +3 % | off | +2 % | 25 % | 60 % | 30 % |
+| Degraded Memory | `degraded-memory` | Dirty Tape | 75 % | 0 % | 70 % | 55 % | 0 st | +8 % | +3 % | off | +2 % | 25 % | 60 % | 30 % |
 
 Seed Mode is Continuous in every preset.
 
@@ -159,31 +159,44 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 
 ### 6. Stutter
 
-- **Character.** Rhythmic repeats every 200 ms, each gated by Shape (65 %, the
-  manual's tempo-synced repeat envelope), in Vintage Digital's 12-bit colour.
+Revised in 0.3.1 after the owner's audition, which heard a slapback.
+
+- **Character.** Chopped rhythmic repeats from two taps, about 125 and 160 ms apart
+  (Density 87 %, right of centre, mono input), in Vintage Digital's 12-bit colour.
+  Shape 20 % gates each repeat with an instant attack and a decay through the period, so
+  repeats start hard instead of swelling. 0.3.0's Shape 65 % put the gate's peak
+  mid-period and Feedback gave one audible echo: the slapback.
 - **Playing.** Short stabs and muted rhythm.
 - **Freeze and Seed.** This is the beat-repeat preset: engage Freeze to loop the
-  current slice; Time picks the slice. Release Freeze to play on. Tapping Seed hands
-  the delay to the tap clock, which at this Density gives ⅛ of the tapped interval (60
-  ms from presses 500 ms apart). Not part of this preset
+  current slice, chopped the same way. Time picks the slice. Release Freeze to play on.
+  Tapping Seed hands the delay to the tap clock
   ([Seed taps](#seed-taps-outstanding-observation)).
-- **Limitations.** No host tempo sync, and tap tempo is unreliable below four presses.
-  Feedback stays at 25 %: at this setting, in Vintage Digital, the loop starts to run
-  away between 30 and 40 %, held only by the limiter.
-- **Verified.** First repeat 0.3 dB under the dry note. +3.0 dB, peak −7.8 dBFS.
+- **Limitations.** Two or three clear repeats, not a long train. Settings with more
+  repeats (four within 5 dB of the note at Density 13 %, Feedback 30 %, Mix 40 %) peaked
+  above 0 dBFS just after the first note on a fresh instance, so they fail the no-clip
+  criterion ([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)).
+  No host tempo sync.
+- **Verified.** First repeat 1.9 dB under the dry note. +3.8 dB, peak −2.8 dBFS. Frozen,
+  each period's loudest and quietest parts are 19 dB apart (measured at Mix 30 %).
 
 ### 7. Shatter
 
-- **Character.** Randomized slicing: about seven random grains a second, from random
-  places in the last seconds of audio (Time Random +48 %), of random lengths (Size Random
-  +14 %), in Dirty Tape's saturated buffer.
-- **Playing.** Phrases, then let the buffer scatter them.
-- **Freeze and Seed.** Freeze turns the buffer into a fixed pool of slices to scatter.
-- **Limitations.** Panel randomness only: no clocked slicing (the manual's sequencer and
-  gate patch). With silence in, Dirty Tape's grains replay a DC offset as a faint noise
-  near −62 dBFS (see the open Dirty Tape decision in the P1 record). Fracture's own
-  settings in Dirty Tape measure the same.
-- **Verified.** −1.7 dB, peak −8.7 dBFS. Tail and idle −62 dBFS, the medium's own
+Revised in 0.3.1: the owner heard the grains arrive too late and too close to Fracture.
+
+- **Character.** Glitchy fragments of what was just played: about 22 random grains a
+  second (Density 90 %), 10–37 ms long, some reversed (Size 38 %, near its shortest
+  point, with Size Random +23 %), with hard edges, read from the last 0–4.5 s (Time 0,
+  Time Random +14 %), in Dirty Tape's saturated buffer.
+- **Onset.** First wet output 0.22 s after the first note, fully developed by 2.5 s.
+  0.3.0 read 7–22 s back in Dirty Tape's 32 s buffer (Time 40 %, Time Random +48 %): its
+  first grain came 7.8 s after the first note
+  ([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)).
+- **Playing.** Phrases and single notes. The fragments follow the playing.
+- **Freeze and Seed.** Freeze turns the last seconds into a fixed pool of fragments.
+- **Limitations.** Panel randomness only: no clocked slicing. With silence in, Dirty
+  Tape's grains replay a DC offset as a faint noise near −61 dBFS (the open Dirty Tape
+  decision in the P1 record).
+- **Verified.** −0.1 dB, peak −8.8 dBFS. Tail −61.5 and idle −61.1 dBFS, the medium's
   floor.
 
 ### 8. Resonance
@@ -259,16 +272,22 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
 
 ### 10. Degraded Memory
 
+Revised in 0.3.1, Time only: the owner liked the sound and heard the wet arrive late.
+
 - **Character.** A saturated, worn granular memory: Dirty Tape's saturation, wow and
-  flutter, with long random grains (about four a second) from further back in the buffer
-  and a little feedback. Dirty Tape's added saturation is the character the owner asked
-  to preserve.
+  flutter, with long random grains (about four a second) and a little feedback. Dirty
+  Tape's added saturation is the character the owner asked to preserve; every setting
+  but Time is unchanged.
+- **Onset.** Time 0 reads the last 0–2.5 s (Time Random +8 %): first wet output 0.52 s
+  after the first note, developed by 2.0 s. 0.3.0's Time 45 % read 13–16 s back: 13.5 s
+  of dry signal before the first grain.
 - **Playing.** Slow phrases and chords.
 - **Freeze and Seed.** Freeze holds a wavering, degraded loop.
 - **Limitations.** Size Random (+3 %) and Pitch Random (+2 %) sit just outside the
   knobs' dead zone, so they do very little. They are there as starting points to turn
-  up. The idle floor is Dirty Tape's, as for Shatter.
-- **Verified.** −1.5 dB, peak −12.0 dBFS. Tail −60.0 and idle −59.8 dBFS, within 3 dB of
+  up. The idle floor is Dirty Tape's, as for Shatter. Grains now read recent audio, not
+  audio from 13–16 s before: the sense of distant memory is the owner's to judge.
+- **Verified.** +0.2 dB, peak −8.3 dBFS. Tail −59.9 and idle −59.8 dBFS, within 3 dB of
   the medium's floor.
 
 ## Seed taps (outstanding observation)
@@ -341,6 +360,14 @@ nothing.
 Afterglow at +3.3 dB. The loudest peak is Stutter's, −7.8 dBFS. Switching peaks at
 −8.6 dBFS.
 
+**Results, 0.3.1** ([presets-r2.txt](evidence/presets-r2.txt)). Every criterion passes
+for every preset, unchanged criteria. The seven approved presets give the same results
+line for line. Margins: the loudest preset is now Stutter, +3.8 dB against the ±4 dB
+window, and the loudest peak is Stutter's, −2.8 dBFS. Switching peaks at −7.0 dBFS.
+A wet-onset measurement on intermittent plucks was added, with guards on Shatter and
+Degraded Memory: first audible within 1.0 s, developed within 4.0 s
+([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)).
+
 ### Criteria changed after the first run
 
 The criteria were written before any tuning run. After the first run, two were changed,
@@ -408,6 +435,46 @@ counts.
 Not covered by this record: Windows and Linux builds of this source (CI runs on the
 pull request), a DAW session save and reopen, and any listening. The listening is in
 [PRESET-AUDITION-CHECKLIST.md](PRESET-AUDITION-CHECKLIST.md).
+
+## Candidate 0.3.1-presets
+
+Only Stutter, Shatter and Degraded Memory differ from 0.3.0-presets. The seven approved
+presets' values are byte-identical.
+
+| | |
+|---|---|
+| Record | [ops/releases/0.3.1-presets/manifest.json](../ops/releases/0.3.1-presets/manifest.json), class `audition` |
+| Source | `b95d28c`, clean tree. Version 0.3.1 |
+| Build | 2026-12-13 22:03:48–22:04:23Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
+| Preserved at | `auditions/p1-presets-r2-candidate-20261213/` (not in Git). Not yet in the local archive, which predates it |
+| Installed | No. 0.3.0-presets stays installed (tree `99477c3429f4…`, auval reports 0.3.0 again) until the owner decides |
+
+| Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.1-presets/)) |
+|---|---|---|
+| AU `FRACTURE.component`, version 0.3.1 | `ad866918a83d5e5d12097baa11958cd04643fec241b9172ba250ded50ddd8f95` | `2b7b2ae81538db90847a522c1116c72832d0a66d7f9bc100f69f8894189b807f` |
+| VST3 `FRACTURE.vst3` | `f0212308081bde315127b837525db389c9421b38f13c3bcff7ec7feff7e0d449` | `d6fba3780a3f50c59787c3b1432f08df14d93f3c3d5f690c01f9b07e3467d66e` |
+
+Validation of these bytes, on this machine:
+
+| Check | Result | Log |
+|---|---|---|
+| auval `aufx Frct SwLb` | AU VALIDATION SUCCEEDED, version 0.3.1 | [auval-presets-r2.txt](evidence/auval-presets-r2.txt) |
+| pluginval 1.0.4, strictness 10, AU | SUCCESS, v0.3.1 loaded. One warning, "Current program is -1", as before | [pluginval-au-presets-r2.txt](evidence/pluginval-au-presets-r2.txt) |
+| pluginval 1.0.4, strictness 10, VST3 | SUCCESS, v0.3.1 | [pluginval-vst3-presets-r2.txt](evidence/pluginval-vst3-presets-r2.txt) |
+
+For the AU checks the candidate was installed in place of 0.3.0 for a few minutes, then
+0.3.0 was put back and verified. The first two auval runs after the swap still reported
+0.3.0, the system's component cache; after touching the bundle and listing components,
+the next two reported 0.3.1, and only those count. Not covered: Windows and Linux builds
+of this source (CI on the pull request), a DAW session save and reopen, and listening.
+
+## Owner decisions, second round (2026-12-13)
+
+- **Approved, settings frozen.** Fracture, Tape Echo, Afterglow, Celestial,
+  Displacement, Resonance and Suspension.
+- **Revised.** Stutter (a slapback, not a stutter), Shatter (late, too close to
+  Fracture) and Degraded Memory (good sound, late). Parameter changes only, the DSP
+  untouched; the round was timeboxed to 45 minutes.
 
 ## Owner decisions (2026-12-13)
 

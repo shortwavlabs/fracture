@@ -1316,14 +1316,14 @@ static WetOnset MeasureWetOnset(EngineSettings s, const std::vector<float>& x) {
 
 static void TestPresetOnset() {
   std::printf("preset wet onset (intermittent plucks, fresh instance, Mix 1, Reverb 0): "
-              "first audible (> -45 dBFS) / developed (within 3 dB of the 20-30 s median), seconds after the first pluck\n");
+              "first audible (> -45 dBFS) / developed (2 s window within 3 dB of the 20-30 s level), seconds after the first pluck\n");
   const std::vector<float> x = IntermittentPlucks(48000.0, 34.0);
   for (const auto& p : fracture::kFactoryPresets) {
     const WetOnset o = MeasureWetOnset(PresetSettings(p), x);
     std::printf("  %-16s %-15s first %6.2f  developed %6.2f  level %6.1f dBFS  spread %4.1f dB\n", p.name,
                 kQualityNames[int(p.quality)], o.first_s, o.developed_s, o.level_db, o.spread_db);
-    // Shatter and Degraded Memory were revised for a late wet onset (13.5 and
-    // 7.8 s before); guards set after measuring 0.22 and 0.52 s.
+    // Shatter and Degraded Memory were revised for a late wet onset (7.8 and
+    // 13.5 s before); guards set after measuring 0.22 and 0.52 s.
     if (std::strcmp(p.id, "shatter") == 0 || std::strcmp(p.id, "degraded-memory") == 0)
       CHECK(o.first_s >= 0.0 && o.first_s <= kPresetWetOnsetMax && o.developed_s >= 0.0 &&
             o.developed_s <= kPresetDevelopedMax, "%s: wet onset %.2f s, developed %.2f s", p.id, o.first_s,

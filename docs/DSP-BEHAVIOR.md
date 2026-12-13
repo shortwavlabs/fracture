@@ -6,8 +6,9 @@ the DSP FRACTURE wraps: upstream Beads at eurorack `f4cfa76`, under
 patches in [UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md). This page records
 behaviour; it changes nothing. The detailed records are:
 
-- [PRESETS.md](PRESETS.md), with [presets-P1.txt](evidence/presets-P1.txt) and
-  [presets-P1-review.txt](evidence/presets-P1-review.txt)
+- [PRESETS.md](PRESETS.md), with [presets-P1.txt](evidence/presets-P1.txt),
+  [presets-P1-review.txt](evidence/presets-P1-review.txt) and, for the second preset
+  round, [presets-r2.txt](evidence/presets-r2.txt)
 - [P1-freeze-investigation.md](evidence/P1-freeze-investigation.md), with
   [freeze-P1.txt](evidence/freeze-P1.txt)
 - [P1-verification.md](evidence/P1-verification.md), for the input stage, bypass and tails
@@ -117,8 +118,9 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
     (instant attack, then a decay over the whole period) at 0.2–0.4, the middle at 0.6,
     and the end (a slow swell, then a cut) at 1.
 - **Measured** ([PRESETS.md](PRESETS.md)). The shortest delay is 20 ms in Digital and
-  40–70 ms in the other media. Tape Echo (Density 0.82) repeats near 320 and 410 ms;
-  Stutter (0.15, Vintage Digital) every 200 ms.
+  40–70 ms in the other media. Tape Echo (Density 0.82) repeats near 320 and 410 ms.
+  Stutter at 0.15 (Vintage Digital, 0.3.0) repeated every 200 ms; at 0.87 (0.3.1) its
+  two taps sit near 125 and 160 ms. More in [section 9](#9-wet-onset-and-rhythmic-repeats).
 - **Guitar.** Delay mode cannot make high, bell-like combs. Echoes start at slapback
   length.
 
@@ -282,6 +284,97 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
 - **Open.** Why 48 of the 72 renders still differ between arm64 and x86-64 with fused
   multiply-add turned off.
 
+## 9. Wet onset and rhythmic repeats
+
+From the second preset round (2026-12-13): the owner heard Shatter's and Degraded
+Memory's wet output arrive late, and Stutter as a slapback. Record:
+[presets-r2.txt](evidence/presets-r2.txt), source `b95d28c`.
+
+### Where a grain reads from
+
+- **Source** (`delay_granular_player.h:57-62`). A grain starts Time × the buffer behind
+  the newest audio: position = Time × (duration − 2 × safety) + safety.
+- **Source** (`delay_line.h:251, 287`). The duration is the whole buffer, fixed when the
+  medium is set up. It does not grow with the audio written so far.
+- **Source** (`randomized_parameter.h:104-140`). With no CV and a positive random amount
+  a, a value is base × (1 − a) + U × a, with U uniform in [0, 1]. Time Random therefore
+  spreads the read position uniformly over [Time × (1 − a), Time × (1 − a) + a] of the
+  buffer.
+- **Source** (`processor.h:39-51, 166-188`; `granular_processor.h:381-382`). The buffers
+  hold 768,000 bytes: Digital 16-bit, Vintage Digital and Clean Tape 12-bit, Dirty Tape
+  8-bit. A mono input uses one line twice as long as each stereo channel. With
+  `ENABLE_HARDWARE_24K` defined, Dirty Tape runs at 24 kHz: 768,000 samples, 32 s mono
+  (16 s stereo). Digital holds 384,000 mono samples at 48 kHz, 8 s.
+- **Measured.** The first wet output after a fresh start matches lowest position ×
+  buffer for both media this round measured: Fracture (Digital, Time 0.20) 1.60 s
+  against 1.6 s; old Degraded Memory (Dirty Tape, Time 0.45, Time Random +8 %) 13.5 s
+  against 13.3 s. Turning only Degraded Memory's Time: 0.52 s at 0 and 0.01, 0.62 s at
+  0.02, 1.92 s at 0.05.
+- **Open.** The effective lengths of Vintage Digital and Clean Tape. The frame counts
+  suggest 10.7 s and 21.3 s mono, but Stutter's measured delays fit a 16 s Vintage
+  Digital maximum better. Not needed for this round.
+
+### First audible against fully developed
+
+Measured with intermittent plucks, not a steady tone: groups of one to three plucked
+notes (98–247 Hz, 0.3 s apart, each ringing 1.2 s), separated by 2–4.5 s of silence, from
+0.5 s to about 30 s. Fresh instance, Mix 1, Reverb 0, mono input. Times are seconds after
+the first pluck.
+
+- **First audible.** The first 20 ms window above −45 dBFS.
+- **Developed.** The end of the first 2 s window within 3 dB of the 20–30 s level. It
+  cannot be below 2.0 s, the window's length.
+- **Spread.** Standard deviation of 10 ms levels over 20–30 s, ignoring windows under
+  −70 dBFS: a rough measure of how fragmented the texture is.
+
+| Preset (medium) | First, 0.3.0 | First, 0.3.1 | Developed, 0.3.0 | Developed, 0.3.1 | Spread, 0.3.1 |
+|---|---|---|---|---|---|
+| Shatter (Dirty Tape) | 7.82 | **0.22** | 14.25 | **2.50** | 15.2 dB |
+| Degraded Memory (Dirty Tape) | 13.54 | **0.52** | 13.75 | **2.00** | 14.6 dB |
+| Fracture (Digital), unchanged | 1.60 | 1.60 | 2.00 | 2.00 | 13.6 dB |
+
+The other presets: Tape Echo 0.08, Displacement 0.64, Celestial 1.80, Suspension 1.82,
+Resonance 0.04, Stutter 0.00. Afterglow shows nothing here: its Density, 0.50, sits in
+the gap where no grains start, and its Mix is 0. What you hear is its reverb, which
+this measurement turns off.
+
+- **Measured.** Once the first grain reads audio, the texture develops within about
+  0.5–2 s for every preset. The late onset was the read position alone.
+- **Measured.** Shatter, other candidates (first, developed): Time 0.02 with everything
+  else unchanged 3.02, 3.50; Density 0.85, Size 0.40, Shape 0.15, Time Random +23 %
+  0.74, 2.25. Density 0.90 started fastest.
+- **Guitar.** Presets meant to answer the playing need Time near 0. Time well above 0
+  in a long medium plays back what was played many seconds ago, and nothing at all
+  until the buffer has run that far. That is useful for an ambient wash, not for a
+  responsive effect. On a stereo input every figure above halves.
+
+### Stutter: a slapback, and what changes it
+
+- **Measured.** The 0.3.0 Stutter (Density 0.15, Shape 0.65, Feedback 0.25, Mix 0.22)
+  on a staccato pluck: one repeat 3 dB under the note, then the next 40 dB under. One
+  echo is a slapback. Shape 0.65 puts the gate's peak mid-period, which smears each
+  repeat into a swell.
+- **Measured** (pluck at 3 s, after the transition into delay mode). The 0.3.1 settings
+  (Density 0.87, Shape 0.20, Feedback 0.25), measured at Mix 0.30: repeats about 0, 6
+  and 28 dB under the note, each with an instant attack. Frozen after a phrase, the loop
+  is chopped: 19 dB between the loudest and quietest parts of each period. In the
+  qualification at Mix 0.25 the first repeat is 1.9 dB under the note, peak −2.8 dBFS,
+  +3.8 dB against Fracture.
+- **Measured.** Left of centre, Density 0.13 with Shape 0.25, Feedback 0.30 and Mix 0.40
+  gave four repeats within 5 dB of the note and a 35 dB chop when frozen. It peaked at
+  +0.7 dBFS 10 ms after the first pluck of a fresh instance, too early for any repeat.
+  Every left-of-centre candidate with Shape 0.25 or less peaked above 0 dBFS (+0.5 to
+  +1.9 dBFS), even at Feedback 0.10; with Shape 0.65 none did. Right of centre, Feedback
+  0.30 still peaked (+0.1 to +1.0 dBFS) and Feedback 0.25 did not (−1.6 dBFS at Mix
+  0.30). The no-clip criterion rules the others out, so the chosen setting gives fewer
+  repeats.
+- **Guitar.** A sustained beat repeat comes from Freeze, which loops the current slice
+  with the same chop. Feedback alone gives two or three clear repeats before the loop
+  runs into the step described in [section 4](#4-feedback).
+- **Open.** What makes the 10 ms peak on a fresh instance. Most likely the 1.5 s
+  transition into delay mode as the preset recalls, overlapping the first note. Not
+  investigated (timebox).
+
 ## Unresolved questions, together
 
 1. Why fewer than four Seed presses set a wrong delay. Timeboxed later, 30 minutes at
@@ -290,5 +383,8 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
    whether that happens at Suspension's settings in a like-for-like comparison.
 3. What causes the narrow feedback step at short delays.
 4. The remaining arm64 / x86-64 render differences.
-5. Owner decisions, not technical questions: Dirty Tape's DC offset, the clip above
+5. The effective buffer lengths of Vintage Digital and Clean Tape.
+6. What peaks above 0 dBFS 10 ms after the first note when a Stutter-like delay preset
+   with more feedback recalls on a fresh instance.
+7. Owner decisions, not technical questions: Dirty Tape's DC offset, the clip above
    0 dBFS in Digital, and the +2.5 dB bypass step at Mix 0.

@@ -3,7 +3,7 @@ December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Ke
 
 **P0 approved 2026-12-13** by the owner's guitar audition (Logic Pro 13, AU, 48 kHz / 64 samples); [evidence](evidence/P0-verification.md). The P0 timeboxes below are history. Current work: [P1 plan](P1-PLAN.md).
 
-**Presets (2026-12-13).** Ten provisional presets in candidate 0.3.0-presets ([PRESETS.md](PRESETS.md)), now in the owner's audition. Owner's decisions: no Blender development (P2) until the preset audition is complete. Seed tap tempo is a later timeboxed investigation, 30 minutes at first. The host program list waits for the final preset-management development.
+**Presets (2026-12-13).** Ten provisional presets ([PRESETS.md](PRESETS.md)). After the first audition seven are approved; Stutter, Shatter and Degraded Memory were revised in candidate 0.3.1-presets, awaiting the owner's audition. Owner's decisions: no Blender development (P2) until the preset audition is complete. Seed tap tempo is a later timeboxed investigation, 30 minutes at first. The host program list waits for the final preset-management development.
 
 ## Today: four timeboxes
 1. **P0A / 60–90 min — source & first render:** pin source/dependency revisions, license inventory, standalone native processor test with synthetic input, record build commands and one audible reference. If desktop portability blocks progress, isolate the smallest build issue; do not redesign DSP.
