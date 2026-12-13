@@ -15,12 +15,12 @@ Component Version: 0.1.0 (0x100)
 --------------------------------------------------
 TESTING OPEN TIMES:
 COLD:
-Time to open AudioUnit:         187.531 ms
+Time to open AudioUnit:         194.577 ms
 WARM:
-Time to open AudioUnit:         1.178  ms
+Time to open AudioUnit:         1.069  ms
 This AudioUnit is a version 2 implementation.
 FIRST TIME:
-Time for initialization:        0.640 ms
+Time for initialization:        0.575 ms
 
 * * PASS
 --------------------------------------------------
@@ -65,7 +65,7 @@ VERIFYING SPECIAL PROPERTIES:
 
 VERIFYING CUSTOM UI
 Cocoa Views Available: 1
-  JUCE_AUCocoaViewClass_94c33e79d41148a0
+  JUCE_AUCocoaViewClass_a6007edb68791e21
     PASS
 
 HAS FACTORY PRESETS
@@ -85,7 +85,7 @@ PUBLISHED PARAMETER INFO:
 Parameter ID:108124
 Name: Mix
 Parameter Type: Generic
-Values: Minimum = 0%, Default = 50%, Maximum = 100%
+Values: Minimum = 0%, Default = 60%, Maximum = 100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 
@@ -193,7 +193,7 @@ Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable
 Parameter ID:1552717032
 Name: Density
 Parameter Type: Generic
-Values: Minimum = 0%, Default = 80%, Maximum = 100%
+Values: Minimum = 0%, Default = 90%, Maximum = 100%
 Flags: Values Have Strings, High Resolution, Can Ramp, Readable, Writable 
   -parameter PASS
 

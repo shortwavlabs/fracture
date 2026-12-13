@@ -27,7 +27,7 @@ The builds are ad-hoc signed for local use only. They are not notarized.
 
 1. Open `FRACTURE.app` and allow microphone access when macOS asks.
 2. Open **Options → Audio/MIDI Settings**. Choose your interface, input 1 for guitar, and 48 kHz (or 44.1 kHz). Untick **Mute audio input**: the JUCE standalone mutes input by default.
-3. Start from the defaults: Digital quality, Mix 50 %, Density 80 %, Time 20 %. Raise Mix for more texture. FREEZE holds a texture. SEED / TAP plays gated grains; hold it for 4 s to return to continuous.
+3. Start from the defaults: Digital quality, Density 90 %, Mix 60 %, Time 20 %. The wet texture arrives about 2 s after you start playing, because the grains read back into a buffer that starts empty. It takes longer at high Time, and again after a quality change. Raise Mix for more texture. FREEZE holds a texture. SEED / TAP plays gated grains; hold it for 4 s to return to continuous.
 
 ## Start here
 

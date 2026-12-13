@@ -9,7 +9,7 @@ build or test run is not a passing audition.
 | | |
 |---|---|
 | Branch | `p0/beads-juce` |
-| Code revision | `657329c`. CTest and auval were re-run on binaries built from it. The commit adding this record changes docs only |
+| Code revision | `23bb2a0`. CTest, auval and the Standalone launch check were re-run on binaries built from it. Later commits change docs only |
 | Upstream | eurorack `f4cfa769`, stmlib `e3bd7c9c` (byte-identical, `scripts/verify-upstream.sh` passed) |
 | JUCE | 9.0.3, `be29c81492b6151c8ea8d14c840e1311963b3a83` (submodule) |
 | Toolchain | Apple clang 21.0.0 (clang-2100.4.1.1), CMake 4.5.1, Release, arm64, deployment target macOS 11.0 |
@@ -18,9 +18,9 @@ build or test run is not a passing audition.
 SHA-256 of the binaries tested (ad-hoc linker signature, not notarized):
 
 ```
-92030a467418de4c630d2a1a531a26c29533e181cd7982124af7df4198f03678  Standalone/FRACTURE.app/Contents/MacOS/FRACTURE
-39ffe0dfbd01318472f14097d55248d60ecdf290a2196593168d582b28237f8e  AU/FRACTURE.component/Contents/MacOS/FRACTURE
-e5c6260d497a9e34b3da38b6965c144591c6dbeb25d4437ab891edf9da24946e  VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE
+69a6113dc0d917b33db050ffd3f72bc129cc6b197bada3aa8a0b2be33ae4430b  Standalone/FRACTURE.app/Contents/MacOS/FRACTURE
+906673f7b4fde95889ff4c51e3b1c07930df378b283811d7f6c85cea716be446  AU/FRACTURE.component/Contents/MacOS/FRACTURE
+81df85889bbb98813c671187d77633297b2b4c8a506f98edd31b476697ca1f7e  VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE
 ```
 
 ## Commands
@@ -51,12 +51,36 @@ auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/
 | Stability | `TestStability`: 30 s, feedback, reverb and all four randomizers at maximum, stereo input at 1.5 × full scale; 3 rates × 4 qualities | finite, peak < 2.0, never silent, no FIFO errors |
 | Behaviour at 48 kHz Digital | `TestBehaviour` | wet output audible; Freeze sustains (frozen tail > 2 × unfrozen); gated Seed presses create grains (> 4 × none); delay mode (Size at maximum) audible |
 | Deferred quality change | `TestDeferredQualityChange` | not applied while frozen and reported as pending; applied after unfreezing |
-| Plug-in layouts and audio | `plugin_tests`: mono→stereo and stereo→stereo at 44.1, 48 and 96 kHz, 4 s of synthetic plucked input | latency 85, 92 or 180; finite; output RMS about 0.064 |
+| Plug-in layouts and audio | `plugin_tests`: mono→stereo and stereo→stereo at 44.1, 48 and 96 kHz, 4 s of synthetic plucked input | latency 85, 92 or 180; finite; output RMS 0.061–0.065 |
 | State | `plugin_tests`: 17 parameters set, saved, restored into a new instance; junk state | restored exactly, except Freeze and Seed, released by design; junk ignored |
 | Audio-thread allocations | `plugin_tests`: macOS `malloc_logger` on the audio thread, over 3,600 callbacks of 256 frames at 48 kHz with automation of 7 parameters (including Freeze, Seed, quality and bypass) every callback, set from the audio thread. Run with the editor closed and with it open. A positive-control `malloc` inside the window must be counted | **0 allocations** in both runs; positive control counted |
 | Editor | `plugin_tests` snapshot ([editor-P0.png](editor-P0.png)) | renders; labels and value readouts correct |
 | AU validation | `auval -v aufx Frct SwLb` ([log](auval-P0.txt)) | AU VALIDATION SUCCEEDED (17 parameters, latency and tail properties) |
-| Standalone launch | `open` the app, running after 6 s, system log checked, then quit | started; no crash or error logged (run on the `98c791c` build; later changes are a comment and a readout string) |
+| Standalone launch | `open` the app; check the process after 6 s; terminate it (SIGTERM); compare `~/Library/Logs/DiagnosticReports` before and after | still running after 6 s. The crash-report folder was readable, with 18 entries before and after, none for FRACTURE. Audio I/O with a real interface was not exercised |
+
+### Wet level and onset (basis for the default Density and Mix)
+
+A probe against the engine: 48 kHz, mono, plucked input every 0.5 s (input RMS
+0.115), Time 0.2, Size 0.55, Shape 0.4, Feedback 0.3, Mix 1. Wet RMS was taken over
+the last 5 s of 20 s.
+
+| Density | Reverb | Wet vs input |
+|---|---|---|
+| 0.65 | 0.3 | −31.3 dB |
+| 0.80 | 0.3 | −20.3 dB |
+| 0.85 | 0.3 | −14.1 dB |
+| 0.90 | 0.3 | −12.5 dB |
+| 0.95 | 0.3 | −9.7 dB |
+
+Upstream's mix law is dry = 1 − m², wet = m(2 − m), so at Mix 0.5 the wet keeps that
+ratio against the dry. The defaults are therefore Density 0.9 and Mix 0.6, which put
+the wet about 10 dB under the dry with this input. These are levels, not an audition.
+
+**Onset.** Time sets how far back the grains read, so the wet output stays silent
+until the buffer has filled that far. This happens at start, after a quality
+change, and when the plug-in is loaded. With Density 0.8 the first wet output
+appeared at 1.75 s (Time 0.2), 4.0 s (Time 0.5) and 8.2 s (Time 1.0); at Time 0 it
+was immediate.
 
 ### Exactly what the allocation check covers
 
@@ -76,7 +100,7 @@ auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/
 
 | Gate | Status |
 |---|---|
-| Pinned sources, licences inspected, reproducible build | **Pass** |
+| Pinned sources, licences inspected, reproducible build | **Pass** for the sources and licences. The build uses tracked files only: `git status --ignored` shows nothing but `build/` and `.agent-state/`. It has not been rebuilt from a fresh clone |
 | Oracle finite nonzero output; seeded adapter evidence | **Pass**, bit-identical |
 | Standalone starts, plays input and wet effect, bypasses safely | Starts: **pass**. Wet processing and bypass: **pass headless**. Live interface input: **owner audition pending** |
 | Controls respond musically; Freeze; Seed | Parameter path, laws and behaviour: **pass (automated)**. Freeze-off resume and the musical response: **owner audition pending** |
@@ -108,3 +132,6 @@ auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/
 5. **Portability.** Upstream variable-length arrays block MSVC. JUCE 9.0.3 is pinned
    as requested; other Shortwav Labs projects use 9.0.5.
 6. **Not saved in state.** The captured audio buffer is not stored with the session.
+7. **Wet onset.** After start, loading or a quality change, the wet signal is silent
+   for about 1.7 s at the default Time, and longer at high Time (see above). This is
+   upstream behaviour, not a dropout.
