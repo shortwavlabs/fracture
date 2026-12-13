@@ -1,4 +1,4 @@
-# ctest -V, macOS arm64 (Apple clang 21.0.0, Release), build/ at 8e65505: src identical to the candidate's 3954a5a. 2026-12-13.
+# ctest -V, macOS arm64 (Apple clang 21.0.0, Release), build/ at the commit that last changed this file: src identical to the candidate's 3954a5a. 2026-12-13.
 # Home paths shortened; ctest's own configuration lines removed.
     Start 1: oracle_render
 
@@ -64,7 +64,7 @@ tail after the input stops (48 kHz; seconds until below -90 dBFS RMS, of 60 s; h
   fb+rev max          10.7     32.6     20.0   >  60 
   delay, fb 0.9     >  60    >  60    >  60    >  60 
   delay, fb max     >  60    >  60    >  60    >  60 
-  freeze held       >  60       2.5      1.2   >  60 
+  freeze held       >  60    >  60    >  60    >  60 
 seed under automation (48 kHz; presses every 0.5 s, held 20 ms)
   granular, gated (momentary grains)   again: identical; 48-frame blocks: identical; 1024-frame blocks: differs; after a second prepare: identical
   granular, continuous                 again: identical; 48-frame blocks: identical; 1024-frame blocks: identical; after a second prepare: identical
@@ -118,7 +118,7 @@ qualification: 4 media x granular, reverse, delay, freeze, seed gated, randomize
   auto gain      -29.0    -27.3    -27.4    -27.1
 quality change deferred while frozen, applied after
 all engine tests passed
-2/5 Test #2: engine_tests .....................   Passed   19.81 sec
+2/5 Test #2: engine_tests .....................   Passed   21.01 sec
     Start 3: input_stage_tests
 
 Test command: build/fracture_input_stage_tests
@@ -185,7 +185,7 @@ INTENDED: delay_freeze_seed/dirty/176400 (ffc09a5e39e10e1a vs 09a56ab279dec097)
 INTENDED: delay_freeze_seed/dirty/192000 (6f71fc818144a878 vs 62e6a16e2a055cd2)
 intended difference, dirty: P1B: the firmware's input soft clip for Dirty Tape (AUTO GAIN off, unity manual gain). Residual about -21 dB re. P0 at 48 kHz; with that soft clip disabled in a diagnostic build, all 72 renders match P0. Digests pinned at the P1B commit (2026-12-13).
 54 of 72 renders identical to P0, 18 differ as intended
-4/5 Test #4: p0_reference .....................   Passed    3.01 sec
+4/5 Test #4: p0_reference .....................   Passed    3.08 sec
     Start 5: plugin_tests
 
 Test command: build/fracture_plugin_tests "build/fracture_editor.png"
@@ -208,44 +208,44 @@ audio-thread allocations from the first callback (macOS check)
   after a repeated prepare, a new audio thread: 1 allocations in the first 200 callbacks
 two instances on two audio threads, automation and state saves from a third
 callback times (Release build, this machine; report only)
-  48 kHz / 64 (period 1333 us), Digital, 30 s: mean 4.2 us (0.3%), p99 5.8, max 21.5 us (1.6%); first callback 3.6 us
-    0 -> 1: switching callback 19.9 us (1.5%), others max 15.6 us
-    0 -> 2: switching callback 14.4 us (1.1%), others max 25.7 us
-    0 -> 3: switching callback 18.2 us (1.4%), others max 8.5 us
-    1 -> 0: switching callback 22.5 us (1.7%), others max 11.7 us
-    1 -> 2: switching callback 12.8 us (1.0%), others max 18.2 us
-    1 -> 3: switching callback 17.3 us (1.3%), others max 24.6 us
-    2 -> 0: switching callback 11.1 us (0.8%), others max 13.2 us
-    2 -> 1: switching callback 12.8 us (1.0%), others max 20.2 us
-    2 -> 3: switching callback 15.5 us (1.2%), others max 22.5 us
-    3 -> 0: switching callback 10.5 us (0.8%), others max 20.5 us
-    3 -> 1: switching callback 11.3 us (0.9%), others max 24.2 us
-    3 -> 2: switching callback 12.1 us (0.9%), others max 15.4 us
-  worst media change at 48 kHz / 64: 22.5 us = 1.7% of the period
-  worst media change at 48 kHz / 64, caches flushed: 17.0 us = 1.3% of the period
-  48 kHz / 32 (period 667 us), Digital, 30 s: mean 2.0 us (0.3%), p99 2.9, max 14.1 us (2.1%); first callback 3.6 us
-    0 -> 1: switching callback 10.2 us (1.5%), others max 5.9 us
-    0 -> 2: switching callback 11.9 us (1.8%), others max 4.7 us
-    0 -> 3: switching callback 14.5 us (2.2%), others max 11.4 us
-    1 -> 0: switching callback 10.0 us (1.5%), others max 5.8 us
-    1 -> 2: switching callback 11.3 us (1.7%), others max 12.1 us
-    1 -> 3: switching callback 14.5 us (2.2%), others max 12.6 us
-    2 -> 0: switching callback 9.1 us (1.4%), others max 4.1 us
-    2 -> 1: switching callback 7.9 us (1.2%), others max 9.1 us
-    2 -> 3: switching callback 13.4 us (2.0%), others max 4.7 us
-    3 -> 0: switching callback 9.2 us (1.4%), others max 12.6 us
-    3 -> 1: switching callback 8.3 us (1.2%), others max 10.3 us
-    3 -> 2: switching callback 10.2 us (1.5%), others max 4.1 us
-  worst media change at 48 kHz / 32: 14.5 us = 2.2% of the period
-  worst media change at 48 kHz / 32, caches flushed: 13.5 us = 2.0% of the period
+  48 kHz / 64 (period 1333 us), Digital, 30 s: mean 4.4 us (0.3%), p99 6.5, max 30.6 us (2.3%); first callback 4.1 us
+    0 -> 1: switching callback 19.5 us (1.5%), others max 15.2 us
+    0 -> 2: switching callback 15.2 us (1.1%), others max 16.1 us
+    0 -> 3: switching callback 20.1 us (1.5%), others max 9.8 us
+    1 -> 0: switching callback 10.5 us (0.8%), others max 14.0 us
+    1 -> 2: switching callback 12.7 us (1.0%), others max 10.9 us
+    1 -> 3: switching callback 19.2 us (1.4%), others max 14.1 us
+    2 -> 0: switching callback 12.1 us (0.9%), others max 9.3 us
+    2 -> 1: switching callback 11.7 us (0.9%), others max 14.7 us
+    2 -> 3: switching callback 15.0 us (1.1%), others max 12.6 us
+    3 -> 0: switching callback 12.3 us (0.9%), others max 11.9 us
+    3 -> 1: switching callback 12.2 us (0.9%), others max 22.3 us
+    3 -> 2: switching callback 14.2 us (1.1%), others max 18.0 us
+  worst media change at 48 kHz / 64: 20.1 us = 1.5% of the period
+  worst media change at 48 kHz / 64, caches flushed: 20.5 us = 1.5% of the period
+  48 kHz / 32 (period 667 us), Digital, 30 s: mean 2.1 us (0.3%), p99 3.2, max 20.7 us (3.1%); first callback 2.2 us
+    0 -> 1: switching callback 8.5 us (1.3%), others max 6.4 us
+    0 -> 2: switching callback 9.9 us (1.5%), others max 12.5 us
+    0 -> 3: switching callback 13.5 us (2.0%), others max 15.0 us
+    1 -> 0: switching callback 8.9 us (1.3%), others max 5.7 us
+    1 -> 2: switching callback 11.2 us (1.7%), others max 17.3 us
+    1 -> 3: switching callback 16.0 us (2.4%), others max 17.3 us
+    2 -> 0: switching callback 9.0 us (1.4%), others max 9.5 us
+    2 -> 1: switching callback 8.3 us (1.3%), others max 15.7 us
+    2 -> 3: switching callback 13.5 us (2.0%), others max 16.6 us
+    3 -> 0: switching callback 8.8 us (1.3%), others max 15.9 us
+    3 -> 1: switching callback 8.5 us (1.3%), others max 16.3 us
+    3 -> 2: switching callback 8.4 us (1.3%), others max 18.7 us
+  worst media change at 48 kHz / 32: 16.0 us = 2.4% of the period
+  worst media change at 48 kHz / 32, caches flushed: 22.8 us = 3.4% of the period
 audio-thread allocations, editor closed, automation from the audio thread
   allocations in 3600 callbacks: 0 (positive control seen: yes)
 audio-thread allocations, editor open, automation from the audio thread
   allocations in 3600 callbacks: 0 (positive control seen: yes)
 editor snapshot -> build/fracture_editor.png
 all plug-in tests passed
-5/5 Test #5: plugin_tests .....................   Passed    1.35 sec
+5/5 Test #5: plugin_tests .....................   Passed    1.40 sec
 
 100% tests passed out of 5
 
-Total Test time (real) =  24.67 sec
+Total Test time (real) =  26.00 sec

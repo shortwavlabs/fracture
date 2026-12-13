@@ -20,7 +20,7 @@ another source is named.
 | Dirty Tape | Differs from P0 by design (upstream input soft clip, P1B): residual −21 dB, a DC offset and a −55 dBFS floor in silence. **Owner decision needed** |
 | AUTO GAIN | Built, default off, bit-identical to the unmodified upstream gain stage, switches without a step |
 | Cross-platform | Builds, tests and pluginval pass on macOS arm64, Linux x86-64 and Windows x86-64 in CI at `721c55a` and at `8e65505` (source identical to the candidate's) |
-| Real time | No allocation in steady state; exactly one per new audio thread on macOS (documented); worst callback 1.9 % of the period at 48 kHz / 64 |
+| Real time | No allocation in steady state; exactly one per new audio thread on macOS (documented); the slowest callback seen at 48 kHz / 64 took about 2.3 % of the period |
 | Candidate | `0.2.0-p1`, AU and VST3, preserved and validated (auval, pluginval strictness 10). Not installed |
 
 ## Candidate 0.2.0-p1 (E1)
@@ -108,13 +108,14 @@ input is an owner decision.
 
 | | Mean | p99 | Max |
 |---|---|---|---|
-| 48 kHz / 64 (period 1333 µs), Digital, 30 s with automation | 4.2 µs (0.3 %) | 5.8 µs | 21.5 µs (1.6 %) |
-| 48 kHz / 32 (period 667 µs) | 2.0 µs (0.3 %) | 2.9 µs | 14.1 µs (2.1 %) |
-| Worst media change, 48 kHz / 64 (clears the delay memory) | | | 22.5 µs (1.7 %); 17.0 µs with caches flushed |
-| Worst media change, 48 kHz / 32 | | | 14.5 µs (2.2 %) |
+| 48 kHz / 64 (period 1333 µs), Digital, 30 s with automation | 4.4 µs (0.3 %) | 6.5 µs | 30.6 µs (2.3 %) |
+| 48 kHz / 32 (period 667 µs) | 2.1 µs (0.3 %) | 3.2 µs | 20.7 µs (3.1 %) |
+| Worst media change, 48 kHz / 64 (clears the delay memory) | | | 20.1 µs (1.5 %); 20.5 µs with caches flushed |
+| Worst media change, 48 kHz / 32 | | | 16.0 µs (2.4 %); 22.8 µs (3.4 %) with caches flushed |
 
-Across the runs on this machine the worst figures varied between about 20 and 27 µs at
-48 kHz / 64. P0 recorded no comparable figure.
+Figures from the run in [ctest-P1.txt](ctest-P1.txt). Maxima vary between runs: across the runs
+made on this machine the largest single callback at 48 kHz / 64 ranged from about 21 to
+31 µs (1.6 to 2.3 % of the period), with or without a media change. P0 recorded no comparable figure.
 
 ## P1A: cross-platform
 
@@ -205,10 +206,10 @@ with a learned gain of, say, 9× the dry signal at Mix 0 is about +17 dB above b
 |---|---|
 | C1 | 6 rates (44.1 to 192 kHz) × 4 media × blocks of 1024, 32, 1, 0–37 and random 0–2047 (zero-length included): identical output for every pattern, finite, no FIFO errors. Latency is constant per rate: 85, 92, 166, 180, 327, 355 samples |
 | C2 | Counted from the first callback (macOS): exactly 1 allocation on each new audio thread (cold start, a new thread for the same instance, after a repeated prepare), then none. Its stack is the first touch of the `thread_local` RNG (`_tlv_get_addr` from `BeadsCore::Process`): dyld allocates a thread's TLS block lazily. **Documented, not fixed**: a fix needs either a larger change to upstream's `Random` or platform-specific TLS. Linux and Windows: not measured |
-| C3 | Worst media-change callback 22.5 µs at 48 kHz / 64 (1.7 % of the period) and 14.5 µs at / 32 (2.2 %), far below the 25 % threshold: no change made |
+| C3 | Worst media-change callback 20.1 µs at 48 kHz / 64 (1.5 % of the period; 20.5 µs with caches flushed) and 22.8 µs at / 32 with caches flushed (3.4 %), far below the 25 % threshold: no change made |
 | C4 | Below |
 | C5 | Two instances on two audio threads with automation and state saves from a third: each output equals its solo render. ASan + UBSan and TSan: see [Sanitizers](#sanitizers) |
-| C6 | 48 kHz / 64: mean 4.2 µs, max 21.5 µs (table above). In the test process, not a host |
+| C6 | 48 kHz / 64: mean 4.4 µs, max 30.6 µs (table above). In the test process, not a host |
 
 **C4, resampling.** Digital through the 48 kHz bridge, at Mix 0 (output = 0.75 × input):
 response within ±0.001 dB to 75 % of the lower Nyquist frequency (16.5 kHz at 44.1 kHz,
@@ -243,7 +244,7 @@ are not meaningful. These runs are separate from the real-time measurements.
 
 | ID | Evidence |
 |---|---|
-| D1 | Seconds until the output falls below −90 dBFS RMS after the input stops (60 s observed), table below. The host is told 40 s, the longest decaying tail measured (37.3 s, feedback and reverb at maximum in Dirty Tape with its soft clip disabled), rounded up. Delay mode at feedback 0.9 or more and Freeze sound past 60 s; no infinite tail is claimed. Since P1B, Dirty Tape never falls below −90 dBFS: its floor is −55 dBFS RMS, DC −1.76 × 10⁻³, constant over 40 s |
+| D1 | Seconds until the output falls below −90 dBFS RMS after the input stops (60 s observed), table below. The host is told 40 s, the longest decaying tail measured (37.3 s, feedback and reverb at maximum in Dirty Tape with its soft clip disabled), rounded up. Delay mode at feedback 0.9 or more and a held Freeze sound past 60 s; no infinite tail is claimed. Since P1B, Dirty Tape never falls below −90 dBFS: its floor is −55 dBFS RMS, DC −1.76 × 10⁻³, constant over 40 s |
 | D2 | Mix 0, Digital and Clean Tape: output = 0.75 × input (−2.50 dB), the resampling error 85 to 139 dB below it. Vintage Digital's dry path is band-limited by its 32 kHz bridge (error −67 dB); Dirty Tape's passes through its wow and flutter (−0.85 dB). So engaging bypass at Mix 0 raises the level by about 2.5 dB. Upstream kept. With AUTO GAIN on the difference is larger (B, above) |
 | D3 | Mono → mono is unsupported: the plug-in accepts mono or stereo in, always stereo out; mono out is refused (`plugin_tests`) |
 | D4 | Seed under automation, presses every 0.5 s: identical across runs, with 48-frame blocks, and after a second prepare, in all three modes (gated grains, continuous grains, delay taps). A press lands in the host block where the parameter changed, so with 1024-frame blocks gated grains and taps move by up to 21 ms. In continuous mode presses have no effect, as on the hardware. Before `76b0c6e` a second prepare changed the output (random state and reverb memory kept) |
@@ -258,7 +259,15 @@ are not meaningful. These runs are separate from the real-time measurements.
 | Feedback 0.9 | 4.3 | 7.5 | 12.1 | > 60 |
 | Feedback and reverb max | 10.7 | 32.6 | 20.0 | > 60 |
 | Delay mode, feedback 0.9 or max | > 60 | > 60 | > 60 | > 60 |
-| Freeze held | > 60 | 2.5 | 1.2 | > 60 |
+| Freeze held, after 40 s of input | > 60 | > 60 | > 60 | > 60 |
+
+**Correction (Freeze).** The first version of this test froze after only 5 s of input and
+measured a held Freeze falling silent after 2.5 s in Vintage Digital and 1.2 s in Clean
+Tape. With 40 s of input, enough to fill every medium's buffer, Freeze sustains past 60 s
+in all four media; the test now does that. Inference, not verified: after 5 s the frozen
+grains in those media read a part of the buffer that the input had not yet reached. On
+the guitar, freezing soon after loading the plug-in or changing the medium may therefore
+hold little sound. In Dirty Tape the −55 dBFS floor alone keeps the output above −90 dBFS.
 
 ## Not established
 

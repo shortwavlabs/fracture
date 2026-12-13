@@ -63,7 +63,7 @@ Controls named as in the editor. "Defaults" means a fresh instance: Digital, Den
 | 2 | Clean arpeggios | Defaults, then Density 50 % and 100 % | Grain texture, clicks or zipper noise | |
 | 3 | Reverse grains | Size 5–20 % | Backwards grains, smooth envelopes | |
 | 4 | Octave textures | Pitch +12 st and −12 st (detents) | Pitch accuracy, artefacts on the transposed grains | |
-| 5 | Freeze and sustained chords | Play a chord, FREEZE, play over it, release | The held texture; no click on engage or release | |
+| 5 | Freeze and sustained chords | Play for half a minute first, then a chord, FREEZE, play over it, release. Also try freezing within a few seconds of changing the medium | The held texture; no click on engage or release. Shortly after a medium change the buffer is mostly empty, so Freeze may hold little | |
 | 6 | High feedback and reverb | Feedback 90 % then 100 %, Reverb 100 % | Long build-up stays controlled (no runaway, no hard clipping); the tail after you stop | |
 | 7 | Randomization extremes | Each of the four RND knobs fully left, then fully right (they are bipolar; centre is off) | Glitchy, varied grains; nothing silent or stuck. Fully right, the texture may need up to about 30 s to fill in Dirty Tape | |
 | 8 | Delay mode | Size 100 %; SEED / TAP tapped in time | Delay repeats, tap tempo following your taps | |

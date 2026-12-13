@@ -667,7 +667,10 @@ static void TestTail() {
   std::printf("tail after the input stops (48 kHz; seconds until below -90 dBFS RMS, of 60 s; "
               "host is told %.0f s)\n", fracture::kTailSeconds);
   const double rate = 48000.0;
-  struct Case { const char* name; std::function<void(EngineSettings&)> set; bool freeze, decays; };
+  // Freeze is engaged 0.1 s before the input stops. Its case is fed 40 s first,
+  // so every medium's buffer (up to 32 s in Dirty Tape) is full when it freezes.
+  struct Case { const char* name; std::function<void(EngineSettings&)> set; bool freeze, decays;
+                double stop = 5.0; };
   const Case cases[] = {
       {"default preset", [](EngineSettings&) {}, false, true},
       {"reverb max", [](EngineSettings& s) { s.pots.reverb = 1.0f; }, false, true},
@@ -676,15 +679,15 @@ static void TestTail() {
       {"fb+rev max", [](EngineSettings& s) { s.pots.feedback = 1.0f; s.pots.reverb = 1.0f; }, false, true},
       {"delay, fb 0.9", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 0.9f; }, false, false},
       {"delay, fb max", [](EngineSettings& s) { s.pots.size = 1.0f; s.pots.feedback = 1.0f; }, false, false},
-      {"freeze held", [](EngineSettings&) {}, true, false},
+      {"freeze held", [](EngineSettings&) {}, true, false, 40.0},
   };
   const char* media[] = {"digital", "vintage", "clean", "dirty"};
   std::printf("  %-15s", "");
   for (const char* m : media) std::printf(" %8s", m);
   std::printf("\n");
-  std::vector<float> x = Guitar(rate, 65.0);
-  for (size_t i = size_t(5.0 * rate); i < x.size(); ++i) x[i] = 0.0f;
   for (const Case& c : cases) {
+    std::vector<float> x = Guitar(rate, c.stop + 60.0);
+    for (size_t i = size_t(c.stop * rate); i < x.size(); ++i) x[i] = 0.0f;
     std::printf("  %-15s", c.name);
     for (int q = 0; q < fracture::kNumQualities; ++q) {
       EngineSettings s = GuitarDefault();
@@ -693,8 +696,8 @@ static void TestTail() {
       Engine e;
       e.Prepare(rate, s, true);
       Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 512; },
-                           [&](size_t pos, EngineSettings& cur) { cur.freeze = c.freeze && pos >= size_t(4.9 * rate); });
-      const double t = TailSeconds(r, size_t(5.0 * rate), rate);
+                           [&](size_t pos, EngineSettings& cur) { cur.freeze = c.freeze && pos >= size_t((c.stop - 0.1) * rate); });
+      const double t = TailSeconds(r, size_t(c.stop * rate), rate);
       if (t < 0) std::printf("   >%4.0f ", -t); else std::printf(" %8.1f", t);
       // Dirty Tape's input soft clip (P1B) leaves a -55 dBFS floor in silence.
       if (c.decays && Quality(q) != Quality::kDirtyTape)

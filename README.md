@@ -47,15 +47,15 @@ The plug-in tests open an editor, so a headless machine needs a display (`xvfb-r
 
 ### Windows (x86-64)
 
-Tested with Visual Studio 2026 (MSVC 19.52, the C++ desktop workload) and its CMake, from a Git Bash or Developer prompt:
+Tested in CI with Visual Studio 18 (MSVC 19.52, C++ desktop workload) and its CMake, from a Git Bash prompt. MSVC cannot build the unmodified upstream sources the tests use as their oracle, so `engine_tests` needs oracle renders made on Linux or macOS (`build/beads_oracle <dir>` there; CI copies Linux's). Without them it fails on the missing renders.
 
 ```bash
-cmake -S . -B build
+cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE=<dir with the oracle renders>
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-MSVC cannot build the unmodified upstream sources the tests use as their oracle: `engine_tests` compares the core with oracle renders made on Linux or macOS (`build/beads_oracle <dir>` there), named by `-DFRACTURE_FOREIGN_ORACLE=<dir>` when configuring, as CI does. Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\Common Files\VST3\` (needs administrator rights). The binaries are not signed.
+Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\Common Files\VST3\` (needs administrator rights). The binaries are not signed.
 
 ## Play it (in a DAW)
 
