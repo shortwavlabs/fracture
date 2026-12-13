@@ -17,7 +17,7 @@
 // architecture (the header names the toolchains that wrote it): arm64 clang
 // contracts a*b+c into fused multiply-adds, x86-64 builds do not. A build is
 // compared whenever its architecture matches; a file for another architecture
-// is NOT COMPARED (exit 3). See docs/evidence/P1A-cross-platform.md.
+// is NOT COMPARED (exit 3). See docs/evidence/P1-verification.md (P1A).
 
 #include <cmath>
 #include <cstdint>

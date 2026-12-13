@@ -60,7 +60,10 @@ compile against the patched header, and the engine refuses to compile without it
 
 **Residual.** The first touch of a `thread_local` on a new thread can allocate TLS
 storage once per thread (dyld on macOS). It is bounded and does not recur on that
-thread.
+thread. Measured on macOS in P1 (C2): exactly one allocation on each new audio thread,
+from `_tlv_get_addr` in `BeadsCore::Process`, then none. Linux and Windows: not
+measured. Documented rather than fixed: removing it needs a larger change to upstream's
+`Random` or platform-specific thread storage.
 
 ## 2. Build configuration (no source change)
 
