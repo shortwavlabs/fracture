@@ -1,0 +1,12 @@
+# TestFreeze output (engine_tests), macOS arm64, Release, build/ at the commit that last changed this file
+# Run 2026-12-13; full ctest run: 5 of 5 suites passed.
+freeze (48 kHz, wet only; chord for 40 s, Freeze 40-60 s, then a 1 kHz probe)
+  digital  probe ignored while frozen: yes; wet RMS -29.4 dBFS before, -27.6 (5-10 s) and -27.5 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -104.6 dB frozen, -12.7 dB after release; fluctuation 8.1 dB
+  vintage  probe ignored while frozen: yes; wet RMS -29.6 dBFS before, -28.6 (5-10 s) and -28.4 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -89.3 dB frozen, -12.7 dB after release; fluctuation 10.5 dB
+  clean    probe ignored while frozen: yes; wet RMS -29.0 dBFS before, -35.3 (5-10 s) and -35.2 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -96.7 dB frozen, -12.7 dB after release; fluctuation 8.5 dB
+  dirty    probe ignored while frozen: yes; wet RMS -29.8 dBFS before, -37.0 (5-10 s) and -36.7 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -93.4 dB frozen, -36.5 dB after release; fluctuation 7.9 dB
+  texture plug-in default  digital   9.9 dB -27.8 dBFS  vintage   9.4 dB -28.7 dBFS  clean   9.9 dB -35.4 dBFS  dirty   7.9 dB -36.8 dBFS
+  texture slow regular     digital  35.9 dB -30.3 dBFS  vintage  35.8 dB -31.3 dBFS  clean  33.9 dB -38.0 dBFS  dirty  33.7 dB -39.4 dBFS
+  texture long random      digital   2.8 dB -23.8 dBFS  vintage   2.8 dB -26.6 dBFS  clean   2.8 dB -30.5 dBFS  dirty   2.9 dB -32.7 dBFS
+  texture fast regular     digital   0.3 dB -28.1 dBFS  vintage   0.4 dB -28.7 dBFS  clean   0.4 dB -35.5 dBFS  dirty   0.3 dB -37.1 dBFS
+  texture smooth           digital   0.2 dB -21.8 dBFS  vintage   0.2 dB -24.6 dBFS  clean   1.8 dB -28.1 dBFS  dirty   0.2 dB -30.6 dBFS

@@ -1,10 +1,28 @@
 # P1 verification record (2026-12-13)
 
 Scope: the P1 criteria in [P1-PLAN.md](../P1-PLAN.md), on branch `p1/qualification`,
-stacked on `p0/beads-juce` (PR #1). **No owner audition of P1 has happened yet.**
-Everything below is automated measurement, labelled where it is an inference. A
-passing build or test is not a passing audition: the guitar audition of this
-candidate follows [P1-AUDITION-CHECKLIST.md](../P1-AUDITION-CHECKLIST.md).
+stacked on `p0/beads-juce` (PR #1). The owner's audition of the candidate is recorded
+first, apart from everything else; the rest is automated measurement, labelled where it
+is an inference. A passing build or test is not a passing audition. The Freeze
+investigation that followed the audition is in
+[P1-freeze-investigation.md](P1-freeze-investigation.md).
+
+## Owner audition of P1 (subjective)
+
+Reported by the owner on 2026-12-13, after auditioning candidate 0.2.0-p1: the AU
+installed at `~/Library/Audio/Plug-Ins/Components/FRACTURE.component`, whole-tree digest
+`7798643588e6…`, the candidate's (installed and verified the same day; P0 kept aside,
+byte-identical). The owner's words, not measured by any test:
+
+| Item | Verdict |
+|---|---|
+| AUTO GAIN | Approved |
+| Vintage Digital | "Sounds great" |
+| Clean Tape | "Sounds great" |
+| Dirty Tape | "Sounds particularly good because of its additional saturation. Preserve this character" |
+| Freeze | Not what the owner expected (something like a freeze reverb); investigated separately |
+
+Not reported on: Digital, and the host checks H1–H4 of the checklist.
 
 The full output of the local test run is in [ctest-P1.txt](ctest-P1.txt) (macOS arm64,
 Release, source identical to the candidate's). Figures quoted below come from it unless
@@ -271,7 +289,7 @@ hold little sound. In Dirty Tape the −55 dBFS floor alone keeps the output abo
 
 ## Not established
 
-- No owner audition of P1; no guitar has gone through any P1 build.
+- The audition covered the items above; Digital and the host checks H1–H4 were not reported on.
 - The Windows and Linux VST3s have only been loaded by pluginval and the tests, never in
   a DAW.
 - The first-callback allocation on Linux and Windows; CPU in a real host.
@@ -283,9 +301,10 @@ hold little sound. In Dirty Tape the −55 dBFS floor alone keeps the output abo
 
 1. Merge authorization for PR #1 (`p0/beads-juce`, head `587e363`).
 2. The outbound licence: AGPL-3.0-only is proposed, not yet confirmed.
-3. Dirty Tape's input soft clip: keep it (faithful), add a DC blocker, or keep P0's Dirty
-   Tape. To be decided by ear.
+3. ~~Dirty Tape's input soft clip~~: **decided by the owner after the audition: preserve
+   the P1 character.** The input stage stays as auditioned (no DC blocker, no return to P0).
 4. Input clipping above 0 dBFS in Digital (B7): keep upstream, or pass Digital's input
    unclipped as P0 did.
-5. AUTO GAIN's +15.6 dBFS peaks after silence and its boost of the dry path (upstream).
+5. ~~AUTO GAIN~~: **approved by the owner after the audition**, as auditioned (upstream
+   behaviour, including its gain after silence and on the dry path).
 6. The +2.5 dB level change on bypass at Mix 0 (upstream kept).

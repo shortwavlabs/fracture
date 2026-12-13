@@ -708,6 +708,138 @@ static void TestTail() {
   }
 }
 
+// --- 9b. Freeze: recording stops, the buffer is kept, grains go on -------------
+//
+// A strummed four-note chord for 40 s (a full buffer in every medium), Freeze on
+// at 40 s, off at 60 s. Wet only (Mix 1, Reverb 0, Feedback 0), so the output is
+// grains. After Freeze engages the input becomes a 1 kHz probe (run A) or silence
+// (run B): if recording stops, the two runs are identical until Freeze is
+// released, and the probe appears only afterwards.
+
+static std::vector<float> Chord(double rate, double seconds) {
+  std::vector<float> x(size_t(rate * seconds));
+  const double notes[] = {110.0, 164.81, 220.0, 277.18};  // A2 E3 A3 C#4
+  for (size_t i = 0; i < x.size(); ++i) {
+    const double t = double(i) / rate;
+    const double env = std::exp(-std::fmod(t, 2.0) * 0.8);  // strummed every 2 s
+    double v = 0.0;
+    for (double f : notes) v += std::sin(2.0 * M_PI * f * t);
+    x[i] = float(0.12 * env * v);
+  }
+  return x;
+}
+
+// Fluctuation of the frozen texture: standard deviation, in dB, of the RMS of
+// 50 ms windows over [from, to). Low = smooth; high = intermittent grains.
+static double Fluctuation(const std::vector<float>& y, size_t from, size_t to, double rate) {
+  const size_t w = size_t(0.05 * rate);
+  std::vector<double> db;
+  for (size_t i = from; i + w <= to; i += w) {
+    double acc = 0.0;
+    for (size_t j = i; j < i + w; ++j) acc += double(y[j]) * y[j];
+    db.push_back(10.0 * std::log10(acc / double(w) + 1e-12));
+  }
+  double mean = 0.0, var = 0.0;
+  for (double d : db) mean += d;
+  mean /= double(db.size());
+  for (double d : db) var += (d - mean) * (d - mean);
+  return std::sqrt(var / double(db.size()));
+}
+
+static double Db(double x) { return 20.0 * std::log10(x + 1e-12); }
+
+static void TestFreeze() {
+  std::printf("freeze (48 kHz, wet only; chord for 40 s, Freeze 40-60 s, then a 1 kHz probe)\n");
+  const double rate = 48000.0;
+  const size_t on = size_t(40.0 * rate), off = size_t(60.0 * rate), end = size_t(75.0 * rate);
+  const auto chord = Chord(rate, 75.0);
+  std::vector<float> probe_in = chord, silent_in = chord;
+  for (size_t i = on; i < end; ++i) {
+    probe_in[i] = float(0.25 * std::sin(2.0 * M_PI * 1000.0 * double(i) / rate));
+    silent_in[i] = i < off ? 0.0f : probe_in[i];
+  }
+  auto base = [] {
+    EngineSettings s;  // Density, Time, Size, Shape as the plug-in defaults; wet only, no feedback or reverb
+    s.pots.density = 0.9f; s.pots.time = 0.2f; s.pots.size = 0.55f; s.pots.shape = 0.4f;
+    s.pots.feedback = 0.0f; s.pots.mix = 1.0f; s.pots.reverb = 0.0f;
+    return s;
+  };
+  const char* media[] = {"digital", "vintage", "clean", "dirty"};
+  for (int q = 0; q < fracture::kNumQualities; ++q) {
+    EngineSettings s = base();
+    s.quality = Quality(q);
+    auto run = [&](const std::vector<float>& x, bool move_time) {
+      Engine e;
+      e.Prepare(rate, s, true);
+      return RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                       [&](size_t pos, EngineSettings& cur) {
+                         cur.freeze = pos >= on && pos < off;
+                         if (move_time && pos >= size_t(50.0 * rate) && pos < off) cur.pots.time = 0.6f;
+                       });
+    };
+    const Render a = run(probe_in, false), b = run(silent_in, false), c = run(silent_in, true);
+    // Recording stops: the probe changes nothing while frozen.
+    size_t first = off;
+    for (size_t i = on; i < off; ++i)
+      if (a.l[i] != b.l[i] || a.r[i] != b.r[i]) { first = i; break; }
+    const bool kept = first == off;
+    // Grains go on: the frozen texture's level, against the same span before Freeze.
+    const double before = Rms(std::vector<float>(a.l.begin() + long(on - 10 * size_t(rate)), a.l.begin() + long(on)));
+    const double during = Rms(std::vector<float>(a.l.begin() + long(on + 5 * size_t(rate)), a.l.begin() + long(on + 10 * size_t(rate))));
+    const double late = Rms(std::vector<float>(a.l.begin() + long(off - 5 * size_t(rate)), a.l.begin() + long(off)));
+    // Controls apply while frozen: TIME moved at 50 s changes the output from then on.
+    size_t moved = off;
+    for (size_t i = on; i < off; ++i)
+      if (b.l[i] != c.l[i]) { moved = i; break; }
+    const bool follows = moved >= size_t(50.0 * rate) && moved < size_t(50.1 * rate) && Rms(std::vector<float>(c.l.begin() + long(52 * size_t(rate)), c.l.begin() + long(off))) > 1e-3;
+    // Release resumes recording: the probe reaches the grains afterwards.
+    const double probe_frozen = std::abs(Tone(a.l, 1000.0, rate, on + size_t(rate), off)) / 0.25;
+    const double probe_after = std::abs(Tone(a.l, 1000.0, rate, off + 5 * size_t(rate), end)) / 0.25;
+    std::printf("  %-8s probe ignored while frozen: %s; wet RMS %.1f dBFS before, %.1f (5-10 s) and %.1f (15-20 s) frozen; "
+                "TIME followed: %s; 1 kHz probe %.1f dB frozen, %.1f dB after release; fluctuation %.1f dB\n",
+                media[q], kept ? "yes" : "NO", Db(before), Db(during), Db(late), follows ? "yes" : "NO",
+                Db(probe_frozen), Db(probe_after), Fluctuation(b.l, on + 5 * size_t(rate), off, rate));
+    CHECK(kept, "%s: input changed the frozen output at %.3f s", media[q], double(first) / rate);
+    CHECK(during > 1e-3 && late > 1e-3, "%s: frozen texture silent", media[q]);
+    CHECK(follows, "%s: frozen grains did not follow TIME (first change at %.3f s)", media[q], double(moved) / rate);
+    // Dirty Tape's wow and flutter spread the probe over neighbouring frequencies,
+    // so its level at exactly 1 kHz is lower: the check is the contrast.
+    CHECK(Db(probe_frozen) < -60.0 && Db(probe_after) - Db(probe_frozen) > 40.0,
+          "%s: probe %.1f / %.1f dB", media[q], Db(probe_frozen), Db(probe_after));
+  }
+
+  // Texture of the frozen sound for a few settings (reported, not checked):
+  // fluctuation as above, after 40 s of the chord, frozen for 10 s. Windows of
+  // 50 ms cannot see faster amplitude modulation (a buzz at the grain rate).
+  struct Look { const char* name; float density, size, shape; };
+  const Look looks[] = {
+    {"plug-in default", 0.90f, 0.55f, 0.40f},  // sparse random grains: intermittent
+    {"slow regular", 0.25f, 0.55f, 0.40f},     // one short grain at a time: gaps
+    {"long random", 0.90f, 0.75f, 0.70f},
+    {"fast regular", 0.10f, 0.55f, 0.40f},
+    {"smooth", 0.25f, 0.75f, 0.70f},           // long, overlapping, soft grains
+  };
+  const size_t fill = on, stop = on + size_t(10.0 * rate);
+  const std::vector<float> fill_in(chord.begin(), chord.begin() + long(stop));
+  for (const Look& k : looks) {
+    std::printf("  texture %-15s", k.name);
+    for (int q = 0; q < fracture::kNumQualities; ++q) {
+      EngineSettings s = base();
+      s.quality = Quality(q);
+      s.pots.density = k.density; s.pots.size = k.size; s.pots.shape = k.shape;
+      std::vector<float> x = fill_in;
+      for (size_t i = fill; i < x.size(); ++i) x[i] = 0.0f;
+      Engine e;
+      e.Prepare(rate, s, true);
+      const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
+                                 [&](size_t pos, EngineSettings& cur) { cur.freeze = pos >= fill; });
+      std::printf("  %s %5.1f dB %5.1f dBFS", media[q], Fluctuation(r.l, fill + size_t(2.0 * rate), stop, rate),
+                  Db(Rms(std::vector<float>(r.l.begin() + long(fill + size_t(2.0 * rate)), r.l.end()))));
+    }
+    std::printf("\n");
+  }
+}
+
 // --- 10. Seed under automation: determinism and tap tempo ----------------------
 
 static void TestSeedAutomation() {
@@ -849,6 +981,7 @@ int main(int argc, char** argv) {
   TestBlockSizeIndependence();
   TestLatencyAndBypass();
   TestTail();
+  TestFreeze();
   TestSeedAutomation();
   TestRateBridge();
   TestStability();
