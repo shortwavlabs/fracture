@@ -1,0 +1,84 @@
+FRACTURE factory presets: test output (docs/PRESETS.md)
+
+Source 718d714 (branch p1/presets), clean tree. build/, Release, arm64, macOS
+deployment target 11.0, Apple clang 21.0.0, 2026-12-13. `ctest -V` in build/: 5 of 5
+suites passed (oracle_render, engine_tests, input_stage_tests, p0_reference,
+plugin_tests). The preset sections follow; the rest of each suite's output is
+unchanged from P1 (docs/evidence/ctest-P1.txt).
+
+== engine_tests: factory presets (final values, criteria as amended) ==
+factory presets (48 kHz, guitar-like phrase peaking at -6 dBFS for 20 s, then silence)
+  medium floor Digital         (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Vintage Digital (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Clean Tape      (Fracture's pots): tail 38-40 s -240.0 dB, idle -240.0 dB
+  medium floor Dirty Tape      (Fracture's pots): tail 38-40 s  -62.0 dB, idle  -61.7 dB
+  Fracture         Digital         loudness  -27.4 LUFS ( +0.0 dB), peak -11.2 dBFS, worst 1 s vs input  -6.1 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Tape Echo        Clean Tape      loudness  -24.1 LUFS ( +3.2 dB), peak  -8.4 dBFS, worst 1 s vs input  -2.5 dB, tail at 10 s  -81.0 / 38-40 s  -82.0 dB, idle -240.0 dB
+  Afterglow        Digital         loudness  -24.1 LUFS ( +3.3 dB), peak -11.6 dBFS, worst 1 s vs input  -3.6 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Celestial        Digital         loudness  -24.2 LUFS ( +3.2 dB), peak -10.6 dBFS, worst 1 s vs input  -4.2 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Displacement     Digital         loudness  -26.7 LUFS ( +0.7 dB), peak -11.5 dBFS, worst 1 s vs input  -7.9 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Stutter          Vintage Digital loudness  -24.4 LUFS ( +3.0 dB), peak  -7.8 dBFS, worst 1 s vs input  -3.0 dB, tail at 10 s -103.7 / 38-40 s -103.7 dB, idle -240.0 dB
+  Shatter          Dirty Tape      loudness  -29.1 LUFS ( -1.7 dB), peak  -8.7 dBFS, worst 1 s vs input  -7.4 dB, tail at 10 s  -41.0 / 38-40 s  -62.1 dB, idle  -62.2 dB
+  Resonance        Digital         loudness  -24.5 LUFS ( +2.9 dB), peak  -9.0 dBFS, worst 1 s vs input  -4.1 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Suspension       Digital         loudness  -25.1 LUFS ( +2.3 dB), peak  -9.5 dBFS, worst 1 s vs input  -6.3 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Degraded Memory  Dirty Tape      loudness  -28.9 LUFS ( -1.5 dB), peak -12.0 dBFS, worst 1 s vs input  -7.5 dB, tail at 10 s  -37.4 / 38-40 s  -60.0 dB, idle  -59.8 dB
+  Tape Echo        repeats at 320 ms 410 ms; first repeat -5.4 dB against the dry note
+  Stutter          repeats at 200 ms; first repeat -0.3 dB against the dry note
+  Celestial        220 Hz in: 440 Hz at -3.7 dB against 220 Hz
+  Displacement     220 Hz in: 110 Hz at +2.4 dB against 220 Hz
+  Resonance        a 20 ms burst rings 460 ms; comb depth on noise 10.8 dB
+  Suspension Digital         frozen: fluctuation 2.9 dB, level -22.2 dBFS (-22.6 before Freeze), notes [ -26 -26 -25 -25 ]
+  Suspension Vintage Digital frozen: fluctuation 3.1 dB, level -25.9 dBFS (-23.9 before Freeze), notes [ -28 -29 -31 -29 ]
+  Suspension Clean Tape      frozen: fluctuation 3.3 dB, level -23.4 dBFS (-22.3 before Freeze), notes [ -27 -27 -26 -27 ]
+  Suspension Dirty Tape      frozen: fluctuation 3.1 dB, level -24.3 dBFS (-23.0 before Freeze), notes [ -27 -30 -27 -28 ]
+  cycling all ten every 2 s: finite yes, peak -8.6 dBFS
+
+== plugin_tests: factory presets ==
+factory presets
+  10 of 10 recalled from the next preset, frozen with AUTO GAIN and Bypass on: values exact, Freeze, Seed, AUTO GAIN and Bypass off, the quality applied, 18 balanced gestures, finite audio, restored from the saved state
+
+== First run, for the record: first-pass values, criteria as first written ==
+
+Run before any tuning, with the first-pass values (not the values above) and the
+criteria as first written: silence floor -50 dBFS absolute; tail and idle -70 dBFS for
+every medium. Fracture itself failed the absolute silence floor (-51.8 dB), and Dirty
+Tape with any settings failed -70 dB; both criteria were changed (docs/PRESETS.md).
+The delay-repeat line used a one-sample click, later replaced by a 20 ms burst: a
+click comes out as a strong pulse about 256 core samples late at every setting.
+Paths are shortened to the repository.
+
+factory presets (48 kHz, guitar-like phrase peaking at -6 dBFS for 20 s, then silence)
+  Fracture         Digital         loudness  -27.4 LUFS ( +0.0 dB), peak -11.2 dBFS, quietest 1 s  -51.8 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1018: quietest >= kPresetSilenceDb — fracture: silent under input (-51.8 dB)
+  Tape Echo        Clean Tape      loudness  -19.0 LUFS ( +8.3 dB), peak  -5.8 dBFS, quietest 1 s  -31.3 dB, tail at 10 s  -70.9 / 38-40 s  -71.9 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1016: std::abs(loud - reference) <= kPresetLevelWindowDb — tape-echo: loudness +8.3 dB from Fracture
+  Afterglow        Digital         loudness  -24.1 LUFS ( +3.3 dB), peak -11.6 dBFS, quietest 1 s  -56.1 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1018: quietest >= kPresetSilenceDb — afterglow: silent under input (-56.1 dB)
+  Celestial        Digital         loudness  -24.2 LUFS ( +3.2 dB), peak -10.6 dBFS, quietest 1 s  -45.2 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Displacement     Digital         loudness  -26.3 LUFS ( +1.1 dB), peak -11.5 dBFS, quietest 1 s  -56.7 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1018: quietest >= kPresetSilenceDb — displacement: silent under input (-56.7 dB)
+  Stutter          Vintage Digital loudness  -22.2 LUFS ( +5.2 dB), peak  -7.4 dBFS, quietest 1 s  -45.7 dB, tail at 10 s  -74.2 / 38-40 s  -74.2 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1016: std::abs(loud - reference) <= kPresetLevelWindowDb — stutter: loudness +5.2 dB from Fracture
+  Shatter          Dirty Tape      loudness  -29.1 LUFS ( -1.7 dB), peak  -8.7 dBFS, quietest 1 s  -37.9 dB, tail at 10 s  -41.0 / 38-40 s  -62.1 dB, idle  -62.2 dB
+  FAIL tests/engine_tests.cpp:1019: tail <= kPresetTailDb && tail <= tail10 + 1.0 — shatter: tail -62.1 dB at 38-40 s
+  FAIL tests/engine_tests.cpp:1020: idle_db <= kPresetIdleDb — shatter: sound with silence in (-62.2 dB)
+  Resonance        Digital         loudness  -20.7 LUFS ( +6.6 dB), peak   2.8 dBFS, quietest 1 s  -57.0 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  FAIL tests/engine_tests.cpp:1016: std::abs(loud - reference) <= kPresetLevelWindowDb — resonance: loudness +6.6 dB from Fracture
+  FAIL tests/engine_tests.cpp:1017: peak <= kPresetPeakMax — resonance: peak 2.8 dBFS
+  FAIL tests/engine_tests.cpp:1018: quietest >= kPresetSilenceDb — resonance: silent under input (-57.0 dB)
+  Suspension       Digital         loudness  -25.1 LUFS ( +2.3 dB), peak  -9.5 dBFS, quietest 1 s  -42.9 dB, tail at 10 s -240.0 / 38-40 s -240.0 dB, idle -240.0 dB
+  Degraded Memory  Dirty Tape      loudness  -28.6 LUFS ( -1.2 dB), peak -11.7 dBFS, quietest 1 s  -38.1 dB, tail at 10 s  -36.6 / 38-40 s  -58.8 dB, idle  -58.9 dB
+  FAIL tests/engine_tests.cpp:1019: tail <= kPresetTailDb && tail <= tail10 + 1.0 — degraded-memory: tail -58.8 dB at 38-40 s
+  FAIL tests/engine_tests.cpp:1020: idle_db <= kPresetIdleDb — degraded-memory: sound with silence in (-58.9 dB)
+  Tape Echo        strongest repeat at 43.8 ms (23 Hz)
+  Stutter          strongest repeat at 1278.8 ms (1 Hz)
+  Resonance        strongest repeat at 10.7 ms (94 Hz)
+  Celestial        220 Hz in: 440 Hz at -3.7 dB against 220 Hz
+  Displacement     220 Hz in: 110 Hz at -25.4 dB against 220 Hz
+  FAIL tests/engine_tests.cpp:1052: oct - fund >= kPresetOctaveDb — displacement: octave -25.4 dB
+  Suspension Digital         frozen: fluctuation 2.9 dB, level -22.2 dBFS (-22.6 before Freeze), notes [ -26 -26 -25 -25 ]
+  Suspension Vintage Digital frozen: fluctuation 3.1 dB, level -25.9 dBFS (-23.9 before Freeze), notes [ -28 -29 -31 -29 ]
+  Suspension Clean Tape      frozen: fluctuation 3.3 dB, level -23.4 dBFS (-22.3 before Freeze), notes [ -27 -27 -26 -27 ]
+  Suspension Dirty Tape      frozen: fluctuation 3.1 dB, level -24.3 dBFS (-23.0 before Freeze), notes [ -27 -30 -27 -28 ]
+  cycling all ten every 2 s: finite yes, peak 3.0 dBFS
+  FAIL tests/engine_tests.cpp:1094: finite && peak <= kPresetPeakMax — cycling presets: peak 3.0 dBFS
