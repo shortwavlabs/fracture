@@ -605,14 +605,14 @@ static void TestBehaviour() {
 
 static void TestQualificationMatrix() {
   std::printf("qualification: 4 media x granular, reverse, delay, freeze, seed gated, "
-              "randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS)\n");
+              "randomizers min/max, AUTO GAIN (48 kHz, wet; RMS dBFS of the last 8 s)\n");
   const double rate = 48000.0;
-  const auto x = Guitar(rate, 8.0);
   struct Case {
     const char* name;
     std::function<void(EngineSettings&)> set;
     std::function<void(size_t, EngineSettings&)> automate;
     bool stop_input;  // input silenced after 5 s
+    double seconds = 8.0;
   };
   const size_t press = size_t(rate / 2);
   const Case cases[] = {
@@ -626,9 +626,11 @@ static void TestQualificationMatrix() {
       {"random min", [](EngineSettings& s) {
          s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 0.0f; },
        {}, false},
+      // Grains then read anywhere in the buffer, which takes 32 s to fill in
+      // Dirty Tape (mono): after 8 s, 5 of 40 seeds read only silence.
       {"random max", [](EngineSettings& s) {
          s.pots.time_random = s.pots.size_random = s.pots.shape_random = s.pots.pitch_random = 1.0f; },
-       {}, false},
+       {}, false, 40.0},
       {"auto gain", [](EngineSettings& s) { s.auto_gain = true; }, {}, false},
   };
   const char* media[] = {"digital", "vintage", "clean", "dirty"};
@@ -643,7 +645,7 @@ static void TestQualificationMatrix() {
       s.pots.mix = 1.0f;
       s.pots.time = 0.02f;
       c.set(s);
-      std::vector<float> in(x);
+      std::vector<float> in = Guitar(rate, c.seconds);
       if (c.stop_input)
         for (size_t i = size_t(5.0 * rate); i < in.size(); ++i) in[i] = 0.0f;
       Engine e;
@@ -657,7 +659,7 @@ static void TestQualificationMatrix() {
         last = Rms(w);
         if (sec + 2 * size_t(rate) <= r.l.size()) loudest = std::max(loudest, last);
       }
-      const double rms = Rms(r.l);
+      const double rms = Rms(r.l, r.l.size() - size_t(8.0 * rate));
       std::printf(" %8.1f", 20.0 * std::log10(rms + 1e-12));
       CHECK(finite, "%s %s: non-finite output", c.name, media[q]);
       CHECK(peak < 2.0f, "%s %s: peak %f", c.name, media[q], peak);
