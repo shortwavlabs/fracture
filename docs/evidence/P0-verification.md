@@ -9,7 +9,7 @@ build or test run is not a passing audition.
 | | |
 |---|---|
 | Branch | `p0/beads-juce` |
-| Code revision | `23bb2a0`. CTest, auval and the Standalone launch check were re-run on binaries built from it. Later commits change docs only |
+| Code revision | `23bb2a0`. CTest, auval, pluginval and the Standalone launch check were run on binaries built from it. Later commits change docs only |
 | Upstream | eurorack `f4cfa769`, stmlib `e3bd7c9c` (byte-identical, `scripts/verify-upstream.sh` passed) |
 | JUCE | 9.0.3, `be29c81492b6151c8ea8d14c840e1311963b3a83` (submodule) |
 | Toolchain | Apple clang 21.0.0 (clang-2100.4.1.1), CMake 4.5.1, Release, arm64, deployment target macOS 11.0 |
@@ -32,6 +32,7 @@ cmake --build build -j 8
 (cd build && ctest --output-on-failure)     # oracle_render, engine_tests, plugin_tests
 scripts/verify-upstream.sh                  # vendored copy vs a fresh fetch of both pins
 auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/Audio/Plug-Ins/Components
+pluginval --strictness-level 10 --validate-in-process --validate <FRACTURE.vst3 | FRACTURE.component>   # pluginval 1.0.4
 ```
 
 ## Automated results (all executed; all passed)
@@ -56,6 +57,8 @@ auval -v aufx Frct SwLb                     # after copying the AU to ~/Library/
 | Audio-thread allocations | `plugin_tests`: macOS `malloc_logger` on the audio thread, over 3,600 callbacks of 256 frames at 48 kHz with automation of 7 parameters (including Freeze, Seed, quality and bypass) every callback, set from the audio thread. Run with the editor closed and with it open. A positive-control `malloc` inside the window must be counted | **0 allocations** in both runs; positive control counted |
 | Editor | `plugin_tests` snapshot ([editor-P0.png](editor-P0.png)) | renders; labels and value readouts correct |
 | AU validation | `auval -v aufx Frct SwLb` ([log](auval-P0.txt)) | AU VALIDATION SUCCEEDED (17 parameters, latency and tail properties) |
+| pluginval, VST3 | pluginval 1.0.4, strictness 10, in process ([log](pluginval-vst3-P0.txt)) | **SUCCESS**. All 25 test groups ran, including the editor, the editor opened while processing, audio at 44.1/48/96 kHz with blocks of 64–1024, state restoration, automation, parameter thread safety, buses and parameter fuzzing. Steinberg's VST3 validator was skipped: no validator path was set |
+| pluginval, AU | same, on the installed AU ([log](pluginval-au-P0.txt)) | **SUCCESS**. All 25 groups ran, and the embedded auval exited 0. One warning, "Current program is -1", in the programs test: FRACTURE has a single program, and the cause has not been investigated further |
 | Standalone launch | `open` the app; check the process after 6 s; terminate it (SIGTERM); compare `~/Library/Logs/DiagnosticReports` before and after | still running after 6 s. The crash-report folder was readable, with 18 entries before and after, none for FRACTURE. Audio I/O with a real interface was not exercised |
 
 ### Wet level and onset (basis for the default Density and Mix)
@@ -111,8 +114,8 @@ was immediate.
 ## Not tested
 
 - Real guitar through an audio interface (the owner's audition).
-- Any DAW host (Logic, Live, Reaper). The VST3 builds, but no validator checked it.
-  pluginval is not installed and was not downloaded.
+- Any DAW host (Logic, Live, Reaper), including a session save and reopen.
+- Steinberg's VST3 validator. pluginval skipped it, since no validator binary was found on this machine.
 - Host rates above 96 kHz; 88.2 and 96 kHz were exercised at engine level only.
 - CPU load in a host; Intel and universal builds; Windows and Linux.
 - Signing, notarization and installer: the bundles are local, ad-hoc signed builds.
