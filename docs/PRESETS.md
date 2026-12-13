@@ -381,8 +381,9 @@ by lowering their Mix instead.
 | Record | [ops/releases/0.3.0-presets/manifest.json](../ops/releases/0.3.0-presets/manifest.json), class `audition` (manifest SHA-256 `64f5bb44d635c9b925260a4be284a112e94d2ea0df58dd9682652a5447498641`) |
 | Source | `718d714`, clean tree. The manifest was written at `a67510d`, which adds evidence only |
 | Build | 2026-12-13 20:31:31–20:32:05Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
-| Preserved at | `auditions/p1-presets-candidate-20261213/` (not in Git; no independent backup, as for P0 and P1) |
-| Installed | No. The installed AU is still the P1 candidate (tree `7798643588e6…`, verified after validation) |
+| Preserved at | `auditions/p1-presets-candidate-20261213/` (not in Git) |
+| Local archive | `auditions/archive/fracture-auditions-20261213.tar.zst` (not in Git), SHA-256 `89872105e619cdfa0f2efa6b76ea0662c097cbacdc2da787341edc3ac308f58e`, holding all of `auditions/`: P0, P1 and this candidate. Its manifest, `fracture-auditions-20261213.manifest.json` beside it, gives the source revisions and checksums. Restored into an empty folder on 2026-12-13, all seven builds matched their committed tree listings and executable digests, and the whole tree matched the originals; a one-byte change made the check fail. **This is a verified local archive on the same disk, not an independent off-device backup.** The owner accepted the risk of same-disk storage for this milestone (2026-12-13). Nothing was uploaded anywhere. The original audition folders are kept |
+| Installed | Yes, since 2026-12-13, for the owner's audition: tree `99477c3429f4…`, auval passed twice, reporting 0.3.0. P1 is kept beside it at `~/FRACTURE-P1-aside/FRACTURE.component` (tree `7798643588e6…`, verified) for the rollback in the [checklist](PRESET-AUDITION-CHECKLIST.md) |
 | Since | Later commits change tests, documents and comments only: `git diff 718d714 -- src CMakeLists.txt` shows two comments in `src/engine/factory_presets.h`, rewritten in the same lines. The candidate was not rebuilt |
 
 | Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.0-presets/)) |

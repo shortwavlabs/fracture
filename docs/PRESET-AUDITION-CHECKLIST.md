@@ -8,6 +8,11 @@ empty.
 
 ## Install, and put P1 back afterwards
 
+**Done on 2026-12-13.** The candidate is installed (tree `99477c3429f4…`, auval passed
+twice, reporting 0.3.0) and P1 is in `~/FRACTURE-P1-aside/` (tree `7798643588e6…`). The
+install steps below are kept for reference. To go back to P1, use the two commands at
+the end of this section.
+
 The candidate's AU has the same identity as P1's, so installing it replaces P1 in Logic.
 P1 stays preserved in `auditions/p1-candidate-20261213/`, and P0 in
 `auditions/p0-approved-20261213/` (and in `~/FRACTURE-P0-aside/`, untouched). From the
