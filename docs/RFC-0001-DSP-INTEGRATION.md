@@ -1,5 +1,5 @@
 # RFC 0001 — preserve the engine, replace the hardware boundary
-Date: 2026-12-13 • P0 implemented and approved (see [UPSTREAM-MODIFICATIONS](UPSTREAM-MODIFICATIONS.md) and [P0 evidence](evidence/P0-verification.md)); P1 revision below
+Date: 2026-12-13 • P0 and P1 implemented and approved by the owner on 2026-12-13 (see [UPSTREAM-MODIFICATIONS](UPSTREAM-MODIFICATIONS.md), [P0 evidence](evidence/P0-verification.md) and [P1 evidence](evidence/P1-verification.md)); P1 revision below
 
 ## Revision for P1 (2026-12-13)
 - **Platforms:** macOS arm64 AU and VST3, Windows x86-64 VST3, Linux x86-64 VST3. No Standalone in production targets; the approved P0 Standalone stays in the preserved baseline only.

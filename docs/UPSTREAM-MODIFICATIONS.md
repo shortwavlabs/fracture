@@ -5,7 +5,7 @@ Baseline: Beads DSP and stmlib at the revisions pinned in
 `f4cfa769`, stmlib `e3bd7c9c`). The vendored copy is byte-identical to upstream
 (`SHA256SUMS`, `scripts/verify-upstream.sh`). This file lists every change to upstream
 code, every firmware behaviour FRACTURE reproduces outside upstream code, and every
-deliberate omission. Last updated 2026-12-13 (P1A: portability overlays; P1B: input gain control).
+deliberate omission. Last updated 2026-12-13 (P1A: portability overlays; P1B: input gain control). Checked again at the 2026-12-13 consolidation: the factory-preset work (PR #3) changed no DSP and no upstream file. Against `p1/qualification` it adds `src/engine/factory_presets.h`, the preset selector in the plug-in and the version number; `third_party/` and the JUCE pin are unchanged.
 
 ## 1. Modified upstream source
 

@@ -1,17 +1,81 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
 
-**P0 approved 2026-12-13** by the owner's guitar audition (Logic Pro 13, AU, 48 kHz / 64 samples); [evidence](evidence/P0-verification.md). The P0 timeboxes below are history. Current work: [P1 plan](P1-PLAN.md).
+## Status (2026-12-13): P0, P1 and the factory presets approved
 
-**Presets (2026-12-13).** Ten provisional presets ([PRESETS.md](PRESETS.md)). After the first audition seven are approved; Stutter, Shatter and Degraded Memory were revised in candidate 0.3.1-presets, installed for the owner's audition. Owner's decisions: no Blender development (P2) until the preset audition is complete. Seed tap tempo is a later timeboxed investigation, 30 minutes at first. The host program list waits for the final preset-management development.
+The musical reference for later development is candidate **0.3.1-presets**: source
+`b95d28c`, record [ops/releases/0.3.1-presets/manifest.json](../ops/releases/0.3.1-presets/manifest.json),
+installed for the owner's audition, and kept in the verified local archive
+([PRESETS.md](PRESETS.md#candidate-031-presets)). The P0 bytes remain the regression
+reference for the engine with AUTO GAIN off (`p0_reference`).
 
-## Today: four timeboxes
+Owner listening and automated verification are separate columns. A test result is not
+an audition, and an audition is not a measurement.
+
+| Item | Owner audition (listening, Logic Pro, AU) | Automated verification |
+|---|---|---|
+| P0 DSP | Approved | [P0-verification.md](evidence/P0-verification.md): oracle equivalence, state, real-time checks |
+| AUTO GAIN (P1) | Approved | [P1-verification.md](evidence/P1-verification.md), P1B |
+| Quality modes: Digital, Vintage Digital, Clean Tape, Dirty Tape | All four approved | Qualified per medium and rate in [P1-verification.md](evidence/P1-verification.md) |
+| Dirty Tape saturation | Approved; it must be preserved | The firmware's Dirty Tape input soft clip, reproduced ([UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md), section 3) |
+| Freeze | Accepted as upstream behaviour, after the investigation | [P1-freeze-investigation.md](evidence/P1-freeze-investigation.md): consistent with upstream Beads by source reading and measurement, no integration defect. No hardware module was available to compare |
+| Ten factory presets | All approved: seven after the first audition, Stutter, Shatter and Degraded Memory after their revision in 0.3.1 | [presets-r2.txt](evidence/presets-r2.txt): level, peaks, tails, idle, onset, recall |
+| Default preset | Fracture (owner decision) | `plugin_tests`: a new instance is Fracture |
+| Host program list | Deferred to final preset management (owner decision) | `getNumPrograms()` stays 1 |
+
+The approvals and decisions are dated 2026-12-13. Owner decisions still open: the
+outbound licence (AGPL-3.0-only proposed, [LICENSING.md](LICENSING.md)), and an
+independent off-device backup (the local archive is on the same disk, a risk the owner
+accepted for this milestone).
+
+## Outstanding items, for later milestones
+
+Recorded, not being worked on. Each needs its own authorization and, where noted, a
+timebox.
+
+1. Seed tap tempo: why fewer than four presses set a wrong delay. First timebox
+   30 minutes ([PRESETS.md](PRESETS.md#seed-taps-outstanding-observation)).
+2. Manual input calibration in the Yellow Punch style, coexisting with AUTO GAIN in a
+   defined order ([PRD.md](PRD.md)).
+3. Gain staging and bypass level consistency, including the +2.5 dB bypass step at
+   Mix 0.
+4. Digital clipping above 0 dBFS.
+5. Dirty Tape's DC offset, investigated without losing its approved saturation.
+6. The tape media's quieter Freeze level.
+7. The narrow feedback step at short delays.
+8. The remaining arm64 / x86-64 render differences.
+9. Host preset management: the host program list and user presets.
+10. The Blender/JUCE production interface (P2).
+11. Release packaging, signing and distribution (P4–P5).
+
+The technical background for items 3–8 is in
+[DSP-BEHAVIOR.md](DSP-BEHAVIOR.md#unresolved-questions-together).
+
+## Christmas release
+| Dates | Gate |
+|---|---|
+| Dec 14–16 | **Done 2026-12-13, approved.** P1: cross-platform builds and CI (macOS AU/VST3, Windows VST3, Linux VST3; no Standalone), AUTO GAIN and upstream input conditioning, all quality modes and rates 44.1–192 kHz, RT and host findings, tap/delay, full controls/state; a new macOS audition candidate; tests before UI |
+| Dec 17–19 | **Next.** P2: distinct original pedal enclosure, Blender master, exported assets/GLB and JUCE integration per current skills; native editor remains a test path |
+| Dec 20–21 | P3: candidate build; macOS AU/VST3, Windows VST3, Linux VST3, each only if qualified; pluginval/auval and representative host tests; owner audition. Test 44.1–192 kHz, state, automation, quality/freeze transitions, CPU, install/upgrade. |
+| Dec 22–23 | P4: candidate seal, source build docs, preset bank, attribution/third-party notices, license, immutable artifact checksums, platform signing/notarization and packaging where required; final candidate review |
+| Dec 24 | P5: publish approved free candidate and exact corresponding source; if gates fail, defer or explicitly reduce supported formats/platforms. |
+
+## Release acceptance
+No P0/P1 defects (crashes, silence, runaway feedback, severe clicks, broken state, data race, license/attribution blocker). No claims beyond tested versions/platforms. Test exact distributable bundles; record versions, hashes, build config, tests and human decision. Public GitHub release, website later if needed. No surprise feature additions.
+
+## History: the P0 plan (2026-12-13, completed)
+
+**P0 approved 2026-12-13** by the owner's guitar audition (Logic Pro 13, AU, 48 kHz / 64
+samples); [evidence](evidence/P0-verification.md). The plan below is kept as written that
+morning. Its Standalone was a P0 deliverable only; the product has none.
+
+### P0 timeboxes (as planned that morning)
 1. **P0A / 60–90 min — source & first render:** pin source/dependency revisions, license inventory, standalone native processor test with synthetic input, record build commands and one audible reference. If desktop portability blocks progress, isolate the smallest build issue; do not redesign DSP.
 2. **P0B / 90–150 min — JUCE:** reuse known project scaffold only when licensed for publication. Build standalone macOS arm64, support mono/stereo routing; start at 48 kHz digital mode; wrap safe fixed-block rendering and get wet sound. Aim for 44.1 kHz bridge before end of day. Test clean bypass and default settings.
 3. **P0C / 90–120 min — plain controls:** simple native JUCE editor; knobs, Freeze, Seed, bypass, quality UI (disable unqualified choices clearly), parameter state. No Blender, Three.js, WebView or graphical asset work. Run deterministic offline adapter test and basic RT/host smoke exercises.
 4. **P0D / 60–90 min — audition and handoff:** deliver actual standalone app path/build command and ideally VST3 and AU. Owner plays guitar; verify sustain and sound; capture concise verdict, known omissions, exact commit/build ID and next steps. Target end of day, not an automatic release.
 
-### Minimum end-of-day gate (P0)
+#### Minimum end-of-day gate (P0)
 - [ ] Pinned upstream and stmlib source, licenses inspected; reproducible source build.
 - [ ] Native oracle executable produces finite nonzero wet output; matching seeded direct adapter evidence or explicitly limited claim.
 - [ ] Standalone starts, plays actual input and wet effect, bypasses safely; macOS arm64.
@@ -21,14 +85,3 @@ December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Ke
 - [ ] Owner guitar audition (separate from automated tests); outstanding defects enumerated.
 If blocked: preserve the smallest working result and report which gate failed. No dummy audio, hidden bypass, fabricated validation, or pressure to release.
 
-## Christmas release
-| Dates | Gate |
-|---|---|
-| Dec 14–16 | P1: cross-platform builds and CI (macOS AU/VST3, Windows VST3, Linux VST3; no Standalone), AUTO GAIN and upstream input conditioning, all quality modes and rates 44.1–192 kHz, RT and host findings, tap/delay, full controls/state; a new macOS audition candidate; tests before UI |
-| Dec 17–19 | P2: distinct original pedal enclosure, Blender master, exported assets/GLB and JUCE integration per current skills; native editor remains a test path |
-| Dec 20–21 | P3: candidate build; macOS AU/VST3, Windows VST3, Linux VST3, each only if qualified; pluginval/auval and representative host tests; owner audition. Test 44.1–192 kHz, state, automation, quality/freeze transitions, CPU, install/upgrade. |
-| Dec 22–23 | P4: candidate seal, source build docs, preset bank, attribution/third-party notices, license, immutable artifact checksums, platform signing/notarization and packaging where required; final candidate review |
-| Dec 24 | P5: publish approved free candidate and exact corresponding source; if gates fail, defer or explicitly reduce supported formats/platforms. |
-
-## Release acceptance
-No P0/P1 defects (crashes, silence, runaway feedback, severe clicks, broken state, data race, license/attribution blocker). No claims beyond tested versions/platforms. Test exact distributable bundles; record versions, hashes, build config, tests and human decision. Public GitHub release, website later if needed. No surprise feature additions.

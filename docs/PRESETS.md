@@ -1,10 +1,14 @@
-# FRACTURE factory presets (provisional)
+# FRACTURE factory presets
 
-Ten factory presets, measured with guitar-like test signals and **not yet heard by the
-owner**. The bank is provisional until the owner's audition
-([PRESET-AUDITION-CHECKLIST.md](PRESET-AUDITION-CHECKLIST.md)). The sound is the
-owner's call; the numbers below only show that each preset is free of the faults a test
-can find.
+**All ten approved by the owner's audition, 2026-12-13.** Seven were approved as built in
+0.3.0-presets. Stutter, Shatter and Degraded Memory were approved after their revision in
+0.3.1-presets, the approved bank and the musical reference for later development
+([candidate](#candidate-031-presets)). Fracture is the default. The host program list is
+deferred to final preset management.
+
+The sound is the owner's call. The numbers below only show that each preset is free of
+the faults a test can find. They were measured with guitar-like test signals, not a
+guitar.
 
 ## Credits and sources
 
@@ -454,7 +458,8 @@ presets' values are byte-identical.
 | Record | [ops/releases/0.3.1-presets/manifest.json](../ops/releases/0.3.1-presets/manifest.json), class `audition` (manifest SHA-256 `509a530a5559c0d656752d2f029747539c808af0a122c20faa1a0eb516bc00b1`) |
 | Source | `b95d28c`, clean tree. Version 0.3.1. The manifest was written at `38a86ac`, which adds evidence, documents and test texts only |
 | Build | 2026-12-13 22:03:48–22:04:23Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
-| Preserved at | `auditions/p1-presets-r2-candidate-20261213/` (not in Git). Not yet in the local archive, which predates it |
+| Preserved at | `auditions/p1-presets-r2-candidate-20261213/` (not in Git) |
+| Local archive | Supplement `auditions/archive/fracture-auditions-20261213-r2.tar.zst` (not in Git), SHA-256 `054de9d42b30ab88ea425d5897e7082c610655f77b070604206d338bfb608fe5`, holding this candidate only; it extends the first archive, which is unchanged. Its manifest, `fracture-auditions-20261213-r2.manifest.json`, gives the source revision and checksums. On 2026-12-13 both archives were restored into one empty folder: all nine audition bundles (P0, P1, 0.3.0, 0.3.1) matched their committed tree listings and executable digests, and the whole tree (67 files, 52 folders, 9 executables) matched the originals; one appended byte made the check fail. `shasum -c SHA256SUMS` passes for both archives, manifests and verifiers. **A verified local archive on the same disk, not an independent off-device backup.** Nothing was uploaded |
 | Installed | Yes, since 2026-12-13 22:20Z, at the owner's request, in place of 0.3.0-presets: tree `2b7b2ae81538…`, auval passed three times, reporting 0.3.1. 0.3.0 stays preserved in `auditions/p1-presets-candidate-20261213/` and in the local archive, for the rollback in the [checklist](PRESET-AUDITION-CHECKLIST.md). P1 stays at `~/FRACTURE-P1-aside/` |
 
 | Bundle | Executable SHA-256 | Whole-tree digest ([listings](../ops/releases/0.3.1-presets/)) |
@@ -475,6 +480,13 @@ For the AU checks the candidate was installed in place of 0.3.0 for a few minute
 0.3.0, the system's component cache; after touching the bundle and listing components,
 the next two reported 0.3.1, and only those count. Not covered: Windows and Linux builds
 of this source (CI on the pull request), a DAW session save and reopen, and listening.
+
+## Owner decisions, third round (2026-12-13)
+
+- **Approved.** Stutter, Shatter and Degraded Memory as revised in 0.3.1-presets. All ten
+  presets are now approved; their settings are frozen.
+- **Default.** Fracture.
+- **Host program list.** Still deferred to final preset management.
 
 ## Owner decisions, second round (2026-12-13)
 

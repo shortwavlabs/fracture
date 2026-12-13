@@ -1,8 +1,16 @@
 # FRACTURE
 
-An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP. Original pedal presentation and JUCE host integration; no Eurorack CV connections.
+An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP (MIT). Original pedal presentation and JUCE host integration; no Eurorack CV connections.
 
-**Status (2026-12-13): P0 approved; P1 candidate 0.2.0-p1 awaiting audition.** The owner auditioned the P0 AU with a guitar in Logic Pro 13 and approved it ([evidence](docs/evidence/P0-verification.md)). P1 ([plan](docs/P1-PLAN.md), [verification](docs/evidence/P1-verification.md), [audition checklist](docs/P1-AUDITION-CHECKLIST.md)) targets macOS AU and VST3, Windows VST3 and Linux VST3, with no Standalone. The macOS (Apple Silicon), Linux and Windows (x86-64) builds pass their tests and pluginval in CI; only the macOS AU has been played in a DAW. Not a release.
+**Status (2026-12-13): P0, P1 and the ten factory presets approved by the owner; next, the production interface (P2).** The owner auditioned each stage with a guitar in Logic Pro (AU): the P0 DSP, AUTO GAIN, all four quality modes (Dirty Tape's saturation to be preserved) and all ten presets are approved. Freeze was investigated and found consistent with upstream Beads. The approved musical reference is candidate 0.3.1-presets. Owner listening and automated verification are recorded separately ([roadmap](docs/ROADMAP.md#status-2026-12-13-p0-p1-and-the-factory-presets-approved)). The macOS (Apple Silicon), Linux and Windows (x86-64) builds pass their tests and pluginval in CI; only the macOS AU has been played in a DAW. Not a release, and FRACTURE's own code is not yet licensed (see below).
+
+| Platform | Formats |
+|---|---|
+| macOS, Apple Silicon | AU, VST3 |
+| Windows x86-64 | VST3 |
+| Linux x86-64 | VST3 |
+
+There is no standalone application.
 
 ## Build
 
@@ -66,16 +74,18 @@ Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\
 ## Start here
 
 - [PRD](docs/PRD.md) — scope and controls.
+- [Factory presets](docs/PRESETS.md) and [DSP behaviour](docs/DSP-BEHAVIOR.md) — the approved bank, and what is established about the engine.
+- Verification: [P0](docs/evidence/P0-verification.md), [P1](docs/evidence/P1-verification.md), [Freeze investigation](docs/evidence/P1-freeze-investigation.md).
 - [RFC 0001](docs/RFC-0001-DSP-INTEGRATION.md) — DSP port, source audit, host architecture.
-- [Prototype & release plan](docs/ROADMAP.md) — today's timeboxes, acceptance and Christmas release gates.
+- [Roadmap](docs/ROADMAP.md) — status, owner acceptance, outstanding items and the Christmas release gates.
 - [Licensing & provenance](docs/LICENSING.md) — upstream attribution and proposed outbound license.
 - [Upstream modifications](docs/UPSTREAM-MODIFICATIONS.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 - [Agent entry point](AGENTS.md) — Shortwav Labs workflow and constraints.
 
 ## Project direction
 
-AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality and bypass. A basic native JUCE editor is sufficient for the prototype. Blender assets and polished editor follow only once DSP works.
+AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality, AUTO GAIN, bypass and ten factory presets. The plain native JUCE editor is a test path; the Blender-modelled production interface (P2) comes next.
 
 The upstream project is [pichenettes/eurorack](https://github.com/pichenettes/eurorack/tree/master/beads). FRACTURE is an independent adaptation and is not affiliated with or endorsed by the original manufacturer.
 
-Free and open source is the release intent. See the licensing document for the proposed AGPLv3 path and required dependency/asset checks before code and binaries are distributed.
+Free and open source is the release intent. AGPL-3.0-only is the proposed licence for FRACTURE's own code, awaiting the owner's confirmation; until then the code is not licensed for reuse. The upstream components keep their MIT and other notices ([third-party notices](THIRD_PARTY_NOTICES.md), [licensing](docs/LICENSING.md)).

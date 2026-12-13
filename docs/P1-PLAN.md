@@ -136,6 +136,13 @@ measurement.
 
 ## Owner decisions outstanding
 
+**Update, 2026-12-13 (consolidation).** P1 is complete and approved by the owner
+([P1-verification.md](evidence/P1-verification.md#final-owner-acceptance-2026-12-13)). Of
+the decisions below: merging PRs #1–#3 was authorized; the outbound licence is still
+unconfirmed; a verified local archive exists on the same disk, and the owner accepted
+that risk for this milestone, so an independent off-device backup is still open. The
+list is kept as written.
+
 - Merge authorization for PR #1 (head `587e363`).
 - Explicit confirmation of the outbound licence: AGPL-3.0-only is recommended.
 - An A/B approval, if B7 triggers.

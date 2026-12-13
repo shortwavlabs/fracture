@@ -1,5 +1,9 @@
 # P1 guitar audition checklist (candidate 0.2.0-p1)
 
+**Completed 2026-12-13.** The owner's results are in
+[P1-verification.md](evidence/P1-verification.md#owner-audition-of-p1-subjective), with
+the final acceptance below it. This checklist is kept as it was used.
+
 For the owner, with a guitar, in Logic Pro: the same set-up as the P0 audition (48 kHz,
 buffer 64) unless a step says otherwise. What the tests measured is in
 [evidence/P1-verification.md](evidence/P1-verification.md); this checklist covers what

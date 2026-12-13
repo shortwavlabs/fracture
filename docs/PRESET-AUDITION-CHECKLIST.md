@@ -1,5 +1,9 @@
 # Factory preset audition checklist (candidates 0.3.0-presets and 0.3.1-presets)
 
+**Completed 2026-12-13: all ten presets approved.** The first round approved seven; the
+second approved the three revised ones. Decisions are recorded in
+[PRESETS.md](PRESETS.md#owner-decisions-third-round-2026-12-13).
+
 ## Second round: candidate 0.3.1-presets
 
 Only Stutter, Shatter and Degraded Memory changed; the seven approved presets are
@@ -29,9 +33,9 @@ same commands with `auditions/p1-presets-candidate-20261213/`.
 
 | # | Preset | Listen for | Try | Result |
 |---|---|---|---|---|
-| 6 | Stutter | Two or three hard-edged repeats, about 125 and 160 ms; a chopped loop when frozen | Stabs and muted rhythm; FREEZE while playing, move TIME | |
-| 7 | Shatter | Glitchy fragments of the last few seconds within a fraction of a second, distinct from Fracture | Single notes and short phrases with gaps; FREEZE | |
-| 10 | Degraded Memory | The approved worn, saturated sound, now following the playing within about half a second | Slow phrases and chords; FREEZE | |
+| 6 | Stutter | Two or three hard-edged repeats, about 125 and 160 ms; a chopped loop when frozen | Stabs and muted rhythm; FREEZE while playing, move TIME | Approved (owner, 2026-12-13) |
+| 7 | Shatter | Glitchy fragments of the last few seconds within a fraction of a second, distinct from Fracture | Single notes and short phrases with gaps; FREEZE | Approved (owner, 2026-12-13) |
+| 10 | Degraded Memory | The approved worn, saturated sound, now following the playing within about half a second | Slow phrases and chords; FREEZE | Approved (owner, 2026-12-13) |
 
 ## First round: candidate 0.3.0-presets
 

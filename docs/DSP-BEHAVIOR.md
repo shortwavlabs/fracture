@@ -397,6 +397,10 @@ transition item under Open below covers that.
 
 ## Unresolved questions, together
 
+None of these is being worked on. They are tracked as outstanding items in
+[ROADMAP.md](ROADMAP.md#outstanding-items-for-later-milestones).
+
+
 1. Why fewer than four Seed presses set a wrong delay. Timeboxed later, 30 minutes at
    first.
 2. Why the tape media's frozen sound is 6–7 dB quieter at the defaults (wet only), and
