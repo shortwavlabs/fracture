@@ -17,7 +17,12 @@
 // --- Audio-thread allocation counter (macOS malloc_logger hook) -----------------
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
 // macOS only: elsewhere the stress runs but allocations are NOT MEASURED.
-#if defined(__APPLE__)
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+#define FRACTURE_SANITIZED 1  // their allocators bypass malloc_logger
+#endif
+#endif
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
 #include <execinfo.h>
 #include <pthread.h>
 extern "C" {
@@ -239,7 +244,7 @@ static void testAudioThreadAllocations (bool withEditor)
     audio.join();
     if (! kCountsAllocations)
     {
-        std::printf ("  allocations: NOT MEASURED (the counter is macOS-only); stress ran, 3600 callbacks\n");
+        std::printf ("  allocations: NOT MEASURED (the counter needs macOS, without a sanitizer); stress ran, 3600 callbacks\n");
         return;
     }
     CHECK (control.load() >= 1, "positive control not counted: the counter is blind");
@@ -384,6 +389,71 @@ static void testCallbackTiming()
     }
 }
 
+// C5: two instances with different settings, each on its own audio thread,
+// while a third thread automates both and saves their state, give exactly
+// what each gives alone. (Run under ThreadSanitizer too: build-san.)
+static void testConcurrentInstances()
+{
+    std::printf ("two instances on two audio threads, automation and state saves from a third\n");
+    auto configure = [] (FractureProcessor& p, int which)
+    {
+        setParam (p, ids::quality, which == 0 ? 0.0f : 3.0f);
+        setParam (p, ids::timeRandom, which == 0 ? 0.8f : -0.6f);
+        setParam (p, ids::pitchRandom, which == 0 ? 0.5f : 0.9f);
+        setParam (p, ids::density, which == 0 ? 0.7f : 0.3f);
+        p.prepareToPlay (48000.0, 64);
+    };
+    auto render = [] (FractureProcessor& p, std::vector<float>& out)
+    {
+        juce::AudioBuffer<float> b (2, 64);
+        juce::MidiBuffer m;
+        int64_t n = 0;
+        for (int k = 0; k < 1500; ++k)
+        {
+            fillGuitar (b, 48000.0, n);
+            p.processBlock (b, m);
+            out.insert (out.end(), b.getReadPointer (0), b.getReadPointer (0) + 64);
+        }
+    };
+    std::vector<float> alone[2], together[2];
+    for (int w = 0; w < 2; ++w)
+    {
+        FractureProcessor p;
+        configure (p, w);
+        render (p, alone[w]);
+    }
+    FractureProcessor a, b;
+    configure (a, 0);
+    configure (b, 1);
+    std::atomic<bool> done { false };
+    std::thread ta ([&] { render (a, together[0]); });
+    std::thread tb ([&] { render (b, together[1]); });
+    std::thread host ([&]
+    {
+        // Gestures that leave each instance's values where they were, and saves.
+        int k = 0;
+        while (! done.load())
+        {
+            for (auto* p : { &a, &b })
+            {
+                auto* param = p->apvts.getParameter (ids::mix);
+                param->setValueNotifyingHost (param->getValue());
+                juce::MemoryBlock state;
+                p->getStateInformation (state);
+            }
+            if (++k > 100000) break;
+            std::this_thread::yield();
+        }
+    });
+    ta.join();
+    tb.join();
+    done.store (true);
+    host.join();
+    for (int w = 0; w < 2; ++w)
+        CHECK (together[w] == alone[w], "instance %d differs when run concurrently", w);
+    CHECK (alone[0] != alone[1], "the two settings render the same");
+}
+
 static void testEditorSnapshot (const char* path)
 {
     std::printf ("editor snapshot -> %s\n", path);
@@ -407,7 +477,7 @@ int main (int argc, char** argv)
         const juce::MemoryBlock state = stateWithTestValues();
         return juce::File (argv[2]).replaceWithData (state.getData(), state.getSize()) ? 0 : 1;
     }
-#if defined(__APPLE__)
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = CountAllocations;
 #endif
     testLayoutsAndAudio();
@@ -415,11 +485,12 @@ int main (int argc, char** argv)
     testP0State();
     testAuParameterOrder();
     testFirstCallbackAllocations();
+    testConcurrentInstances();
     testCallbackTiming();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
-#if defined(__APPLE__)
+#if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = nullptr;
 #endif
     std::printf (g_failures ? "%d FAILURES\n" : "all plug-in tests passed\n", g_failures);
