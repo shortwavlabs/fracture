@@ -34,7 +34,7 @@ the preserved AU below (same tree digest), including permission bits.
 
 | | |
 |---|---|
-| Record | [ops/releases/0.1.0-p0/manifest.json](../../ops/releases/0.1.0-p0/manifest.json): class `audition`, label `0.1.0-p0` |
+| Record | [ops/releases/0.1.0-p0/manifest.json](../../ops/releases/0.1.0-p0/manifest.json): class `audition`, label `0.1.0-p0`. Records are never rewritten. Its digest of this file pins the version at its source commit `cf0264d` (`git show cf0264d:docs/evidence/P0-verification.md`); later edits to this file are expected |
 | Preserved copy | `auditions/p0-approved-20261213/` in the owner's checkout. Local only and excluded from git; never overwritten or rebuilt |
 | Independent backup | **Not yet made.** There is no external volume or restic on the machine; owner action required |
 | Source | `23bb2a0`. This is inferred: the bundles were built at 15:54:52–15:55:26Z, the commit was made at 15:55:59Z with no source edits in between, and every later commit changes only docs, `ops/` and evidence. The manifest records the checkout at `cf0264d`, which is code-identical (`git diff 23bb2a0 cf0264d -- src tests CMakeLists.txt third_party scripts .gitmodules` is empty) |
