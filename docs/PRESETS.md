@@ -443,8 +443,8 @@ presets' values are byte-identical.
 
 | | |
 |---|---|
-| Record | [ops/releases/0.3.1-presets/manifest.json](../ops/releases/0.3.1-presets/manifest.json), class `audition` |
-| Source | `b95d28c`, clean tree. Version 0.3.1 |
+| Record | [ops/releases/0.3.1-presets/manifest.json](../ops/releases/0.3.1-presets/manifest.json), class `audition` (manifest SHA-256 `509a530a5559c0d656752d2f029747539c808af0a122c20faa1a0eb516bc00b1`) |
+| Source | `b95d28c`, clean tree. Version 0.3.1. The manifest was written at `38a86ac`, which adds evidence, documents and test texts only |
 | Build | 2026-12-13 22:03:48–22:04:23Z, `build/`, Release, arm64, macOS deployment target 11.0, Apple clang 21.0.0, ad-hoc linker signature. `ctest`: 5 of 5 suites pass, `p0_reference` included |
 | Preserved at | `auditions/p1-presets-r2-candidate-20261213/` (not in Git). Not yet in the local archive, which predates it |
 | Installed | No. 0.3.0-presets stays installed (tree `99477c3429f4…`, auval reports 0.3.0 again) until the owner decides |
