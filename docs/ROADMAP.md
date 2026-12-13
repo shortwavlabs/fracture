@@ -17,7 +17,7 @@ an audition, and an audition is not a measurement.
 | P0 DSP | Approved | [P0-verification.md](evidence/P0-verification.md): oracle equivalence, state, real-time checks |
 | AUTO GAIN (P1) | Approved | [P1-verification.md](evidence/P1-verification.md), P1B |
 | Quality modes: Digital, Vintage Digital, Clean Tape, Dirty Tape | All four approved | Qualified per medium and rate in [P1-verification.md](evidence/P1-verification.md) |
-| Dirty Tape saturation | Approved; it must be preserved | The firmware's Dirty Tape input soft clip, reproduced ([UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md), section 3) |
+| Dirty Tape saturation | Approved; it must be preserved | The upstream firmware's Dirty Tape input soft clip in `gain_control.cc` (P1B), checked in [P1-verification.md](evidence/P1-verification.md) and described in [DSP-BEHAVIOR.md](DSP-BEHAVIOR.md#1-signal-path-and-media) |
 | Freeze | Accepted as upstream behaviour, after the investigation | [P1-freeze-investigation.md](evidence/P1-freeze-investigation.md): consistent with upstream Beads by source reading and measurement, no integration defect. No hardware module was available to compare |
 | Ten factory presets | All approved: seven after the first audition, Stutter, Shatter and Degraded Memory after their revision in 0.3.1 | [presets-r2.txt](evidence/presets-r2.txt): level, peaks, tails, idle, onset, recall |
 | Default preset | Fracture (owner decision) | `plugin_tests`: a new instance is Fracture |
