@@ -1,5 +1,5 @@
 # FRACTURE — product requirements
-Status: accepted direction • P0 approved by the owner's audition 2026-12-13 • P1 in progress ([plan](P1-PLAN.md)) • revised 2026-12-13
+Status: accepted direction • P0, P1 and the ten factory presets approved by the owner's audition 2026-12-13 ([roadmap](ROADMAP.md)) • revised 2026-12-13
 
 ## Purpose
 Make a musical, immediate granular guitar effect from the public Beads engine. Keep the panel's musical vocabulary while adapting its connections and interaction to a pedal. Free source and binaries; no account, activation, telemetry or network requirement.
@@ -53,4 +53,4 @@ The four random controls are not CV attenuators in this product; they use the or
 - No visual fidelity to the Eurorack panel; original Shortwav Labs enclosure, later. Plain native JUCE editor is intentional for this phase.
 
 ## Christmas target
-All four quality modes, all controls including delay/tap and AUTO GAIN; macOS AU/VST3, Windows VST3 and Linux VST3, each only once qualified (otherwise the release names the platforms it reduced). Free and open source: AGPL-3.0-only is the recommended outbound licence, pending the owner's explicit confirmation ([licensing](LICENSING.md)). Original pedal UI, 6–10 useful presets, documentation, reproducible source build, attribution, release artifacts and known limitations. MIDI mapping/trails optional only if core passes. No hardware port, custom preset platform, CV, or extra algorithm.
+All four quality modes, all controls including delay/tap and AUTO GAIN; macOS AU/VST3, Windows VST3 and Linux VST3, each only once qualified (otherwise the release names the platforms it reduced). Free and open source: AGPL-3.0-only is the recommended outbound licence, pending the owner's explicit confirmation ([licensing](LICENSING.md)). Original pedal UI, 6–10 useful presets (ten approved 2026-12-13, [PRESETS.md](PRESETS.md)), documentation, reproducible source build, attribution, release artifacts and known limitations. MIDI mapping/trails optional only if core passes. No hardware port, custom preset platform, CV, or extra algorithm.

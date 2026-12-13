@@ -1,0 +1,57 @@
+FRACTURE factory presets: checks added after the review of 2026-12-13
+
+Source: the commit that adds this file, on p1/presets after 2b7a278. Tests, documents
+and two comments changed; preset values and DSP did not, and the candidate
+0.3.0-presets (built from 718d714) was not rebuilt. build/, Release, arm64, macOS.
+`ctest -R "engine_tests|plugin_tests" -V`: both passed. The earlier output stays in
+presets-P1.txt, unchanged.
+
+== engine_tests: delay presets and Seed taps; Resonance ==
+  Tape Echo        repeats at 320 ms 410 ms; first repeat -5.4 dB against the dry note
+  Stutter          repeats at 200 ms; first repeat -0.3 dB against the dry note
+  Tape Echo        4 presses 500 ms apart: repeats at 50 ms; after a recall: 310 405 ms (untapped: 310 405); tapping while playing: loudness +2.5 dB, peak -8.7 dBFS, worst 1 s vs input -2.9 dB
+  Stutter          4 presses 500 ms apart: repeats at 60 ms; after a recall: 195 ms (untapped: 195); tapping while playing: loudness +2.5 dB, peak -7.7 dBFS, worst 1 s vs input -3.0 dB
+  Stutter at Density 50 %, Shape 0, Time 0, a burst 2.5-3.5 s after the last press: delay found (ms)
+    2 presses:  250 ms apart -> 245  500 ms apart -> 0  1000 ms apart -> 495
+    3 presses:  250 ms apart -> 0  500 ms apart -> 495  1000 ms apart -> 1000
+    4 presses:  250 ms apart -> 250  500 ms apart -> 500  1000 ms apart -> 995
+  Resonance        a 20 ms burst rings 460 ms; noise in: autocorrelation 0.41 at 15.29 ms (65.4 Hz)
+
+  ("-> 0": output only while the burst itself plays, no later repeat. The delay
+  presets' own line uses 10 ms windows, the tap lines 5 ms: 320/410 against 310/405.)
+
+== plugin_tests: the selector, clicked ==
+preset selector
+  >, <, <, list 9, >, >, edit, > recall presets 1 9 8 9 0 1
+
+== Exploratory measurements behind the Resonance correction (not kept as tests) ==
+
+Same engine and settings as the Resonance preset, Reverb 0, one variable at a time.
+White noise in from 3 s; analysis over 4.5-5.5 s. The guitar phrase for loudness, peak
+and the worst 1 s window.
+
+1. Level at the harmonics of 130.8 Hz (2nd-6th) against the midpoints between them,
+   averaged, across Size. Flawed as a comb test: the midpoints are odd harmonics of
+   65.4 Hz, where the comb also peaks, so it reads about 0 dB whatever happens.
+
+  Size 0.050: +0.9 dB    Size 0.200: +0.1    Size 0.300: -0.1    Size 0.333: -0.1
+  Size 0.360: -0.3       Size 0.400: -0.2    Size 0.450: +0.2
+
+2. Normalized autocorrelation of the output, its highest value at lags 0.5-30 ms,
+   for candidate settings (d Density, t Time, sz Size, sh Shape, fb Feedback, Mix 50 %):
+
+  current (d 0, t 0, sz 0.05, fb 0)   0.41 at 15.29 ms; burst ring 460 ms; loudness +2.8 dB, peak -9.1 dBFS, worst -4.0 dB
+  sz 0.333, fb 0.50                   0.04 at 15.27 ms; ring 30 ms;   +0.6, -8.4, -4.2
+  sz 0.333, fb 0.70                   0.10 at 15.27 ms; ring 80 ms;   +1.1, -6.7, -4.1
+  sz 0.333, fb 0.85                   0.35 at 15.29 ms; ring 700 ms;  +3.6, -3.4, -3.6
+  sz 0.40, fb 0.70                    0.35 at 5.33 ms;  ring 30 ms;   +0.7, -9.0, -4.6
+  d 0.25, sz 0.333, fb 0.70           0.01 at 26.21 ms; ring 10 ms;   -0.3, -9.7, -5.0
+  t 0.05, sz 0.333, fb 0.70           0.02 at 26.21 ms; ring 1240 ms; +0.5, -10.9, -4.7
+  delay mode, d 0, sh 0, fb 0.22      0.39 at 15.60 ms; ring 30 ms;   +4.6, +0.5, -8.3
+
+  The current values keep the strongest comb with the longest ring and no peak issue;
+  they stay. Delay mode's comb clips (+0.5 dBFS) and is 0.6 dB outside the level window.
+
+3. Seed taps, first look: two editor presses 500 ms apart (one tap) at each delay
+   preset, Density as preset or 50 %, Time 0 or 10 %: no repeat beyond the burst
+   itself. That led to the press-count table above.

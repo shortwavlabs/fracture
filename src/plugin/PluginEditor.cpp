@@ -3,6 +3,7 @@
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
 #include "PluginEditor.h"
+#include "factory_presets.h"
 
 namespace
 {
@@ -52,20 +53,34 @@ FractureEditor::FractureEditor (FractureProcessor& p) : AudioProcessorEditor (&p
     seedModeButton.onClick = [this] { setParam (ids::seedMode, plain (ids::seedMode) >= 0.5f ? 0.0f : 1.0f); };
     addAndMakeVisible (seedModeButton);
 
-    // Item text says what is qualified; the parameter's choice names stay plain.
     qualityBox.addItem ("Digital", 1);
-    qualityBox.addItem ("Vintage Digital (unauditioned)", 2);
-    qualityBox.addItem ("Clean Tape (unauditioned)", 3);
-    qualityBox.addItem ("Dirty Tape (unauditioned)", 4);
+    qualityBox.addItem ("Vintage Digital", 2);
+    qualityBox.addItem ("Clean Tape", 3);
+    qualityBox.addItem ("Dirty Tape", 4);
     qualityBox.onChange = [this] { setParam (ids::quality, float (qualityBox.getSelectedItemIndex())); };
     addAndMakeVisible (qualityBox);
+
+    for (size_t i = 0; i < fracture::kFactoryPresets.size(); ++i)
+        presetBox.addItem (fracture::kFactoryPresets[i].name, int (i) + 1);
+    presetBox.onChange = [this]
+    {
+        if (const int i = presetBox.getSelectedItemIndex(); i >= 0)
+            recallPreset (i);
+    };
+    prevPreset.onClick = [this] { stepPreset (-1); };
+    nextPreset.onClick = [this] { stepPreset (1); };
+    presetLabel.setText ("PRESET", juce::dontSendNotification);
+    presetLabel.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    for (juce::Component* c : { (juce::Component*) &presetLabel, (juce::Component*) &prevPreset,
+                                (juce::Component*) &presetBox, (juce::Component*) &nextPreset })
+        addAndMakeVisible (c);
 
     status.setFont (juce::FontOptions (12.0f));
     status.setColour (juce::Label::textColourId, juce::Colours::lightgrey);
     status.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (status);
 
-    setSize (820, 470);
+    setSize (820, 504);
     timerCallback();
     startTimerHz (30);
 }
@@ -117,6 +132,21 @@ void FractureEditor::setParam (const char* id, float plainValue)
     p->endChangeGesture();
 }
 
+void FractureEditor::recallPreset (int index)
+{
+    lastPreset = index;
+    proc.applyFactoryPreset (index);
+    timerCallback();
+}
+
+void FractureEditor::stepPreset (int delta)
+{
+    const int count = int (fracture::kFactoryPresets.size());
+    int from = proc.matchingFactoryPreset();
+    if (from < 0) from = lastPreset;
+    recallPreset (from < 0 ? (delta > 0 ? 0 : count - 1) : (from + delta + count) % count);
+}
+
 void FractureEditor::timerCallback()
 {
     for (auto* group : { primary.data(), random.data() })
@@ -140,13 +170,28 @@ void FractureEditor::timerCallback()
     if (qualityBox.getSelectedItemIndex() != q)
         qualityBox.setSelectedItemIndex (q, juce::dontSendNotification);
 
+    if (const int match = proc.matchingFactoryPreset(); match >= 0)
+    {
+        lastPreset = match;
+        if (presetBox.getSelectedItemIndex() != match)
+            presetBox.setSelectedItemIndex (match, juce::dontSendNotification);
+    }
+    else
+    {
+        const juce::String text = lastPreset >= 0
+            ? juce::String (fracture::kFactoryPresets[size_t (lastPreset)].name) + " (edited)"
+            : juce::String ("Custom settings");
+        if (presetBox.getText() != text)
+            presetBox.setText (text, juce::dontSendNotification);
+    }
+
     juce::StringArray notes;
     const double sr = proc.currentSampleRate.load();
     if (sr > 0.0) notes.add (juce::String (sr / 1000.0, 1) + " kHz");
     if (proc.qualityPending.load()) notes.add ("quality change waits for Freeze off");
     if (plain (ids::size) > 0.99f) notes.add ("delay mode: Density/Time set the delay, Seed taps tempo (unauditioned)");
     if (plain (ids::freeze) >= 0.5f) notes.add ("FROZEN");
-    notes.add ("P1 engineering build: Digital approved in P0; the other media await audition");
+    notes.add ("factory presets provisional until the owner's audition");
     status.setText (notes.joinIntoString ("  |  "), juce::dontSendNotification);
 }
 
@@ -155,6 +200,7 @@ void FractureEditor::paint (juce::Graphics& g)
     g.fillAll (background);
     auto area = getLocalBounds().reduced (10);
     auto header = area.removeFromTop (34);
+    area.removeFromTop (34);  // preset row
     g.setColour (accent);
     g.setFont (juce::FontOptions (24.0f, juce::Font::bold));
     g.drawText ("FRACTURE", header.removeFromLeft (200), juce::Justification::centredLeft);
@@ -172,6 +218,11 @@ void FractureEditor::resized()
 {
     auto area = getLocalBounds().reduced (10);
     area.removeFromTop (34);
+    auto presets = area.removeFromTop (34).reduced (0, 3);
+    presetLabel.setBounds (presets.removeFromLeft (70));
+    prevPreset.setBounds (presets.removeFromLeft (32));
+    presetBox.setBounds (presets.removeFromLeft (260).reduced (4, 0));
+    nextPreset.setBounds (presets.removeFromLeft (32));
     auto knobs = area.removeFromTop (330).reduced (8);
     const int cellW = knobs.getWidth() / 6;
     const int rowH = knobs.getHeight() / 2;

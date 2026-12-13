@@ -24,6 +24,20 @@ byte-identical). The owner's words, not measured by any test:
 
 Not reported on: Digital, and the host checks H1–H4 of the checklist.
 
+### Final owner acceptance (2026-12-13)
+
+Reported by the owner after auditioning 0.3.1-presets, which contains all of P1. Owner
+decisions, not measurements:
+
+| Item | Owner's verdict |
+|---|---|
+| AUTO GAIN | Approved |
+| Quality modes | All four approved: Digital, Vintage Digital, Clean Tape, Dirty Tape |
+| Dirty Tape saturation | Approved; it must be preserved |
+| Freeze | Accepted as consistent with upstream Beads. That consistency is the [Freeze investigation](P1-freeze-investigation.md)'s finding (source reading and measurement, no hardware module compared), not a listening result |
+
+Still not reported on: the host checks H1–H4 of the checklist.
+
 ## Summary
 
 The full output of the local test run is in [ctest-P1.txt](ctest-P1.txt) (macOS arm64,

@@ -5,6 +5,12 @@ the owner's guitar audition are kept apart.** The audition (below) is a subjecti
 verdict by the owner; it is not a measurement, and the measurements are not an
 audition.
 
+**Status at the 2026-12-13 consolidation.** P0 DSP approved by the owner. These bytes
+remain the regression reference for the engine with AUTO GAIN off (`p0_reference`).
+The musical reference for the whole product is now candidate 0.3.1-presets
+([ROADMAP.md](../ROADMAP.md#status-2026-12-13-p0-p1-and-the-factory-presets-approved)),
+which includes P1 and the factory presets.
+
 ## Owner audition: P0 approved (subjective)
 
 Reported by the owner on 2026-12-13, about the approved baseline below.

@@ -1,5 +1,5 @@
 # Licensing and provenance
-Status: proposed outbound license; upstream notices must be preserved. Repository is public; public visibility alone does not grant an open-source license.
+Status: proposed outbound license; upstream notices must be preserved. Repository is public; public visibility alone does not grant an open-source license. Unchanged at the 2026-12-13 consolidation: AGPL-3.0-only remains a proposal, not a decision, until the owner confirms it.
 
 - Intended free and open-source software, source and binaries, no licensing service.
 - Recommendation: AGPL-3.0-only for original FRACTURE application code and combined JUCE-based application on the open-source licensing path. Obtain owner confirmation and add the complete license before contributor/release distribution; do not label an unlicensed code drop as licensed. Reason: [JUCE license](https://github.com/juce-framework/JUCE/blob/master/LICENSE.md) states dual AGPLv3/commercial licensing. Verify the exact pinned JUCE version, SDKs, formats and bundled third-party obligations. This is a proposed engineering/licensing choice, not legal advice.

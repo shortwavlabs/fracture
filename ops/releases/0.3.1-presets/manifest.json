@@ -1,0 +1,74 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.3.1-presets",
+  "product_version": "0.3.1",
+  "created": "2026-12-13T22:13:09Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p1-presets-r2-candidate-20261213/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "ad866918a83d5e5d12097baa11958cd04643fec241b9172ba250ded50ddd8f95"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p1-presets-r2-candidate-20261213/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "f0212308081bde315127b837525db389c9421b38f13c3bcff7ec7feff7e0d449"
+    }
+  ],
+  "source": {
+    "commit": "38a86ac91c4eb63ebaeda772c2bfc8c11d9f8c3a",
+    "dirty": false,
+    "basis": "checkout",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS arm64 workstation (agent session); built from b95d28c (clean tree) at 2026-12-13T22:03:48-22:04:23Z; later commits add evidence, documents and test texts only; JUCE, eurorack and stmlib pinned by that source",
+    "command": "cmake --build build -j 8",
+    "configuration": "Release; arm64; macOS deployment target 11.0; ad-hoc linker signature",
+    "toolchain": [
+      "clang=Apple clang version 21.0.0 (clang-2100.4.1.1)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "ops/releases/0.3.1-presets/au.tree.txt",
+        "sha256": "2b7b2ae81538db90847a522c1116c72832d0a66d7f9bc100f69f8894189b807f"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.3.1-presets/vst3.tree.txt",
+        "sha256": "d6fba3780a3f50c59787c3b1432f08df14d93f3c3d5f690c01f9b07e3467d66e"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/auval-presets-r2.txt",
+        "sha256": "8ac07e45a8824e2fdbd03bacb694c9bd48f65298a48798e742e8017a142cf26f"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-au-presets-r2.txt",
+        "sha256": "4b617c84d1bf5825785e4c5f6dd628f229761e6a3f2b00db0cf40197912e4c6c"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-vst3-presets-r2.txt",
+        "sha256": "96b2fa3b43af746b1804e8c3d4c094d986e85df14274eb540a38a6048585922f"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/presets-r2.txt",
+        "sha256": "73ab88a508598718e1a055c32b69c2f59803b8710fa42229a4253459c628446f"
+      }
+    ]
+  }
+}
