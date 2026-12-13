@@ -138,7 +138,7 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
 - **Measured** (presets). In delay mode the loop switches from stable to self-oscillating
   over a narrow step of Feedback:
   - 0.20–0.25 in Digital at Density 0.03 (a 22 ms delay);
-  - 0.30–0.40 at Stutter's setting in Vintage Digital.
+  - 0.30–0.40 at 0.3.0 Stutter's setting (Density 0.15) in Vintage Digital.
   - Above the step the limiter holds the level and ducks the dry guitar, by up to 19 dB
     in Digital.
 - **Open.** The cause of that step. In Digital the feedback coefficient at 0.25 is only
@@ -327,11 +327,11 @@ the first pluck.
 - **Spread.** Standard deviation of 10 ms levels over 20–30 s, ignoring windows under
   −70 dBFS: a rough measure of how fragmented the texture is.
 
-| Preset (medium) | First, 0.3.0 | First, 0.3.1 | Developed, 0.3.0 | Developed, 0.3.1 | Spread, 0.3.1 |
-|---|---|---|---|---|---|
-| Shatter (Dirty Tape) | 7.82 | **0.22** | 14.25 | **2.50** | 15.2 dB |
-| Degraded Memory (Dirty Tape) | 13.54 | **0.52** | 13.75 | **2.00** | 14.6 dB |
-| Fracture (Digital), unchanged | 1.60 | 1.60 | 2.00 | 2.00 | 13.6 dB |
+| Preset (medium) | First, 0.3.0 | First, 0.3.1 | Developed, 0.3.0 | Developed, 0.3.1 | Spread, 0.3.0 | Spread, 0.3.1 |
+|---|---|---|---|---|---|---|
+| Shatter (Dirty Tape) | 7.82 | **0.22** | 14.25 | **2.50** | 15.6 dB | 15.2 dB |
+| Degraded Memory (Dirty Tape) | 13.54 | **0.52** | 13.75 | **2.00** | 13.8 dB | 14.6 dB |
+| Fracture (Digital), unchanged | 1.60 | 1.60 | 2.00 | 2.00 | 13.6 dB | 13.6 dB |
 
 The other presets: Tape Echo 0.08, Displacement 0.64, Celestial 1.80, Suspension 1.82,
 Resonance 0.04, Stutter 0.00. Afterglow shows nothing here: its Density, 0.50, sits in
@@ -340,6 +340,11 @@ this measurement turns off.
 
 - **Measured.** Once the first grain reads audio, the texture develops within about
   0.5–2 s for every preset. The late onset was the read position alone.
+- **Measured.** The spread does not show Shatter as more fragmented in 0.3.1 (15.6 dB
+  before, 15.2 dB after). The case that it differs more from Fracture rests on the source
+  laws: grains of 10–37 ms instead of about 20–60 ms, about 22 a second instead of 7, and
+  some reversed. Its Shape, 0.25, is unchanged. Whether it sounds distinct is for the
+  audition.
 - **Measured.** Shatter, other candidates (first, developed): Time 0.02 with everything
   else unchanged 3.02, 3.50; Density 0.85, Size 0.40, Shape 0.15, Time Random +23 %
   0.74, 2.25. Density 0.90 started fastest.
@@ -350,30 +355,45 @@ this measurement turns off.
 
 ### Stutter: a slapback, and what changes it
 
-- **Measured.** The 0.3.0 Stutter (Density 0.15, Shape 0.65, Feedback 0.25, Mix 0.22)
-  on a staccato pluck: one repeat 3 dB under the note, then the next 40 dB under. One
-  echo is a slapback. Shape 0.65 puts the gate's peak mid-period, which smears each
-  repeat into a swell.
-- **Measured** (pluck at 3 s, after the transition into delay mode). The 0.3.1 settings
-  (Density 0.87, Shape 0.20, Feedback 0.25), measured at Mix 0.30: repeats about 0, 6
-  and 28 dB under the note, each with an instant attack. Frozen after a phrase, the loop
-  is chopped: 19 dB between the loudest and quietest parts of each period. In the
-  qualification at Mix 0.25 the first repeat is 1.9 dB under the note, peak −2.8 dBFS,
-  +3.8 dB against Fracture.
-- **Measured.** Left of centre, Density 0.13 with Shape 0.25, Feedback 0.30 and Mix 0.40
-  gave four repeats within 5 dB of the note and a 35 dB chop when frozen. It peaked at
-  +0.7 dBFS 10 ms after the first pluck of a fresh instance, too early for any repeat.
-  Every left-of-centre candidate with Shape 0.25 or less peaked above 0 dBFS (+0.5 to
-  +1.9 dBFS), even at Feedback 0.10; with Shape 0.65 none did. Right of centre, Feedback
-  0.30 still peaked (+0.1 to +1.0 dBFS) and Feedback 0.25 did not (−1.6 dBFS at Mix
-  0.30). The no-clip criterion rules the others out, so the chosen setting gives fewer
+Repeat figures are for one staccato pluck at 196 Hz, at the preset's Mix, against the
+dry note. Where the pluck falls matters: a preset recall into delay mode starts a 1.5 s
+transition ([section 3](#3-delay-mode)), and plucks inside it read differently. The
+transition item under Open below covers that.
+
+- **Measured** (pluck 0.5 s after recall, inside the transition). The 0.3.0 Stutter
+  (Density 0.15, Shape 0.65, Feedback 0.25, Mix 0.22): one repeat 3 dB under the note,
+  then the next 40 dB under. One echo is a slapback. Not re-measured after the
+  transition.
+- **Source** (`delay_controller.h:77-81, 142-155`). Shape 0.65 puts the gate's peak
+  mid-period, which smears each repeat into a swell. Shape 0.2–0.4 gives an instant
+  attack.
+- **Measured** (pluck at 3 s, after the transition). The 0.3.1 settings (Density 0.87,
+  Shape 0.20, Feedback 0.25), measured at Mix 0.30: repeats about 0, 6 and 28 dB under
+  the note, each with an instant attack. Density 0.13, Shape 0.25, Feedback 0.30, Mix
+  0.40: +1, −3, −25 dB. No setting tried gives more than two clear feedback repeats
+  after the transition without reaching the feedback step ([section 4](#4-feedback)).
+- **Measured.** Frozen after a phrase, the loop is chopped. The loudest and quietest
+  parts of each period are 19 dB apart at the 0.3.1 settings, and 33–35 dB apart at
+  Density 0.13 with Shape 0.20–0.25. Moving right of centre cost chop depth, not
   repeats.
+- **Measured.** In the qualification at Mix 0.25, the first repeat is 1.9 dB under the
+  note, peak −2.8 dBFS, +3.8 dB against Fracture.
+- **Measured.** Left of centre, every candidate with Shape 0.45 or less peaked above
+  0 dBFS (+0.5 to +1.9 dBFS) 10 ms after the first pluck of a fresh instance, even at
+  Feedback 0.10. That is too early for any repeat. With Shape 0.65 none did. Right of
+  centre, Feedback 0.30 still peaked (+0.1 to +1.0 dBFS) and Feedback 0.25 did not
+  (−1.6 dBFS at Mix 0.30). The no-clip criterion rules the others out.
 - **Guitar.** A sustained beat repeat comes from Freeze, which loops the current slice
-  with the same chop. Feedback alone gives two or three clear repeats before the loop
-  runs into the step described in [section 4](#4-feedback).
-- **Open.** What makes the 10 ms peak on a fresh instance. Most likely the 1.5 s
-  transition into delay mode as the preset recalls, overlapping the first note. Not
-  investigated (timebox).
+  chopped by the same gate. Feedback alone gives two clear repeats. Without Freeze, a
+  recognisable stutter is only partly met; whether that is enough is the owner's call.
+- **Open.** Inside the first 1.5 s after a delay-mode preset recalls on a fresh instance,
+  three readings differ, all with the pluck there and none after it:
+  - the dry reference reads about −5 dB instead of about −19;
+  - the repeats read stronger: −5, −5, −4 dB instead of +1, −3, −25 at Density 0.13;
+  - low-Shape settings peak above 0 dBFS.
+
+  Probably one phenomenon, the transition overlapping the first note. Not investigated
+  (timebox).
 
 ## Unresolved questions, together
 
@@ -384,7 +404,8 @@ this measurement turns off.
 3. What causes the narrow feedback step at short delays.
 4. The remaining arm64 / x86-64 render differences.
 5. The effective buffer lengths of Vintage Digital and Clean Tape.
-6. What peaks above 0 dBFS 10 ms after the first note when a Stutter-like delay preset
-   with more feedback recalls on a fresh instance.
+6. The first 1.5 s after a delay-mode preset recalls on a fresh instance: an inflated
+   dry reference, stronger repeats and, at low Shape, peaks above 0 dBFS, all with the
+   first note inside the transition.
 7. Owner decisions, not technical questions: Dirty Tape's DC offset, the clip above
    0 dBFS in Digital, and the +2.5 dB bypass step at Mix 0.

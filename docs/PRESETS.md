@@ -171,11 +171,14 @@ Revised in 0.3.1 after the owner's audition, which heard a slapback.
   current slice, chopped the same way. Time picks the slice. Release Freeze to play on.
   Tapping Seed hands the delay to the tap clock
   ([Seed taps](#seed-taps-outstanding-observation)).
-- **Limitations.** Two or three clear repeats, not a long train. Settings with more
-  repeats (four within 5 dB of the note at Density 13 %, Feedback 30 %, Mix 40 %) peaked
-  above 0 dBFS just after the first note on a fresh instance, so they fail the no-clip
-  criterion ([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)).
-  No host tempo sync.
+- **Limitations.** Feedback gives two clear repeats, not a long train: no setting tried
+  gives more before the feedback step. The sustained stutter is Freeze's. Left of
+  centre (Density 13 %) the frozen loop is chopped deeper (35 dB against 19 dB), but
+  those settings peaked above 0 dBFS just after the first note on a fresh instance, so
+  they fail the no-clip criterion
+  ([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)). The
+  comment in `factory_presets.h` says about 150 ms; the measured taps are 125 and
+  160 ms. No host tempo sync.
 - **Verified.** First repeat 1.9 dB under the dry note. +3.8 dB, peak −2.8 dBFS. Frozen,
   each period's loudest and quietest parts are 19 dB apart (measured at Mix 30 %).
 
@@ -185,12 +188,17 @@ Revised in 0.3.1: the owner heard the grains arrive too late and too close to Fr
 
 - **Character.** Glitchy fragments of what was just played: about 22 random grains a
   second (Density 90 %), 10–37 ms long, some reversed (Size 38 %, near its shortest
-  point, with Size Random +23 %), with hard edges, read from the last 0–4.5 s (Time 0,
+  point, with Size Random +23 %), with hard edges (Shape 25 %, as before), read from
+  the last 0–4.5 s (Time 0,
   Time Random +14 %), in Dirty Tape's saturated buffer.
 - **Onset.** First wet output 0.22 s after the first note, fully developed by 2.5 s.
   0.3.0 read 7–22 s back in Dirty Tape's 32 s buffer (Time 40 %, Time Random +48 %): its
   first grain came 7.8 s after the first note
   ([DSP-BEHAVIOR.md, section 9](DSP-BEHAVIOR.md#9-wet-onset-and-rhythmic-repeats)).
+- **Not established.** Whether it sounds more fragmented and further from Fracture. The
+  grains are shorter (10–37 ms against about 20–60), about three times as frequent and
+  partly reversed, but the measured spread did not rise (15.6 to 15.2 dB). Shape is
+  unchanged. For the audition to decide.
 - **Playing.** Phrases and single notes. The fragments follow the playing.
 - **Freeze and Seed.** Freeze turns the last seconds into a fixed pool of fragments.
 - **Limitations.** Panel randomness only: no clocked slicing. With silence in, Dirty
@@ -394,7 +402,7 @@ by lowering their Mix instead.
   moderate repeats inside the ±4 dB window.
 - **Feedback runs away at short delays.** In delay mode the loop switches from stable
   to self-oscillating over a narrow step of Feedback: 20–25 % in Digital at Density 3 %
-  (a 22 ms delay), 30–40 % at Stutter's setting in Vintage Digital. Above the step, the
+  (a 22 ms delay), 30–40 % at 0.3.0 Stutter's setting (Density 15 %) in Vintage Digital. Above the step, the
   limiter holds the level and ducks the dry guitar. The cause is not established: the
   feedback law alone gives a loop gain far under one at 25 % (0.25² × 1.5 ≈ 0.09 in
   Digital). No DSP was changed for it; the presets keep well below it.
