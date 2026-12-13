@@ -7,8 +7,8 @@ This page holds automated verification only.
 
 This record is committed on `p1/presets` before the merges. The PRs are merged with merge
 commits, in order, so `main`'s tree equals the head of `p1/presets`. The build and tests
-below ran on `d11d36f`, which differs from that head only in documents: this page and one
-roadmap line.
+below ran on `d11d36f`, which differs from that head only in documents: this page and two
+lines of the roadmap.
 
 ## Build
 
