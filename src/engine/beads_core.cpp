@@ -9,6 +9,15 @@
 #include <new>
 
 #include "stmlib/utils/random.h"
+#include "beads/dsp/delay_line.h"
+
+// The delay buffer sizes assume these item sizes (beads/dsp/delay_line.h).
+// The overlay makes the 12-bit items portable; this proves it on each compiler.
+static_assert(sizeof(beads::Item<beads::RESOLUTION_16_BIT, 2>) == 4, "16-bit stereo item");
+static_assert(sizeof(beads::Item<beads::RESOLUTION_12_BIT, 2>) == 3, "12-bit stereo item");
+static_assert(sizeof(beads::Item<beads::RESOLUTION_12_BIT, 1>) == 3, "12-bit mono item pair");
+static_assert(sizeof(beads::Item<beads::RESOLUTION_8_BIT, 2>) == 2, "8-bit stereo item");
+static_assert(sizeof(beads::Item<beads::RESOLUTION_8_BIT, 1>) == 1, "8-bit mono item");
 
 #ifndef FRACTURE_RNG_PATCHED
 #error "BeadsCore needs the instance-safe stmlib random overlay (src/engine/overlay)"

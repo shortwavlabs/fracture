@@ -1,0 +1,5 @@
+# Hashed inputs must have the same bytes on every platform (Windows checkouts
+# would otherwise convert line endings).
+third_party/eurorack/** -text
+tests/fixtures/*.bin binary
+tests/fixtures/*.txt text eol=lf

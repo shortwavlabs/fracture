@@ -2,8 +2,6 @@
 // Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
-#include <pthread.h>
-
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -17,6 +15,9 @@
 
 // --- Audio-thread allocation counter (macOS malloc_logger hook) -----------------
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
+// macOS only: elsewhere the stress runs but allocations are NOT MEASURED.
+#if defined(__APPLE__)
+#include <pthread.h>
 extern "C" {
 typedef void(malloc_logger_t)(uint32_t type, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t);
 extern malloc_logger_t* malloc_logger;
@@ -28,6 +29,15 @@ static void CountAllocations (uint32_t type, uintptr_t, uintptr_t, uintptr_t, ui
     if ((type & 2u) != 0 && pthread_equal (pthread_self(), g_watched.load (std::memory_order_relaxed)))
         g_allocations.fetch_add (1, std::memory_order_relaxed);
 }
+static void watchThisThread() { g_watched.store (pthread_self()); g_allocations.store (0); }
+static void unwatch() { g_watched.store (nullptr); }
+static constexpr bool kCountsAllocations = true;
+#else
+static std::atomic<int> g_allocations { 0 };
+static void watchThisThread() {}
+static void unwatch() {}
+static constexpr bool kCountsAllocations = false;
+#endif
 
 static int g_failures = 0;
 #define CHECK(cond, ...)                                                        \
@@ -45,7 +55,7 @@ static void fillGuitar (juce::AudioBuffer<float>& b, double rate, int64_t& n)
     for (int i = 0; i < b.getNumSamples(); ++i, ++n)
     {
         const double t = double (n) / rate;
-        const float v = float (0.4 * std::exp (-std::fmod (t, 0.5) * 6.0) * std::sin (2.0 * M_PI * 196.0 * t));
+        const float v = float (0.4 * std::exp (-std::fmod (t, 0.5) * 6.0) * std::sin (juce::MathConstants<double>::twoPi * 196.0 * t));
         for (int ch = 0; ch < b.getNumChannels(); ++ch)
             b.setSample (ch, i, v);
     }
@@ -194,17 +204,21 @@ static void testAudioThreadAllocations (bool withEditor)
             p.processBlock (b, m);
         };
         for (int k = 0; k < 400; ++k) block (k);  // warm-up: first-touch thread-local storage
-        g_watched.store (pthread_self());
-        g_allocations.store (0);
+        watchThisThread();
         for (int k = 400; k < 4000; ++k) block (k);
         counted.store (g_allocations.load());
         // Positive control: must be seen. volatile stops clang eliding the malloc/free pair.
         void* volatile probe = std::malloc (64);
         control.store (g_allocations.load() - counted.load());
         std::free (probe);
-        g_watched.store (nullptr);
+        unwatch();
     });
     audio.join();
+    if (! kCountsAllocations)
+    {
+        std::printf ("  allocations: NOT MEASURED (the counter is macOS-only); stress ran, 3600 callbacks\n");
+        return;
+    }
     CHECK (control.load() >= 1, "positive control not counted: the counter is blind");
     CHECK (counted.load() == 0, "%d allocations on the audio thread", counted.load());
     std::printf ("  allocations in 3600 callbacks: %d (positive control seen: %s)\n", counted.load(),
@@ -234,14 +248,18 @@ int main (int argc, char** argv)
         const juce::MemoryBlock state = stateWithTestValues();
         return juce::File (argv[2]).replaceWithData (state.getData(), state.getSize()) ? 0 : 1;
     }
+#if defined(__APPLE__)
     malloc_logger = CountAllocations;
+#endif
     testLayoutsAndAudio();
     testStateRoundTrip();
     testP0State();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
+#if defined(__APPLE__)
     malloc_logger = nullptr;
+#endif
     std::printf (g_failures ? "%d FAILURES\n" : "all plug-in tests passed\n", g_failures);
     return g_failures ? 1 : 0;
 }

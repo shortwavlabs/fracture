@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Apple Silicon first (P0). Override on the command line for other targets.
+# macOS: Apple Silicon. Ignored on Windows and Linux (x86-64).
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the build runs on")
 
@@ -12,7 +12,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-option(FRACTURE_BUILD_PLUGIN "Build the JUCE plug-in and standalone app" ON)
+option(FRACTURE_BUILD_PLUGIN "Build the JUCE plug-in" ON)
 option(FRACTURE_BUILD_TESTS "Build the oracle and engine tests" ON)
 
 # --- Upstream Beads DSP (vendored byte-identical, see third_party/eurorack/UPSTREAM.md)
@@ -34,17 +34,30 @@ function(fracture_upstream_settings target)
     target_compile_definitions(${target} PUBLIC TEST)
     target_compile_options(${target} PRIVATE -w)
     set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(MSVC)
+        # M_PI for stmlib, and no-op GNU attributes (src/engine/compat).
+        target_compile_definitions(${target} PUBLIC _USE_MATH_DEFINES)
+        target_compile_options(${target} PUBLIC
+            /FI${CMAKE_CURRENT_SOURCE_DIR}/src/engine/compat/msvc_upstream.h)
+    endif()
 endfunction()
 
-# Unmodified upstream: the oracle.
-add_library(beads_pristine STATIC ${BEADS_SOURCES} ${UPSTREAM_DIR}/stmlib/utils/random.cc)
-target_include_directories(beads_pristine SYSTEM PUBLIC ${UPSTREAM_DIR})
-fracture_upstream_settings(beads_pristine)
+# Unmodified upstream: the oracle. Its variable-length arrays and packed
+# bitfields are GNU C++, so MSVC cannot build it (docs/P1-PLAN.md, A3).
+if(NOT MSVC)
+    add_library(beads_pristine STATIC ${BEADS_SOURCES} ${UPSTREAM_DIR}/stmlib/utils/random.cc)
+    target_include_directories(beads_pristine SYSTEM PUBLIC ${UPSTREAM_DIR})
+    fracture_upstream_settings(beads_pristine)
+endif()
 
 # Upstream plus the overlay in src/engine/overlay, which shadows the patched
-# headers. The overlay directory is the complete list of modified upstream files.
-add_library(beads_overlay STATIC ${BEADS_SOURCES}
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay/stmlib/utils/random.cc)
+# files. The overlay directory is the complete list of modified upstream files.
+set(OVERLAY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
+set(OVERLAY_SOURCES ${BEADS_SOURCES})
+list(REMOVE_ITEM OVERLAY_SOURCES ${UPSTREAM_DIR}/beads/dsp/processor.cc)
+add_library(beads_overlay STATIC ${OVERLAY_SOURCES}
+    ${OVERLAY_DIR}/beads/dsp/processor.cc
+    ${OVERLAY_DIR}/stmlib/utils/random.cc)
 target_include_directories(beads_overlay BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/engine/overlay)
 target_include_directories(beads_overlay SYSTEM PUBLIC ${UPSTREAM_DIR})
 fracture_upstream_settings(beads_overlay)
@@ -60,21 +73,31 @@ set_target_properties(fracture_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(FRACTURE_BUILD_TESTS)
     enable_testing()
-    add_executable(beads_oracle tests/beads_oracle.cpp)
-    target_link_libraries(beads_oracle PRIVATE beads_pristine)
-    target_include_directories(beads_oracle PRIVATE tests)
+    if(TARGET beads_pristine)
+        add_executable(beads_oracle tests/beads_oracle.cpp)
+        target_link_libraries(beads_oracle PRIVATE beads_pristine)
+        target_include_directories(beads_oracle PRIVATE tests)
+        target_compile_options(beads_oracle PRIVATE -UNDEBUG)
+    endif()
 
     add_executable(fracture_tests tests/engine_tests.cpp)
     target_link_libraries(fracture_tests PRIVATE fracture_engine)
     target_include_directories(fracture_tests PRIVATE tests)
     # Assertions stay on in every build type.
     target_compile_options(fracture_tests PRIVATE -UNDEBUG)
-    target_compile_options(beads_oracle PRIVATE -UNDEBUG)
 
-    set(ORACLE_DIR ${CMAKE_CURRENT_BINARY_DIR}/oracle)
-    add_test(NAME oracle_render COMMAND beads_oracle ${ORACLE_DIR})
-    add_test(NAME engine_tests COMMAND fracture_tests ${ORACLE_DIR})
-    set_tests_properties(engine_tests PROPERTIES DEPENDS oracle_render)
+    # Without a local oracle (MSVC), FRACTURE_FOREIGN_ORACLE names renders made by
+    # another platform's pristine build: the core is then measured against them,
+    # not required to match bit for bit (docs/P1-PLAN.md, A3/A4).
+    set(FRACTURE_FOREIGN_ORACLE "" CACHE PATH "Oracle renders from another platform")
+    if(TARGET beads_oracle)
+        set(ORACLE_DIR ${CMAKE_CURRENT_BINARY_DIR}/oracle)
+        add_test(NAME oracle_render COMMAND beads_oracle ${ORACLE_DIR})
+        add_test(NAME engine_tests COMMAND fracture_tests ${ORACLE_DIR})
+        set_tests_properties(engine_tests PROPERTIES DEPENDS oracle_render)
+    else()
+        add_test(NAME engine_tests COMMAND fracture_tests --foreign ${FRACTURE_FOREIGN_ORACLE})
+    endif()
 
     # The approved P0 sound, as digests of host-rate engine renders. Exact only
     # for the toolchain that wrote them; any other reports "not compared" (3),
@@ -92,12 +115,19 @@ endif()
 if(FRACTURE_BUILD_PLUGIN)
     add_subdirectory(third_party/JUCE EXCLUDE_FROM_ALL)
 
+    # No Standalone in the product (docs/PRD.md); AU exists only on macOS.
+    if(APPLE)
+        set(FRACTURE_FORMATS AU VST3)
+    else()
+        set(FRACTURE_FORMATS VST3)
+    endif()
+
     juce_add_plugin(Fracture
         COMPANY_NAME "Shortwav Labs"
         BUNDLE_ID com.shortwavlabs.fracture
         PLUGIN_MANUFACTURER_CODE SwLb
         PLUGIN_CODE Frct
-        FORMATS Standalone AU VST3
+        FORMATS ${FRACTURE_FORMATS}
         PRODUCT_NAME "FRACTURE"
         IS_SYNTH FALSE
         NEEDS_MIDI_INPUT FALSE
@@ -106,8 +136,6 @@ if(FRACTURE_BUILD_PLUGIN)
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
         AU_MAIN_TYPE kAudioUnitType_Effect
         VST3_CATEGORIES Fx Delay
-        MICROPHONE_PERMISSION_ENABLED TRUE
-        MICROPHONE_PERMISSION_TEXT "FRACTURE processes the audio from your interface input."
         COPY_PLUGIN_AFTER_BUILD FALSE)
 
     target_sources(Fracture PRIVATE

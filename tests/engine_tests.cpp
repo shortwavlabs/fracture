@@ -80,6 +80,34 @@ static bool LoadOracle(const std::string& dir, const std::string& name,
   return got == out->size();
 }
 
+// --foreign: the oracle renders were made by another platform's pristine build
+// (MSVC cannot build the pristine sources). The core is then measured against
+// them, and tests 2 and 3 use this binary's own core render as their reference.
+static bool g_foreign = false;
+
+static void PrintResidual(const std::vector<beads::FloatFrame>& a,
+                          const std::vector<beads::FloatFrame>& b) {
+  double err = 0.0, ref = 0.0, peak = 0.0;
+  const size_t n = std::min(a.size(), b.size());
+  for (size_t i = 0; i < n; ++i) {
+    const double dl = double(a[i].l) - b[i].l, dr = double(a[i].r) - b[i].r;
+    err += dl * dl + dr * dr;
+    ref += double(b[i].l) * b[i].l + double(b[i].r) * b[i].r;
+    peak = std::max(peak, std::max(std::fabs(dl), std::fabs(dr)));
+  }
+  std::printf("    residual %.1f dB re. reference RMS, peak %.3g, %zu vs %zu frames\n",
+              10.0 * std::log10(err / (ref + 1e-30) + 1e-30), peak, a.size(), b.size());
+}
+
+static bool LoadReference(const std::string& dir, const scenarios::Scenario& s,
+                          std::vector<beads::FloatFrame>* out) {
+  if (g_foreign) {
+    *out = RenderCore(s, 0x21, 0);
+    return true;
+  }
+  return LoadOracle(dir, s.name, out);
+}
+
 static bool Identical(const std::vector<beads::FloatFrame>& a,
                       const std::vector<beads::FloatFrame>& b, size_t* first_diff) {
   if (a.size() != b.size()) { *first_diff = 0; return false; }
@@ -103,9 +131,17 @@ static void TestCoreMatchesOracle(const std::string& dir) {
       continue;
     }
     size_t diff = 0;
-    const bool same = Identical(RenderCore(s), oracle, &diff);
+    const std::vector<beads::FloatFrame> core = RenderCore(s);
+    const bool same = Identical(core, oracle, &diff);
+    if (g_foreign) {
+      std::printf("  %-22s %s (MEASURED against another platform's oracle, not a bit-exact gate)\n",
+                  s.name.c_str(), same ? "identical" : "differs");
+      if (!same) PrintResidual(core, oracle);
+      continue;
+    }
     CHECK(same, "%s differs from upstream at frame %zu", s.name.c_str(), diff);
     std::printf("  %-22s %s\n", s.name.c_str(), same ? "identical" : "DIFFERENT");
+    if (!same) PrintResidual(core, oracle);
   }
 }
 
@@ -117,7 +153,10 @@ static void TestFillIndependence(const std::string& dir) {
     if (s.name != "digital_granular" && s.name != "dirty_tape_mono" &&
         s.name != "digital_delay") continue;
     std::vector<beads::FloatFrame> oracle;
-    if (!LoadOracle(dir, s.name, &oracle)) continue;
+    if (!LoadReference(dir, s, &oracle)) {
+      CHECK(false, "missing oracle render %s", s.name.c_str());
+      continue;
+    }
     size_t diff = 0;
     CHECK(Identical(RenderCore(s, 0x21, 0xFF), oracle, &diff),
           "%s with 0xFF fill differs at frame %zu", s.name.c_str(), diff);
@@ -131,7 +170,7 @@ static void TestInstanceIsolation(const std::string& dir) {
   const auto all = scenarios::All();
   const auto& s = all[1];  // digital_random_mono: all four randomizers active
   std::vector<beads::FloatFrame> oracle;
-  if (!LoadOracle(dir, s.name, &oracle)) { CHECK(false, "no oracle"); return; }
+  if (!LoadReference(dir, s, &oracle)) { CHECK(false, "no oracle"); return; }
 
   // Interleaved on one thread: A and B alternate blocks.
   {
@@ -469,7 +508,12 @@ static void TestDeferredQualityChange() {
 }
 
 int main(int argc, char** argv) {
-  const std::string dir = argc > 1 ? argv[1] : "oracle";
+  int arg = 1;
+  if (argc > arg && std::string(argv[arg]) == "--foreign") {
+    g_foreign = true;
+    ++arg;
+  }
+  const std::string dir = argc > arg ? argv[arg] : "oracle";
   TestCoreMatchesOracle(dir);
   TestFillIndependence(dir);
   TestInstanceIsolation(dir);

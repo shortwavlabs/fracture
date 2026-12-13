@@ -5,13 +5,27 @@ Baseline: Beads DSP and stmlib at the revisions pinned in
 `f4cfa769`, stmlib `e3bd7c9c`). The vendored copy is byte-identical to upstream
 (`SHA256SUMS`, `scripts/verify-upstream.sh`). This file lists every change to upstream
 code, every firmware behaviour FRACTURE reproduces outside upstream code, and every
-deliberate omission. Last updated 2026-12-13 (P0).
+deliberate omission. Last updated 2026-12-13 (P1A: portability overlays).
 
-## 1. Modified upstream source: one file pair
+## 1. Modified upstream source
 
 | File | Change | Reason |
 |---|---|---|
 | `stmlib/utils/random.h`, `random.cc` | `Random::rng_state_` becomes `static thread_local` (marker `FRACTURE_RNG_PATCHED`) | Instance safety |
+| `beads/dsp/processor.cc` (P1) | The four variable-length arrays in `Process()` become fixed arrays of 24 frames, the firmware's `kMaxCodecBlockSize`; FRACTURE passes at most 12 | Portability: MSVC rejects VLAs |
+| `beads/dsp/delay_line.h` (P1) | The two 12-bit `Item` specializations keep their pair of 12-bit samples in 3 explicit bytes (`FracturePacked12x2`) instead of GCC packed bitfields | Portability: MSVC lays out those bitfields in 4 bytes, so the delay buffer, sized for 3, would overflow (memory corruption in Vintage Digital and Clean Tape) |
+
+Each change is marked `FRACTURE MODIFICATION` in the file. `src/engine/beads_core.cpp`
+asserts every `Item` size at compile time, so a compiler with another layout fails to
+build instead of running.
+
+**Evidence for the P1 portability changes** (macOS arm64, Apple clang 21, 2026-12-13):
+`TestCoreMatchesOracle` stays bit-identical to the unmodified upstream in all 8
+scenarios, including the two 12-bit media and 0xFF-filled memory; the 72 frozen P0
+reference renders (`tests/fixtures/p0-reference.txt`) are unchanged. CI repeats the
+oracle comparison on Linux (GCC). MSVC cannot build the unmodified upstream at all, so on
+Windows the overlay is measured against the Linux oracle renders
+([P1 plan](P1-PLAN.md), A3–A4).
 
 The modified copies live in `src/engine/overlay/` and shadow the vendored headers
 (the overlay include directory comes first). The overlay directory is the complete
@@ -84,7 +98,7 @@ state store what the panel shows.
 | Output gate, monophonic mode | Configurable | Fixed off | — |
 | Pot smoothing at start-up | Glides from 0 at power-on | Snapped to the current value at prepare | Avoids a start-up sweep |
 | Captured buffer in saved state | Lost at power-off | Not saved; Freeze and Seed are released on restore | A restored session never opens frozen on an empty buffer |
-| Variable-length arrays in upstream code | Accepted by GCC/clang | Unchanged | Blocks MSVC; a Windows build needs a narrow patch (P1+) |
+| Variable-length arrays and packed bitfields in upstream code | Accepted by GCC/clang | Overlay patches (section 1) | Patched in P1 for MSVC |
 
 ## 5. Host integration (original FRACTURE code)
 
