@@ -4,6 +4,7 @@
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -12,6 +13,7 @@
 #include <vector>
 
 #include "engine.h"
+#include "resampler.h"
 #include "scenarios.h"
 
 using fracture::BeadsCore;
@@ -298,29 +300,36 @@ static bool AllFinite(const Render& r, float* peak) {
 
 // --- 5. Host block-size independence ---------------------------------------------
 
+static const double kHostRates[] = {44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0};
+
 static void TestBlockSizeIndependence() {
-  std::printf("host block-size independence\n");
-  for (double rate : {48000.0, 44100.0, 96000.0}) {
-    for (Quality q : {Quality::kDigital, Quality::kDirtyTape}) {
+  std::printf("host block-size independence: 6 rates x 4 media, blocks 1024/32/1/0-37/random 0-2047\n");
+  for (double rate : kHostRates) {
+    for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
+      const Quality q = Quality(qi);
       EngineSettings s = GuitarDefault();
       s.quality = q;
       const auto x = Guitar(rate, 2.0);
       Render ref;
       bool first = true;
-      for (int variant = 0; variant < 4; ++variant) {
+      for (int variant = 0; variant < 5; ++variant) {
         Engine e;
         e.Prepare(rate, s, true);
         uint32_t lcg = 99;
         auto sizes = [&](size_t call) {
           switch (variant) {
-            case 0: return 512;
-            case 1: return 1;
-            case 2: return int(call % 3 == 0 ? 0 : 37);  // includes empty blocks
+            case 0: return 1024;
+            case 1: return 32;
+            case 2: return 1;
+            case 3: return int(call % 3 == 0 ? 0 : 37);  // includes empty blocks
             default: lcg = lcg * 1664525u + 1013904223u; return int(lcg >> 21);  // 0..2047
           }
         };
         Render r = RunEngine(e, x, nullptr, s, sizes);
         CHECK(e.fifo_errors() == 0, "fifo errors %llu", (unsigned long long)e.fifo_errors());
+        bool finite = true;
+        for (size_t i = 0; i < r.l.size(); ++i) finite = finite && std::isfinite(r.l[i]) && std::isfinite(r.r[i]);
+        CHECK(finite, "%.0f Hz quality %d variant %d: non-finite output", rate, qi, variant);
         if (first) { ref = r; first = false; continue; }
         CHECK(r.l == ref.l && r.r == ref.r, "%.0f Hz quality %d variant %d differs",
               rate, int(q), variant);
@@ -333,7 +342,7 @@ static void TestBlockSizeIndependence() {
 
 static void TestLatencyAndBypass() {
   std::printf("latency, dry path through the rate bridge, bypass\n");
-  for (double rate : {48000.0, 44100.0, 88200.0, 96000.0}) {
+  for (double rate : kHostRates) {
     for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
       const Quality q = Quality(qi);
       // Mix fully dry, no reverb: upstream output is 0.75 * dry (processor.cc),
@@ -388,6 +397,106 @@ static void TestLatencyAndBypass() {
         exact = exact && rb.l[i] == g[i - size_t(lat)] && rb.r[i] == g[i - size_t(lat)];
       CHECK(exact, "%.0f Hz q%d bypass is not the delayed input", rate, qi);
     }
+  }
+}
+
+// --- 6b. The rate bridge: response, pitch, drift, aliasing ----------------------
+
+// Complex amplitude of the |f| Hz component of y[from, to).
+static std::complex<double> Tone(const std::vector<float>& y, double f, double rate,
+                                 size_t from, size_t to) {
+  std::complex<double> acc = 0.0;
+  for (size_t i = from; i < to; ++i)
+    acc += double(y[i]) * std::polar(1.0, -2.0 * M_PI * f * double(i) / rate);
+  return acc * (2.0 / double(to - from));
+}
+
+static void TestRateBridge() {
+  std::printf("rate bridge (Digital, Mix 0: output = 0.75 x input through host -> 48 kHz -> host)\n");
+  EngineSettings s;
+  s.pots.mix = 0.0f;
+  s.pots.reverb = 0.0f;
+  s.pots.feedback = 0.0f;
+  auto sine = [](double f, double rate, double seconds, double amp) {
+    std::vector<float> x(size_t(rate * seconds));
+    for (size_t i = 0; i < x.size(); ++i) x[i] = float(amp * std::sin(2.0 * M_PI * f * double(i) / rate));
+    return x;
+  };
+  for (double rate : kHostRates) {
+    if (rate == 48000.0) continue;  // direct: covered by the oracle tests
+    // Frequency response re. 0.75: flat to 75% of the lower Nyquist frequency
+    // (16.5 kHz at 44.1 kHz, else 18 kHz). Above, the bridge's filter (cut at
+    // 90% of it: 19.8 kHz, else 21.6 kHz) rolls off by design; reported only.
+    const double flat_to = 0.75 * std::min(rate, 48000.0) / 2.0;
+    double lo = 0.0, hi = 0.0;
+    char line[256];
+    int len = std::snprintf(line, sizeof(line), "  %6.0f Hz  response dB:", rate);
+    for (double f : {20.0, 100.0, 1000.0, 5000.0, 10000.0, 15000.0, 18000.0, 20000.0}) {
+      Engine e;
+      e.Prepare(rate, s, true);
+      const auto x = sine(f, rate, 0.5, 0.25);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; });
+      const size_t from = size_t(rate * 0.1);
+      const double db = 20.0 * std::log10(std::abs(Tone(r.l, f, rate, from, r.l.size())) / (0.75 * 0.25));
+      if (f <= flat_to) {
+        lo = std::min(lo, db);
+        hi = std::max(hi, db);
+      }
+      len += std::snprintf(line + len, sizeof(line) - size_t(len), " %+.3f", db);
+    }
+    std::printf("%s (at 20, 100, 1k, 5k, 10k, 15k, 18k, 20k Hz)\n", line);
+    CHECK(lo > -0.01 && hi < 0.01, "%.0f Hz: response %.3f..%.3f dB to %.0f Hz, want within 0.01 dB", rate, lo, hi, flat_to);
+    // Pitch: phase of a 1 kHz tone at 1 s and at 9 s.
+    {
+      Engine e;
+      e.Prepare(rate, s, true);
+      const auto x = sine(1000.0, rate, 10.0, 0.25);
+      Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 512; });
+      const size_t w = size_t(rate * 0.5);
+      const double a = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 1.0), size_t(rate * 1.0) + w));
+      const double b = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 9.0), size_t(rate * 9.0) + w));
+      const double df = std::remainder(b - a, 2.0 * M_PI) / (2.0 * M_PI * 8.0);
+      const double cents = 1200.0 * std::log2(1.0 + df / 1000.0);
+      std::printf("           1 kHz pitch error %+.6f cents\n", cents);
+      CHECK(std::fabs(cents) < 0.1, "%.0f Hz: pitch error %.4f cents", rate, cents);
+    }
+  }
+  // Drift: 10 minutes at 44.1 kHz in irregular blocks; the output's delay
+  // re. the input, from the phase of a 1 kHz tone, must not move.
+  {
+    const double rate = 44100.0;
+    Engine e;
+    e.Prepare(rate, s, true);
+    const auto x = sine(1000.0, rate, 600.0, 0.25);
+    uint32_t lcg = 7;
+    Render r = RunEngine(e, x, nullptr, s, [&](size_t) { lcg = lcg * 1664525u + 1013904223u; return int(lcg >> 22); });
+    const size_t w = size_t(rate * 0.5);
+    const double a = std::arg(Tone(r.l, 1000.0, rate, size_t(rate * 1.0), size_t(rate * 1.0) + w));
+    const double b = std::arg(Tone(r.l, 1000.0, rate, x.size() - w, x.size()));
+    const double samples = -std::remainder(b - a, 2.0 * M_PI) / (2.0 * M_PI) * rate / 1000.0;
+    std::printf("  10 minutes at 44.1 kHz, blocks 0..1023: delay moved %+.6f samples, fifo errors %llu\n",
+                samples, (unsigned long long)e.fifo_errors());
+    CHECK(std::fabs(samples) < 0.01 && e.fifo_errors() == 0, "drift %.4f samples", samples);
+  }
+  // Aliasing, each direction of the bridge alone: a tone above the lower
+  // Nyquist frequency must not fold back into the band.
+  struct Case { double in, out, f; };
+  for (const Case& c : {Case{96000.0, 48000.0, 30000.0}, Case{96000.0, 48000.0, 26000.0},
+                        Case{192000.0, 48000.0, 40000.0}, Case{48000.0, 44100.0, 23000.0},
+                        Case{88200.0, 48000.0, 30000.0}}) {
+    fracture::Resampler rs;
+    rs.Prepare(c.in, c.out);
+    std::vector<float> y;
+    y.reserve(size_t(c.out * 1.1));
+    for (size_t i = 0; i < size_t(c.in); ++i) {
+      beads::FloatFrame f;
+      f.l = f.r = float(0.5 * std::sin(2.0 * M_PI * c.f * double(i) / c.in));
+      rs.Push(f, [&](beads::FloatFrame o) { y.push_back(o.l); });
+    }
+    const double alias = c.out - c.f;
+    const double db = 20.0 * std::log10(std::abs(Tone(y, alias, c.out, y.size() / 4, y.size())) / 0.5 + 1e-12);
+    std::printf("  %6.0f -> %5.0f Hz: %5.0f Hz tone folds to %5.0f Hz at %6.1f dB\n", c.in, c.out, c.f, alias, db);
+    CHECK(db < (c.f - c.out / 2 < 0.06 * c.out ? -40.0 : -90.0), "alias %.1f dB", db);
   }
 }
 
@@ -597,6 +706,7 @@ int main(int argc, char** argv) {
   TestPotLaws();
   TestBlockSizeIndependence();
   TestLatencyAndBypass();
+  TestRateBridge();
   TestStability();
   TestBehaviour();
   TestQualificationMatrix();

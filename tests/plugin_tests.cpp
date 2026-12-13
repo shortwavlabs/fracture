@@ -3,6 +3,7 @@
 // (proposed AGPL-3.0-only); see docs/LICENSING.md.
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -308,6 +309,81 @@ static void testFirstCallbackAllocations()
     run ("after a repeated prepare, a new audio thread");
 }
 
+// C3 and C6: callback times, report only (a shared CI runner's numbers are
+// not the product's). Steady state at 48 kHz in 64- and 32-frame blocks with
+// automation; and every one of the 12 media changes, whose callback clears
+// and re-initialises the recorded buffer.
+static void testCallbackTiming()
+{
+    std::printf ("callback times (Release build, this machine; report only)\n");
+    using clock = std::chrono::steady_clock;
+    for (int block : { 64, 32 })
+    {
+        FractureProcessor p;
+        p.prepareToPlay (48000.0, block);
+        juce::AudioBuffer<float> b (2, block);
+        juce::MidiBuffer m;
+        int64_t n = 0;
+        std::vector<double> times;
+        const int callbacks = int (30.0 * 48000.0 / block);
+        times.reserve (size_t (callbacks));
+        for (int k = 0; k < callbacks; ++k)
+        {
+            if (k % 50 == 0) setParam (p, ids::size, float ((k / 50) % 10) / 10.0f);
+            fillGuitar (b, 48000.0, n);
+            const auto t0 = clock::now();
+            p.processBlock (b, m);
+            times.push_back (std::chrono::duration<double, std::micro> (clock::now() - t0).count());
+        }
+        std::vector<double> sorted (times.begin() + 100, times.end());  // after the first callbacks
+        std::sort (sorted.begin(), sorted.end());
+        double mean = 0.0;
+        for (double t : sorted) mean += t;
+        mean /= double (sorted.size());
+        const double period = 1e6 * block / 48000.0;
+        std::printf ("  48 kHz / %d (period %.0f us), Digital, 30 s: mean %.1f us (%.1f%%), p99 %.1f, "
+                     "max %.1f us (%.1f%%); first callback %.1f us\n", block, period, mean, 100.0 * mean / period,
+                     sorted[size_t (0.99 * double (sorted.size()))], sorted.back(), 100.0 * sorted.back() / period,
+                     times.front());
+
+        // Second pass: caches flushed (128 MB written) before every callback
+        // while the change is pending, so the clear runs from cold memory.
+        std::vector<unsigned char> flush (size_t (128) << 20);
+        for (bool cold : { false, true })
+        {
+        double worst = 0.0;
+        for (int from = 0; from < 4; ++from)
+            for (int to = 0; to < 4; ++to)
+            {
+                if (from == to) continue;
+                setParam (p, ids::quality, float (from));
+                for (int k = 0; k < int (48000 / block); ++k) { fillGuitar (b, 48000.0, n); p.processBlock (b, m); }
+                CHECK (p.activeQuality.load() == from, "medium %d not active", from);
+                setParam (p, ids::quality, float (to));
+                double at_switch = -1.0, others = 0.0;
+                for (int k = 0; k < int (48000 / block); ++k)
+                {
+                    fillGuitar (b, 48000.0, n);
+                    if (cold && p.qualityPending.load())
+                        for (size_t i = 0; i < flush.size(); i += 64) flush[i] = (unsigned char) (flush[i] + 1);
+                    const int before = p.activeQuality.load();
+                    const auto t0 = clock::now();
+                    p.processBlock (b, m);
+                    const double t = std::chrono::duration<double, std::micro> (clock::now() - t0).count();
+                    if (before != p.activeQuality.load()) at_switch = t; else others = std::max (others, t);
+                }
+                CHECK (at_switch >= 0.0, "medium %d -> %d did not switch", from, to);
+                if (! cold)
+                    std::printf ("    %d -> %d: switching callback %.1f us (%.1f%%), others max %.1f us\n",
+                                 from, to, at_switch, 100.0 * at_switch / period, others);
+                worst = std::max (worst, at_switch);
+            }
+        std::printf ("  worst media change at 48 kHz / %d%s: %.1f us = %.1f%% of the period\n",
+                     block, cold ? ", caches flushed" : "", worst, 100.0 * worst / period);
+        }
+    }
+}
+
 static void testEditorSnapshot (const char* path)
 {
     std::printf ("editor snapshot -> %s\n", path);
@@ -339,6 +415,7 @@ int main (int argc, char** argv)
     testP0State();
     testAuParameterOrder();
     testFirstCallbackAllocations();
+    testCallbackTiming();
     testAudioThreadAllocations (false);
     testAudioThreadAllocations (true);
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
