@@ -1,6 +1,8 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
 
+**P0 approved 2026-12-13** by the owner's guitar audition (Logic Pro 13, AU, 48 kHz / 64 samples); [evidence](evidence/P0-verification.md). The P0 timeboxes below are history. Current work: [P1 plan](P1-PLAN.md).
+
 ## Today: four timeboxes
 1. **P0A / 60–90 min — source & first render:** pin source/dependency revisions, license inventory, standalone native processor test with synthetic input, record build commands and one audible reference. If desktop portability blocks progress, isolate the smallest build issue; do not redesign DSP.
 2. **P0B / 90–150 min — JUCE:** reuse known project scaffold only when licensed for publication. Build standalone macOS arm64, support mono/stereo routing; start at 48 kHz digital mode; wrap safe fixed-block rendering and get wet sound. Aim for 44.1 kHz bridge before end of day. Test clean bypass and default settings.
@@ -20,9 +22,9 @@ If blocked: preserve the smallest working result and report which gate failed. N
 ## Christmas release
 | Dates | Gate |
 |---|---|
-| Dec 14–16 | P1: all quality modes and rates, tap/delay, full controls/state; tests before UI |
+| Dec 14–16 | P1: cross-platform builds and CI (macOS AU/VST3, Windows VST3, Linux VST3; no Standalone), AUTO GAIN and upstream input conditioning, all quality modes and rates 44.1–192 kHz, RT and host findings, tap/delay, full controls/state; a new macOS audition candidate; tests before UI |
 | Dec 17–19 | P2: distinct original pedal enclosure, Blender master, exported assets/GLB and JUCE integration per current skills; native editor remains a test path |
-| Dec 20–21 | P3: candidate build; Mac AU/VST3/standalone, Windows if tested; pluginval/auval and representative host tests; owner audition. Test 44.1–192 kHz, state, automation, quality/freeze transitions, CPU, install/upgrade. |
+| Dec 20–21 | P3: candidate build; macOS AU/VST3, Windows VST3, Linux VST3, each only if qualified; pluginval/auval and representative host tests; owner audition. Test 44.1–192 kHz, state, automation, quality/freeze transitions, CPU, install/upgrade. |
 | Dec 22–23 | P4: candidate seal, source build docs, preset bank, attribution/third-party notices, license, immutable artifact checksums, platform signing/notarization and packaging where required; final candidate review |
 | Dec 24 | P5: publish approved free candidate and exact corresponding source; if gates fail, defer or explicitly reduce supported formats/platforms. |
 
