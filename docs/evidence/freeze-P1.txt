@@ -5,8 +5,10 @@ freeze (48 kHz, wet only; chord for 40 s, Freeze 40-60 s, then a 1 kHz probe)
   vintage  probe ignored while frozen: yes; wet RMS -29.6 dBFS before, -28.6 (5-10 s) and -28.4 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -89.3 dB frozen, -12.7 dB after release; fluctuation 10.5 dB
   clean    probe ignored while frozen: yes; wet RMS -29.0 dBFS before, -35.3 (5-10 s) and -35.2 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -96.7 dB frozen, -12.7 dB after release; fluctuation 8.5 dB
   dirty    probe ignored while frozen: yes; wet RMS -29.8 dBFS before, -37.0 (5-10 s) and -36.7 (15-20 s) frozen; TIME followed: yes; 1 kHz probe -93.4 dB frozen, -36.5 dB after release; fluctuation 7.9 dB
-  texture plug-in default  digital   9.9 dB -27.8 dBFS  vintage   9.4 dB -28.7 dBFS  clean   9.9 dB -35.4 dBFS  dirty   7.9 dB -36.8 dBFS
-  texture slow regular     digital  35.9 dB -30.3 dBFS  vintage  35.8 dB -31.3 dBFS  clean  33.9 dB -38.0 dBFS  dirty  33.7 dB -39.4 dBFS
-  texture long random      digital   2.8 dB -23.8 dBFS  vintage   2.8 dB -26.6 dBFS  clean   2.8 dB -30.5 dBFS  dirty   2.9 dB -32.7 dBFS
-  texture fast regular     digital   0.3 dB -28.1 dBFS  vintage   0.4 dB -28.7 dBFS  clean   0.4 dB -35.5 dBFS  dirty   0.3 dB -37.1 dBFS
-  texture smooth           digital   0.2 dB -21.8 dBFS  vintage   0.2 dB -24.6 dBFS  clean   1.8 dB -28.1 dBFS  dirty   0.2 dB -30.6 dBFS
+  texture plug-in default      digital   9.9 dB -27.8 dBFS [ -37 -37 -38 -37 ]  vintage   9.4 dB -28.7 dBFS [ -39 -36 -38 -40 ]  clean   9.9 dB -35.4 dBFS [ -48 -45 -44 -45 ]  dirty   7.9 dB -36.8 dBFS [ -54 -47 -46 -46 ]
+  texture slow regular         digital  35.9 dB -30.3 dBFS [ -40 -40 -40 -40 ]  vintage  35.8 dB -31.3 dBFS [ -42 -39 -40 -42 ]  clean  33.9 dB -38.0 dBFS [ -50 -48 -46 -47 ]  dirty  33.7 dB -39.4 dBFS [ -55 -50 -49 -48 ]
+  texture long random          digital   2.8 dB -23.8 dBFS [ -26 -27 -27 -28 ]  vintage   2.8 dB -26.6 dBFS [ -29 -30 -30 -31 ]  clean   2.8 dB -30.5 dBFS [ -34 -34 -34 -35 ]  dirty   2.9 dB -32.7 dBFS [ -37 -36 -37 -36 ]
+  texture fast regular         digital   0.3 dB -28.1 dBFS [ -54 -44 -35 -50 ]  vintage   0.4 dB -28.7 dBFS [ -54 -42 -34 -52 ]  clean   0.4 dB -35.5 dBFS [ -59 -50 -40 -58 ]  dirty   0.3 dB -37.1 dBFS [ -62 -54 -43 -58 ]
+  texture long regular         digital   0.2 dB -21.8 dBFS [ -36 -24 -24 -24 ]  vintage   0.2 dB -24.6 dBFS [ -39 -27 -26 -26 ]  clean   1.8 dB -28.1 dBFS [ -47 -31 -30 -30 ]  dirty   0.2 dB -30.6 dBFS [ -45 -33 -32 -32 ]
+  texture long regular TR.70   digital   3.2 dB -22.2 dBFS [ -26 -26 -26 -25 ]  vintage   3.3 dB -23.8 dBFS [ -27 -26 -27 -28 ]  clean   3.3 dB -23.9 dBFS [ -28 -27 -27 -27 ]  dirty   3.2 dB -24.0 dBFS [ -28 -27 -28 -28 ]
+  texture long regular TR.85   digital   3.5 dB -24.4 dBFS [ -27 -28 -28 -28 ]  vintage   3.3 dB -23.9 dBFS [ -28 -27 -27 -27 ]  clean   3.5 dB -24.3 dBFS [ -28 -28 -28 -28 ]  dirty   3.4 dB -24.6 dBFS [ -28 -28 -28 -28 ]

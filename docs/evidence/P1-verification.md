@@ -24,19 +24,19 @@ byte-identical). The owner's words, not measured by any test:
 
 Not reported on: Digital, and the host checks H1–H4 of the checklist.
 
+## Summary
+
 The full output of the local test run is in [ctest-P1.txt](ctest-P1.txt) (macOS arm64,
 Release, source identical to the candidate's). Figures quoted below come from it unless
 another source is named.
 
-## Summary
-
 | Area | State |
 |---|---|
-| P0 baseline | Untouched: `auditions/p0-approved-20261213/` and the installed P0 AU still match their recorded tree digests (AU `e0b82f88…`, checked after the P1 validation runs) |
+| P0 baseline | Untouched: `auditions/p0-approved-20261213/` matches its recorded tree digests. For the audition the P0 AU was moved to `~/FRACTURE-P0-aside/` (tree `e0b82f88…`, verified) and the P1 candidate installed in its place |
 | Digital (approved in P0) | Renders bit-identical to P0 at all six rates. Behaviour changes outside the renders: input above 0 dBFS is now hard-clipped (upstream), the tail reported to the host is 40 s, a second prepare renders as the first. **Owner decision needed on the clip** (B7) |
-| Vintage Digital, Clean Tape | Renders bit-identical to P0. Not yet auditioned |
-| Dirty Tape | Differs from P0 by design (upstream input soft clip, P1B): residual −21 dB, a DC offset and a −55 dBFS floor in silence. **Owner decision needed** |
-| AUTO GAIN | Built, default off, bit-identical to the unmodified upstream gain stage, switches without a step |
+| Vintage Digital, Clean Tape | Renders bit-identical to P0. Owner audition: "sounds great" |
+| Dirty Tape | Differs from P0 by design (upstream input soft clip, P1B): residual −21 dB, a DC offset and a −55 dBFS floor in silence. Owner audition: preserve its added saturation; the DC offset is still open |
+| AUTO GAIN | Built, default off, bit-identical to the unmodified upstream gain stage, switches without a step. Approved by the owner |
 | Cross-platform | Builds, tests and pluginval pass on macOS arm64, Linux x86-64 and Windows x86-64 in CI at `721c55a` and at `8e65505` (source identical to the candidate's) |
 | Real time | No allocation in steady state; exactly one per new audio thread on macOS (documented); the slowest callback seen at 48 kHz / 64 took about 2.3 % of the period |
 | Candidate | `0.2.0-p1`, AU and VST3, preserved and validated (auval, pluginval strictness 10). Not installed |
@@ -301,10 +301,13 @@ hold little sound. In Dirty Tape the −55 dBFS floor alone keeps the output abo
 
 1. Merge authorization for PR #1 (`p0/beads-juce`, head `587e363`).
 2. The outbound licence: AGPL-3.0-only is proposed, not yet confirmed.
-3. ~~Dirty Tape's input soft clip~~: **decided by the owner after the audition: preserve
-   the P1 character.** The input stage stays as auditioned (no DC blocker, no return to P0).
+3. Dirty Tape's input soft clip: **after the audition the owner said Dirty Tape "sounds
+   particularly good because of its additional saturation. Preserve this character."**
+   It stays as auditioned; no return to P0. Still open: whether to remove the clip's DC
+   offset (the −55 dBFS floor in silence) while keeping its saturation. Unless the owner
+   decides otherwise, the default is to leave the offset as auditioned.
 4. Input clipping above 0 dBFS in Digital (B7): keep upstream, or pass Digital's input
    unclipped as P0 did.
-5. ~~AUTO GAIN~~: **approved by the owner after the audition**, as auditioned (upstream
-   behaviour, including its gain after silence and on the dry path).
+5. AUTO GAIN: **"approved" by the owner after the audition.** It stays as auditioned.
+   The owner did not comment specifically on its gain after silence or on the dry path.
 6. The +2.5 dB level change on bypass at Mix 0 (upstream kept).

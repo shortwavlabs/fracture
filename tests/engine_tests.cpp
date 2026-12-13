@@ -811,30 +811,46 @@ static void TestFreeze() {
   // Texture of the frozen sound for a few settings (reported, not checked):
   // fluctuation as above, after 40 s of the chord, frozen for 10 s. Windows of
   // 50 ms cannot see faster amplitude modulation (a buzz at the grain rate).
-  struct Look { const char* name; float density, size, shape; };
+  // In brackets: the level near each of the chord's four notes (100 ms windows,
+  // about 10 Hz wide), in dB: how much of the frozen sound is the chord.
+  struct Look { const char* name; float density, size, shape, time_random = 0.5f; };
   const Look looks[] = {
-    {"plug-in default", 0.90f, 0.55f, 0.40f},  // sparse random grains: intermittent
-    {"slow regular", 0.25f, 0.55f, 0.40f},     // one short grain at a time: gaps
+    {"plug-in default", 0.90f, 0.55f, 0.40f},  // short, irregular grains: the level jumps
+    {"slow regular", 0.25f, 0.55f, 0.40f},     // short grains with gaps
     {"long random", 0.90f, 0.75f, 0.70f},
     {"fast regular", 0.10f, 0.55f, 0.40f},
-    {"smooth", 0.25f, 0.75f, 0.70f},           // long, overlapping, soft grains
+    {"long regular", 0.25f, 0.75f, 0.70f},     // long, overlapping, soft grains
+    // With the Time randomizer centred, every frozen grain starts at the same
+    // place in the held buffer; off centre, grains start at random places.
+    {"long regular TR.70", 0.25f, 0.75f, 0.70f, 0.70f},
+    {"long regular TR.85", 0.25f, 0.75f, 0.70f, 0.85f},
   };
+  const double partials[] = {110.0, 164.81, 220.0, 277.18};
   const size_t fill = on, stop = on + size_t(10.0 * rate);
   const std::vector<float> fill_in(chord.begin(), chord.begin() + long(stop));
   for (const Look& k : looks) {
-    std::printf("  texture %-15s", k.name);
+    std::printf("  texture %-19s", k.name);
     for (int q = 0; q < fracture::kNumQualities; ++q) {
       EngineSettings s = base();
       s.quality = Quality(q);
       s.pots.density = k.density; s.pots.size = k.size; s.pots.shape = k.shape;
+      s.pots.time_random = k.time_random;
       std::vector<float> x = fill_in;
       for (size_t i = fill; i < x.size(); ++i) x[i] = 0.0f;
       Engine e;
       e.Prepare(rate, s, true);
       const Render r = RunEngine(e, x, nullptr, s, [](size_t) { return 256; },
                                  [&](size_t pos, EngineSettings& cur) { cur.freeze = pos >= fill; });
-      std::printf("  %s %5.1f dB %5.1f dBFS", media[q], Fluctuation(r.l, fill + size_t(2.0 * rate), stop, rate),
-                  Db(Rms(std::vector<float>(r.l.begin() + long(fill + size_t(2.0 * rate)), r.l.end()))));
+      const size_t from = fill + size_t(2.0 * rate);
+      std::printf("  %s %5.1f dB %5.1f dBFS [", media[q], Fluctuation(r.l, from, stop, rate),
+                  Db(Rms(std::vector<float>(r.l.begin() + long(from), r.l.end()))));
+      for (double f : partials) {  // energy near f, 100 ms windows (about 10 Hz wide)
+        const size_t w = size_t(0.1 * rate);
+        double acc = 0.0, n = 0.0;
+        for (size_t i = from; i + w <= stop; i += w, n += 1.0) acc += std::norm(Tone(r.l, f, rate, i, i + w));
+        std::printf(" %.0f", 10.0 * std::log10(acc / n + 1e-24));
+      }
+      std::printf(" ]");
     }
     std::printf("\n");
   }
