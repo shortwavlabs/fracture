@@ -149,8 +149,14 @@ if(FRACTURE_BUILD_TESTS)
     add_executable(fracture_p0_reference tests/p0_reference.cpp)
     target_link_libraries(fracture_p0_reference PRIVATE fracture_engine)
     target_include_directories(fracture_p0_reference PRIVATE tests)
+    # One digest file per CPU architecture (see tests/p0_reference.cpp).
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        set(FRACTURE_P0_DIGESTS p0-reference-x86_64.txt)
+    else()
+        set(FRACTURE_P0_DIGESTS p0-reference.txt)
+    endif()
     add_test(NAME p0_reference COMMAND fracture_p0_reference check
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/p0-reference.txt)
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/${FRACTURE_P0_DIGESTS})
     set_tests_properties(p0_reference PROPERTIES SKIP_RETURN_CODE 3)
 endif()
 

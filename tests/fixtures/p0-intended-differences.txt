@@ -1,4 +1,24 @@
-# Media whose renders may differ from the frozen P0 reference, and why.
-# Format: <medium> <reason>. Every other medium must stay bit-identical.
-# Each entry needs a measurement and an attribution (docs/P1-PLAN.md, B1).
-dirty P1B: the firmware's input soft clip for Dirty Tape (manual-gain path, AUTO GAIN off). With it disabled in a diagnostic build, all 72 renders match P0 (2026-12-13).
+# Renders allowed to differ from the frozen P0 reference (p0-reference.txt),
+# each pinned to the exact digest it must have instead. Every other render must
+# stay bit-identical to P0. Same toolchain as p0-reference.txt.
+#   medium <name> <reason>   why that medium's renders changed
+#   <key> <digest>           the intended render, digest as p0-reference.txt
+medium dirty P1B: the firmware's input soft clip for Dirty Tape (AUTO GAIN off, unity manual gain). Residual about -21 dB re. P0 at 48 kHz; with that soft clip disabled in a diagnostic build, all 72 renders match P0. Digests pinned at the P1B commit (2026-12-13).
+defaults/dirty/44100 639224224f9bfc1e
+defaults/dirty/48000 caee7afda6d0e926
+defaults/dirty/88200 47d5db0aaa73925e
+defaults/dirty/96000 5cfca94e85ac170e
+defaults/dirty/176400 b06938c9556f3d61
+defaults/dirty/192000 8482b889bf1ce17e
+busy/dirty/44100 ba4fc31f1541eca3
+busy/dirty/48000 7e5df86c0d5b4d86
+busy/dirty/88200 690943f734d17d1d
+busy/dirty/96000 e46bb6345a66651b
+busy/dirty/176400 36d6b5a525fb83ac
+busy/dirty/192000 ec2168c2c6e19b55
+delay_freeze_seed/dirty/44100 61cbf1cbe3973756
+delay_freeze_seed/dirty/48000 535c77d052274769
+delay_freeze_seed/dirty/88200 eaa4ad2f966b5ada
+delay_freeze_seed/dirty/96000 9925e7430f0b7e46
+delay_freeze_seed/dirty/176400 ffc09a5e39e10e1a
+delay_freeze_seed/dirty/192000 6f71fc818144a878

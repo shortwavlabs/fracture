@@ -9,12 +9,15 @@
 //   fracture_p0_reference check <digests> [dir] compare; residuals against renders in dir
 //
 // check also reads <digests directory>/p0-intended-differences.txt: lines
-// "<medium> <reason>". A listed medium may differ (reported as INTENDED, with
-// its residual when renders are given); any other difference fails.
+// "medium <name> <reason>" and "<key> <digest>". A render that differs from P0
+// passes (INTENDED, with its residual when renders are given) only if its key is
+// listed with exactly that digest; any other difference fails.
 //
-// Digests are FNV-1a 64 of the interleaved float32 output. They are exact for
-// the toolchain that wrote them (the header names it); another compiler or CPU
-// is compared against its own oracle instead (see docs/P1-PLAN.md).
+// Digests are FNV-1a 64 of the interleaved float32 output, one file per CPU
+// architecture (the header names the toolchains that wrote it): arm64 clang
+// contracts a*b+c into fused multiply-adds, x86-64 builds do not. A build is
+// compared whenever its architecture matches; a file for another architecture
+// is NOT COMPARED (exit 3). See docs/evidence/P1A-cross-platform.md.
 
 #include <cmath>
 #include <cstdint>
@@ -22,6 +25,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -121,6 +125,14 @@ std::string Key(const Case& c, int q, double rate) {
   return std::string(c.name) + "/" + kQualityNames[q] + "/" + std::to_string(int(rate));
 }
 
+const char* Arch() {
+#if defined(__aarch64__) || defined(_M_ARM64)
+  return "arm64";
+#else
+  return "x86_64";
+#endif
+}
+
 std::string Toolchain() {
   std::ostringstream t;
 #if defined(__APPLE__)
@@ -130,11 +142,7 @@ std::string Toolchain() {
 #else
   t << "linux";
 #endif
-#if defined(__aarch64__) || defined(_M_ARM64)
-  t << "-arm64";
-#else
-  t << "-x86_64";
-#endif
+  t << "-" << Arch();
 #if defined(__clang__)
   t << "-clang" << __clang_major__;
 #elif defined(_MSC_VER)
@@ -178,7 +186,8 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  std::map<std::string, std::string> intended;  // medium -> reason
+  std::set<std::string> intended;                // "<key> <digest>"
+  std::map<std::string, std::string> reasons;    // medium -> reason
   if (!write) {
     std::string path = argv[2];
     const size_t slash = path.find_last_of("/\\");
@@ -188,11 +197,15 @@ int main(int argc, char** argv) {
     std::string line;
     while (std::getline(f, line)) {
       if (line.empty() || line[0] == '#') continue;
-      const size_t space = line.find(' ');
-      intended[line.substr(0, space)] = space == std::string::npos ? "" : line.substr(space + 1);
+      std::istringstream l(line);
+      std::string first, second, rest;
+      l >> first >> second;
+      std::getline(l, rest);
+      if (first == "medium") reasons[second] = rest.empty() ? "" : rest.substr(1);
+      else intended.insert(first + " " + second);
     }
   }
-  const bool comparable = write || want_toolchain == Toolchain();
+  const bool comparable = write || want_toolchain.find(std::string("-") + Arch()) != std::string::npos;
   if (write) std::printf("# toolchain %s\n", Toolchain().c_str());
   int differ = 0, total = 0, as_intended = 0;
   for (const Case& c : kCases) {
@@ -214,7 +227,7 @@ int main(int argc, char** argv) {
         }
         const bool same = want.count(key) && want[key] == digest;
         if (same) continue;
-        const bool listed = intended.count(kQualityNames[q]) != 0;
+        const bool listed = intended.count(key + " " + digest) != 0;
         if (listed) ++as_intended; else ++differ;
         std::printf("%s: %s (%s vs %s)", listed ? "INTENDED" : "differs", key.c_str(), digest,
                     want.count(key) ? want[key].c_str() : "missing");
@@ -242,7 +255,9 @@ int main(int argc, char** argv) {
                 want_toolchain.c_str(), Toolchain().c_str(), differ, total);
     return 3;
   }
-  for (const auto& i : intended) std::printf("intended difference, %s: %s\n", i.first.c_str(), i.second.c_str());
+  if (want_toolchain != Toolchain())
+    std::printf("digests written by %s, compared on %s\n", want_toolchain.c_str(), Toolchain().c_str());
+  for (const auto& r : reasons) std::printf("intended difference, %s: %s\n", r.first.c_str(), r.second.c_str());
   if (differ) {
     std::printf("%d of %d renders differ from P0 unexpectedly (%d as intended)\n", differ, total, as_intended);
   } else {
