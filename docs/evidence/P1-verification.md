@@ -19,7 +19,7 @@ another source is named.
 | Vintage Digital, Clean Tape | Renders bit-identical to P0. Not yet auditioned |
 | Dirty Tape | Differs from P0 by design (upstream input soft clip, P1B): residual −21 dB, a DC offset and a −55 dBFS floor in silence. **Owner decision needed** |
 | AUTO GAIN | Built, default off, bit-identical to the unmodified upstream gain stage, switches without a step |
-| Cross-platform | Builds and tests pass on macOS arm64, Linux x86-64 and Windows x86-64 in CI 49137836554 (`721c55a`). For the current head see [CI](#ci-runs) |
+| Cross-platform | Builds, tests and pluginval pass on macOS arm64, Linux x86-64 and Windows x86-64 in CI at `721c55a` and at `8e65505` (source identical to the candidate's) |
 | Real time | No allocation in steady state; exactly one per new audio thread on macOS (documented); worst callback 1.9 % of the period at 48 kHz / 64 |
 | Candidate | `0.2.0-p1`, AU and VST3, preserved and validated (auval, pluginval strictness 10). Not installed |
 
@@ -126,24 +126,32 @@ Across the runs on this machine the worst figures varied between about 20 and 27
 | 49139783030 | `6972938` | pass | **fail**: `p0_reference` (x86 Dirty Tape digests not yet pinned) and `engine_tests` (see correction below) | skipped (needs Linux) |
 | 49140585611 | `29658d1` | pass | **fail**: `engine_tests` | skipped |
 | 49141862036, 49142706871 | `df42647`, `a8cd7ba` | cancelled by the next push | | |
-| 49143606371 | `8e65505` | _pending_ | _pending_ | _pending_ |
+| 49143606371 | `8e65505` (source identical to the candidate's) | pass: 5 of 5 suites, auval, pluginval AU and VST3 | pass: 5 of 5, pluginval VST3, glibc 2.35 | pass: 4 of 4 suites (MSVC builds no oracle), pluginval VST3 |
 
 **Correction.** At run 49139783030 I first reported that Linux failed "as expected" on the
 unpinned x86-64 Dirty Tape digests. That was incomplete: `engine_tests` failed too, in
 that run and in 49140585611, on "random max dirty: silent". The qualification case ran
 8 s, less than the 32 s Dirty Tape buffer; with the randomizers at maximum some seeds read
 only the still-empty buffer. A local seed sweep (arm64) found 5 of 40 seeds silent after
-8 s and none after 40 s. `df42647` runs that case for 40 s and judges the last 8 s. It has
-not yet been seen to pass on x86-64.
+8 s and none after 40 s. `df42647` runs that case for 40 s and judges the last 8 s; it
+passed on all three platforms in run 49143606371.
+
+At `8e65505` the 72 render digests are identical between Linux and Windows, and between
+macOS CI (clang 17) and the local build (clang 21). On both x86-64 platforms 54 renders
+match the x86-64 P0 reference and the 18 Dirty Tape renders match their pinned P1B
+digests. On Linux and Windows the rate-bridge figures (response, pitch, drift, spurs)
+equal the arm64 ones to the printed precision. CI's callback times (shared virtual
+machines, report only): Linux worst media change 74.6 µs (5.6 % of the period at
+48 kHz / 64).
 
 | ID | Evidence |
 |---|---|
 | A1 | CI builds from a fresh checkout with submodules: AU and VST3 on macOS 15 arm64 (Apple clang 17), VST3 on Linux (Ubuntu 22.04 container, GCC 11, glibc 2.35 baseline) and Windows Server 2025 (MSVC 19.52, Visual Studio 18) |
 | A2 | Portability patches are in the overlay and listed in [UPSTREAM-MODIFICATIONS.md](../UPSTREAM-MODIFICATIONS.md) §1 (VLAs, zero-size arrays, 12-bit packing, division by zero in the delay controller). The overlay core is bit-identical to the unmodified upstream in the 8 oracle scenarios on macOS and Linux |
-| A3 | All tests run on all three platforms. MSVC cannot build the unmodified upstream (VLAs, packed bitfields): Windows measures its core against Linux's oracle renders (`FRACTURE_FOREIGN_ORACLE`), not as a bit-exact gate. At `721c55a` all 8 scenarios were identical. The unmodified gain stage (B2) is not built with MSVC either, so B2 runs on macOS and Linux only |
+| A3 | All tests run on all three platforms. MSVC cannot build the unmodified upstream (VLAs, packed bitfields): Windows measures its core against Linux's oracle renders (`FRACTURE_FOREIGN_ORACLE`), not as a bit-exact gate. At `721c55a` and `8e65505` all 8 scenarios were identical. The unmodified gain stage (B2) is not built with MSVC either, so B2 runs on macOS and Linux only |
 | A4 | See [Residuals between platforms](#residuals-between-platforms) |
 | A5 | The `malloc_logger` checks are macOS-only, and also off under sanitizers; elsewhere they print "NOT MEASURED" |
-| A6 | pluginval 1.0.4, pinned by SHA-256 per platform in the workflow, strictness 10: VST3 passed on all three, AU on macOS; auval passed on macOS (all at `721c55a`) |
+| A6 | pluginval 1.0.4, pinned by SHA-256 per platform in the workflow, strictness 10: VST3 passed on all three, AU on macOS; auval passed on macOS (at `721c55a` and `8e65505`) |
 | A7 | Test and validation steps run after a failure (`success() \|\| failure()`); `p0_reference` exits 3, a failure, when it cannot compare. A skipped Windows job is reported here as not run, never as a pass |
 
 ### Residuals between platforms
@@ -172,8 +180,8 @@ library are a candidate, not verified. Granular processing with random grain sch
 amplifies any difference, so bit-identity across architectures is not achievable without
 changing the DSP. Each architecture therefore has its own reference file
 (`tests/fixtures/p0-reference.txt`, `p0-reference-x86_64.txt`), and P1B's Dirty Tape
-digests are pinned for both. The x86-64 Dirty Tape digests come from Linux only; Windows
-is expected to match (it matched Linux on all 72 P0 renders) but has not yet run them.
+digests are pinned for both. Pinned from Linux, the x86-64 Dirty Tape digests also
+match on Windows (run 49143606371).
 
 ## P1B: AUTO GAIN and input conditioning
 
@@ -219,9 +227,17 @@ measurements, not specifications.
 
 ### Sanitizers
 
-_Pending: TSan and ASan + UBSan at the candidate's source._ Earlier runs (before
-`76b0c6e`) were clean: all suites under ASan + UBSan, and engine and plug-in tests under
-TSan, with no reports.
+At `8e65505` (source identical to the candidate's), `build-san/`, RelWithDebInfo, Apple
+clang 21, all 5 suites, including the two-instance stress test:
+
+| Sanitizer | Flags | Result |
+|---|---|---|
+| ThreadSanitizer | `-fsanitize=thread` | 5 of 5 pass, no report (a report makes the process exit 66, failing the test) |
+| AddressSanitizer + UndefinedBehaviorSanitizer | `-fsanitize=address,undefined -fno-sanitize-recover=all` | 5 of 5 pass, no report (any report aborts) |
+
+LeakSanitizer is not available on macOS arm64 and did not run. Under the sanitizers the
+allocation counters are off (their allocators bypass `malloc_logger`) and callback times
+are not meaningful. These runs are separate from the real-time measurements.
 
 ## P1D: host behaviour
 
