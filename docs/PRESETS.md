@@ -213,7 +213,7 @@ because its Mix of 60 % lowers the dry path and its grains are sparse.
   white noise produces with no comb at all. The comb was then measured by
   autocorrelation, and found at C2, not C3
   ([evidence/presets-P1-review.txt](evidence/presets-P1-review.txt)). The values did not
-  change.
+  change, and the owner kept the preset as corrected (2026-12-13).
 
 ### 9. Suspension
 
@@ -292,6 +292,10 @@ Four presses were right in every case measured; two or three were not. The cause
 established: it may be upstream's tap clock, which would behave the same on the
 module, or this plug-in's handling of Seed. Nothing was changed. While tapping, the
 delay presets stayed safe (finite, peaks −8.7 and −7.7 dBFS, no silence).
+
+Owner's decision (2026-12-13): not investigated yet; a later timeboxed investigation,
+30 minutes at first. Its starting point is the press-count table in `engine_tests`
+("Stutter at Density 50 %").
 
 ## Qualification
 
@@ -404,11 +408,14 @@ Not covered by this record: Windows and Linux builds of this source (CI runs on 
 pull request), a DAW session save and reopen, and any listening. The listening is in
 [PRESET-AUDITION-CHECKLIST.md](PRESET-AUDITION-CHECKLIST.md).
 
-## Deferred decisions
+## Owner decisions (2026-12-13)
 
-For the owner, after the audition:
-
-- **Host program list.** Expose the ten presets to hosts as programs (adds a VST3
-  "Program" parameter and fixes the order permanently), or keep the editor-only list.
-- **The bank itself.** Keep, retune or replace any preset. Change the default, which
-  stays Fracture.
+- **Default.** Fracture stays the default preset.
+- **Host program list.** Deferred until the final preset-management development. The
+  list stays in the editor only, and `getNumPrograms()` stays 1.
+- **Resonance.** Kept, with its corrected description and measured behaviour.
+- **Seed taps.** Not to be investigated yet. Recorded as a later timeboxed
+  investigation, with a 30-minute initial limit.
+- **The bank.** The owner auditions all ten presets in Logic Pro, Suspension in all
+  four media, and gives feedback on each. Keep, retune or replace follows from that.
+- **Blender.** No Blender development until the preset audition is complete.

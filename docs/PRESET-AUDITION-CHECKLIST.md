@@ -31,19 +31,25 @@ ditto auditions/p1-presets-candidate-20261213/AU/FRACTURE.component ~/Library/Au
 python3 scripts/tree-manifest.py ~/Library/Audio/Plug-Ins/Components/FRACTURE.component > /dev/null
 ```
 
-It prints `99477c3429f4…` (the candidate). Open Logic. The plug-in should show version
-0.3.0, with a PRESET row under the title. If Logic still shows 0.2.0, rescan the AU in
-Logic's Plug-in Manager.
+It prints `99477c3429f4…` (the candidate). Open Logic. The plug-in should show a PRESET
+row under the title: that is the sign the candidate is loaded. If Logic still shows
+0.2.0, rescan the AU in Logic's Plug-in Manager. `auval` can go on reporting the old
+version for a while after a swap (the system's component cache), so the digest is the
+check of what is installed.
 
 To put P1 back, with Logic closed (the candidate stays preserved in `auditions/`):
 
 ```bash
-mv ~/Library/Audio/Plug-Ins/Components/FRACTURE.component ~/.Trash/FRACTURE-0.3.0-candidate.component
+mv ~/Library/Audio/Plug-Ins/Components/FRACTURE.component ~/.Trash/FRACTURE-0.3.0-presets-$(date +%Y%m%d-%H%M%S).component
 ```
 
 ```bash
 mv ~/FRACTURE-P1-aside/FRACTURE.component ~/Library/Audio/Plug-Ins/Components/ && rmdir ~/FRACTURE-P1-aside
 ```
+
+Then the digest command above prints `7798643588e6…` again. These steps were rehearsed
+on 2026-12-13: install, then rollback, gave back P1 byte for byte (same tree digest),
+removed the aside folder, and left the candidate's copy intact in the Trash.
 
 ## The selector
 
@@ -108,5 +114,6 @@ knobs back. If you try it, note what you hear here: ______
 | # | Decision | Answer |
 |---|---|---|
 | D1 | Keep, retune or replace each preset (the table above) | |
-| D2 | Expose the presets to hosts as programs (adds a VST3 "Program" parameter; the order becomes permanent), or keep the editor-only list | |
-| D3 | Keep Fracture as the default | |
+| D2 | Expose the presets to hosts as programs (adds a VST3 "Program" parameter; the order becomes permanent), or keep the editor-only list | Deferred until the final preset-management development (owner, 2026-12-13) |
+| D3 | Keep Fracture as the default | Yes (owner, 2026-12-13) |
+| D4 | Resonance, with its corrected description | Kept (owner, 2026-12-13) |

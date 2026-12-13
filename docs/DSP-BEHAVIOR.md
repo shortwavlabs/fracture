@@ -1,0 +1,268 @@
+# FRACTURE DSP behaviour: what is established
+
+This page gathers what preset development and the Freeze investigation established about
+the DSP FRACTURE wraps: upstream Beads at eurorack `f4cfa76`, under
+`third_party/eurorack/beads/dsp/`. Upstream DSP is unchanged apart from the portability
+patches in [UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md). This page records
+behaviour; it changes nothing. The detailed records are:
+
+- [PRESETS.md](PRESETS.md), with [presets-P1.txt](evidence/presets-P1.txt) and
+  [presets-P1-review.txt](evidence/presets-P1-review.txt)
+- [P1-freeze-investigation.md](evidence/P1-freeze-investigation.md), with
+  [freeze-P1.txt](evidence/freeze-P1.txt)
+- [P1-verification.md](evidence/P1-verification.md), for the input stage, bypass and tails
+
+Every statement carries one of four labels:
+
+| Label | Meaning |
+|---|---|
+| **Source** | Read in the pinned code (file and line given) or in the Beads manual (marked "manual"). The code governs where the two differ |
+| **Measured** | Measured in FRACTURE's tests, on macOS arm64 at 48 kHz unless stated, with the record named. The stimuli are synthetic: a plucked-string phrase, a strummed chord, bursts and noise. No real guitar |
+| **Guitar** | What it means for playing guitar through FRACTURE. Inference unless it says measured; only the owner's audition can confirm it |
+| **Open** | Not established |
+
+Knob values are raw positions from 0 to 1. The editor shows them as percentages.
+
+## 1. Signal path and media
+
+- **Source.** Each medium runs its own core at a fixed rate: Digital 48 kHz, Vintage
+  Digital 32 kHz, Clean Tape and Dirty Tape 24 kHz (`processor.cc:46-49`). FRACTURE
+  bridges the host rate to it with its own resamplers.
+- **Source.** Mix law (`processor.cc:211-215`): dry = (1 − m)(1 + m) · 0.75 and
+  wet = m(2 − m) · 1.5. Fully dry, the output is 0.75 × the input (−2.5 dB). The wet
+  fades over 0.75 s when entering or leaving delay mode.
+- **Source.** Wow and flutter exist only in Dirty Tape.
+- **Measured** ([P1-verification.md](evidence/P1-verification.md), D2). At Mix 0, engaging
+  bypass raises the level by about 2.5 dB. Upstream is kept; the owner's decision is open.
+- **Measured** (P1, B7). Input above 0 dBFS is clipped, as in upstream with AUTO GAIN
+  off:
+  - hard clip at full scale in Digital and Vintage Digital;
+  - a dynamic soft clip in Clean Tape once the input peaks above about −3.3 dBFS;
+  - always a soft clip in Dirty Tape: `0.95 · SoftClip(x + 0.05) − 0.05`, from
+    `gain_control.cc`.
+- **Measured** (P1). Dirty Tape's soft clip turns silence into a small negative input. Its
+  tape model replays that as a constant floor: −55 dBFS RMS in P1's tail test, and
+  −62 dBFS with Fracture's settings in the preset runs. The two tests' conditions differ;
+  see each record. The owner keeps the
+  saturation ("Preserve this character"). Removing the DC offset is still open.
+- **Measured** (P1, B3). AUTO GAIN also boosts the dry path. A −6 dBFS pluck after 30 s
+  of silence peaked at +15.6 dBFS in its first 100 ms, unclipped: upstream's automatic
+  path has no clip.
+- **Measured** (P1, C1). Latency is constant per rate: 85, 92, 166, 180, 327 and 355
+  samples at 44.1, 48, 88.2, 96, 176.4 and 192 kHz.
+- **Guitar.** A guitar through an interface cannot exceed 0 dBFS; a plug-in before
+  FRACTURE can. With silence in, Dirty Tape leaves a faint floor rather than digital
+  silence.
+
+## 2. Granular mode
+
+- **Source** (`trigger_generator.cc:42, 265-279`). Density sets the grain triggers:
+  - below 0.48, regular grains at 130.81 · 2^(−192d/12) Hz: 130.81 (C3) fully left,
+    halving every 0.0625 of the knob, 8.2 a second at 0.25. One semitone is 1/192 ≈
+    0.0052 of the knob;
+  - above 0.52, random grains at half that rate, mirrored: 65.4 a second on average fully
+    right, 21.6 at 0.90, 7.1 at 0.80;
+  - between 0.48 and 0.52, no grains.
+- **Source** (`granular_player.h:97-104`). Grain length from Size (s):
+  - below s = 1/3 the grains play reversed, and they get longer towards fully left;
+  - at s = 1/3 they are shortest, 2^(−9) × 4 s ≈ 7.8 ms;
+  - above 1/3 they lengthen again, up to 4 s.
+  - At Size 0.05 a reversed grain lasts about 0.68 s.
+  - The manual describes Size as running from about 30 ms near 11 o'clock to 4 s.
+- **Source** (`granular_player.h:116-122`). Each new grain's amplitude is
+  1/√(active grains + 1).
+- **Source** (`delay_grain.h:72-100`). A grain starts a distance behind the write head
+  set by Time and its randomizer. With Time Random centred, every grain starts at the
+  same distance.
+- **Measured, with an inferred mechanism** ([presets-P1-review.txt](evidence/presets-P1-review.txt)).
+  - Regular, long, reversed grains started every T make a comb at 1/(2T). Each output
+    moment sums the newest audio at points 2T apart (inference from the reverse
+    playback).
+  - At Density 0 and Size 0.05 (the Resonance preset) that is 65.4 Hz (C2). White noise
+    in gives an output autocorrelation of 0.41 at 15.29 ms.
+  - A first comb test, against the midpoints between harmonics of 130.8 Hz, read about
+    0 dB because those midpoints are themselves harmonics of 65.4 Hz. An earlier
+    "10.8 dB comb depth" was only the ripple of a noise spectrum. Both are withdrawn.
+- **Measured** (presets). Pitch at 0.93 and 0.07 gives exactly +12 and −12 semitones.
+  With a 220 Hz tone in, Celestial's octave measured −3.7 dB and Displacement's 110 Hz
+  +2.4 dB, each against the fundamental.
+- **Guitar.** Resonance's comb pitch is set by Density, not by what is played: one
+  semitone per 0.0052 of the knob. Each note swells backwards for about the grain's
+  length.
+
+## 3. Delay mode
+
+- **Source** (`processor.cc:37, 113-118`). Delay mode turns on when Size goes above 0.99
+  and off when it falls below 0.98, through a 1.5 s transition.
+- **Source** (`delay_controller.cc:217-232`). With Seed Mode Continuous, Density sets the
+  delay:
+  - the delay is max delay × 2^(−|d − 0.5| × 18), so the further from centre, the
+    shorter, down to 1/512 of the medium's maximum at either end;
+  - right of centre a second tap at 0.77 of the delay is faded in.
+- **Source** (`delay_controller.cc:313-346`). Time multiplies the delay by 1 to 16, in
+  integer steps with a short crossfade between neighbours.
+- **Source** (`delay_controller.h:77-81, 142-155`). Shape gates each repeat with an
+  envelope that runs once per delay period:
+  - at 0 the gate is fully open; up to 0.2 it blends towards a triangle;
+  - above 0.2 it is a triangle whose peak moves through each period: at the start
+    (instant attack, then a decay over the whole period) at 0.2–0.4, the middle at 0.6,
+    and the end (a slow swell, then a cut) at 1.
+- **Measured** ([PRESETS.md](PRESETS.md)). The shortest delay is 20 ms in Digital and
+  40–70 ms in the other media. Tape Echo (Density 0.82) repeats near 320 and 410 ms;
+  Stutter (0.15, Vintage Digital) every 200 ms.
+- **Guitar.** Delay mode cannot make high, bell-like combs. Echoes start at slapback
+  length.
+
+## 4. Feedback
+
+- **Source** (`granular_processor.h:286-312`). How feedback mixes into what is written
+  depends on the buffer's resolution:
+  - Digital (16-bit): previous output × feedback² × a maximum gain, 1.5 in delay mode
+    and 3 in granular mode;
+  - Vintage Digital and Clean Tape (12-bit) and Dirty Tape (8-bit): linear in feedback,
+    then limited, scaled (1.3 for 12-bit, 1.75 for 8-bit) and soft-clipped.
+  - Resolutions per medium: `processor.h:166-188`.
+- **Source** (`granular_processor.h:300-313`, `delay_line.h:296-322`). While frozen
+  nothing is written, so Feedback has no effect. Read from the code, not measured.
+- **Measured** (presets). In delay mode the loop switches from stable to self-oscillating
+  over a narrow step of Feedback:
+  - 0.20–0.25 in Digital at Density 0.03 (a 22 ms delay);
+  - 0.30–0.40 at Stutter's setting in Vintage Digital.
+  - Above the step the limiter holds the level and ducks the dry guitar, by up to 19 dB
+    in Digital.
+- **Open.** The cause of that step. In Digital the feedback coefficient at 0.25 is only
+  0.25² × 1.5 ≈ 0.09, so that law alone does not explain it. What the rest of the loop
+  adds was not measured.
+- **Measured** (presets). Tape Echo (Clean Tape, 320 ms) did not run away up to Feedback
+  0.60.
+- **Guitar.** At short delays, raise Feedback in small steps: past the step it swells
+  into oscillation and pushes the dry guitar down.
+
+## 5. Freeze
+
+- **Source** ([P1-freeze-investigation.md](evidence/P1-freeze-investigation.md) §2).
+  - Freeze stops writing into the buffer; grains keep running over what is held, with
+    every grain control active.
+  - The first 256 input frames go to a side tail, crossfaded in on release to avoid a
+    click. Writing resumes at the frozen position.
+  - In delay mode, Freeze loops slices of the held buffer and Time picks the slice.
+  - A quality or input-layout change waits until Freeze is released, as the manual
+    describes.
+  - It is not a spectral freeze or a freeze reverb.
+- **Source** (FRACTURE). A restored session starts with Freeze off, and the buffer is not
+  saved. The hardware does save a buffer frozen for more than 10 s. A preset recall turns
+  Freeze off.
+- **Measured** ([freeze-P1.txt](evidence/freeze-P1.txt)).
+  - While frozen, the input is ignored: the output is bit-identical with a probe or
+    silence in, in all four media.
+  - The frozen sound holds steady for 20 s.
+  - Time still moves the grains while frozen.
+  - The bit-exact oracle comparison covers Freeze in Digital only.
+- **Measured** (Freeze investigation). How smooth the frozen sound is depends on the grain
+  settings. Fluctuation is the spread of 50 ms RMS windows:
+
+  | Setting | Fluctuation, Digital |
+  |---|---|
+  | Plug-in defaults (Density 0.90, Size 0.55, Shape 0.40) | 9.9 dB |
+  | Slow regular grains | 35.9 dB (gaps) |
+  | Long regular grains, Time Random centred | 0.2 dB, but A2 is thinned by about 12 dB |
+  | Density 0.25, Size 0.75, Shape 0.70, Time Random 0.70 (the Suspension preset) | 2.9–3.3 dB in all four media, the chord's notes within 6 dB of each other |
+
+- **Measured** (P1, D1). With 40 s of input before Freeze, a held Freeze sustains past
+  60 s in every medium. Frozen after only 5 s, it fell silent after 2.5 s in Vintage
+  Digital and 1.2 s in Clean Tape. The inference is that the grains read buffer the input
+  had not reached yet.
+- **Measured** (P1). Dirty Tape's buffer lasts 32 s. With the randomizers at maximum,
+  some seeds read only still-empty buffer after 8 s of input.
+- **Open.** At the plug-in's defaults, wet only, the frozen sound of the tape media
+  measured 6–7 dB quieter than before Freeze (Clean Tape −35.3 against −29.0 dBFS, Dirty
+  Tape −37.0 against −29.8). The cause is not established, and it was not measured at
+  Suspension's settings. With longer grains the tape media are louder than Digital, so
+  this may depend on which part of the decaying strums the grains read. That is an
+  inference.
+- **Guitar.** Play into the buffer before freezing: at least 30 s, or as long as the
+  medium's buffer (32 s in Dirty Tape). A freeze right after loading the plug-in or
+  changing the medium may hold little. For a pad, use long, overlapping, soft grains with
+  a little Time randomness; Reverb blurs the grain edges (not measured).
+
+## 6. Seed
+
+- **Source** (`src/engine/engine.cpp:103-106`, `delay_controller.cc:119, 186-187, 205-216`).
+  Seed has three states:
+  - Continuous, upstream's LOCKED;
+  - Gated, released, upstream's OFF;
+  - Gated, pressed, upstream's ON.
+- **Source** (same). In delay mode, Gated hands the delay to the tap clock:
+  - a tap is a press from OFF;
+  - the editor's first press switches Continuous to Gated, so it is not itself a tap;
+  - Density × 20 indexes upstream's ratio table (`delay_controller.cc:80-106`) and
+    crossfades between neighbours: from 1/16 of the tapped interval up to 1 in powers of
+    two left of centre, then down through 1/2, 1/3, 1/4, 1/6, 1/8, 1/10 and 1/12 to 1/16
+    right of centre. Time multiplies the result;
+  - Continuous gives the delay back to Density.
+- **Measured** (P1, D4). Seed under automation is deterministic. A press takes effect in
+  the host block where it changed, so with 1024-frame blocks taps and gated grains can
+  move by up to 21 ms.
+- **Measured** ([presets-P1-review.txt](evidence/presets-P1-review.txt)).
+  - Four presses 500 ms apart gave Tape Echo 50 ms repeats and Stutter 60 ms: fractions
+    of the interval at their Density.
+  - After a recall, the repeats matched the untapped preset's exactly.
+  - Tapping while playing stayed safe: finite, no clipping, no silence.
+- **Open** (to be timeboxed later, 30 minutes at first, by the owner's decision). Two or
+  three presses often set the wrong delay. At Density 0.5, where the delay should equal
+  the interval:
+
+  | Presses | 250 ms apart | 500 ms apart | 1000 ms apart |
+  |---|---|---|---|
+  | 2 | 245 ms | none | 495 ms |
+  | 3 | none | 495 ms | 1000 ms |
+  | 4 | 250 ms | 500 ms | 995 ms |
+
+  Four presses were right in every case measured. Whether upstream's tap clock or
+  FRACTURE's Seed handling causes this, and whether the module behaves the same, is not
+  established.
+- **Guitar.** Taps set the delay to the tempo only where Density selects ratio 1: roughly
+  0.40–0.55, read from the ratio table, not measured. At the delay presets' Density they
+  shorten the repeats a lot.
+
+## 7. Level, tails and idle
+
+- **Measured** ([PRESETS.md](PRESETS.md)). Loudness is K-weighted, over a 20 s test
+  phrase. Fracture measures −27.4 LUFS, 2.3 dB under its own dry signal. A plain dry
+  path is therefore already about +2.3 dB, which leaves delay presets room only for
+  moderate repeats inside the ±4 dB window. All ten presets are inside it. The loudest is
+  Afterglow, +3.3 dB against Fracture, and the highest peak Stutter's, −7.8 dBFS.
+- **Measured** (P1, D1). Seconds until the output falls below −90 dBFS:
+
+  | Medium | Default settings | Reverb at maximum |
+  |---|---|---|
+  | Digital | 2.5 | 10.8 |
+  | Vintage Digital | 7.4 | 32.5 |
+  | Clean Tape | 11.9 | 19.4 |
+  | Dirty Tape | never (its floor) | never |
+
+  - Delay mode at Feedback 0.9 and a held Freeze both last past 60 s.
+  - The host is told 40 s.
+- **Measured** (presets). The tail and idle criterion is −70 dBFS, or the medium's own
+  floor + 3 dB where the floor is higher (Dirty Tape, about −62 dBFS). Every preset
+  passes it.
+
+## 8. Numerics across platforms
+
+- **Measured** (P1, A4). Within one platform, renders are bit-identical across block sizes
+  and runs. Between arm64 and x86-64 they differ: arm64 clang fuses multiply-adds. Random
+  grain scheduling turns tiny differences into decorrelated output in busy settings. Each
+  architecture has its own reference.
+- **Open.** Why 48 of the 72 renders still differ between arm64 and x86-64 with fused
+  multiply-add turned off.
+
+## Unresolved questions, together
+
+1. Why fewer than four Seed presses set a wrong delay. Timeboxed later, 30 minutes at
+   first.
+2. Why the tape media's frozen sound is 6–7 dB quieter at the defaults, and whether that
+   happens at Suspension's settings.
+3. What causes the narrow feedback step at short delays.
+4. The remaining arm64 / x86-64 render differences.
+5. Owner decisions, not technical questions: Dirty Tape's DC offset, the clip above
+   0 dBFS in Digital, and the +2.5 dB bypass step at Mix 0.
