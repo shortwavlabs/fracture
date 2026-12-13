@@ -43,16 +43,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
     // Defaults: an audible guitar texture. Random grains right of the density
     // centre (the centre itself makes no periodic grains), Time near the newest
-    // audio, moderate feedback, half mix, randomization off.
+    // audio, moderate feedback, randomization off. Density 0.9 / Mix 0.6: with
+    // plucked input the wet sits about 10 dB under the dry (0.8 / 0.5: about 20 dB).
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
-    p.push_back (pot (ids::density, "Density", 0.80f, percent));
+    p.push_back (pot (ids::density, "Density", 0.90f, percent));
     p.push_back (pot (ids::time, "Time", 0.20f, percent));
     p.push_back (pot (ids::size, "Size", 0.55f,
                       [] (float v) { return v > 0.99f ? juce::String ("delay") : percent (v); }));
     p.push_back (pot (ids::shape, "Shape", 0.40f, percent));
     p.push_back (pot (ids::pitch, "Pitch", 0.50f, semitones));
     p.push_back (pot (ids::feedback, "Feedback", 0.30f, percent));
-    p.push_back (pot (ids::mix, "Mix", 0.50f, percent));
+    p.push_back (pot (ids::mix, "Mix", 0.60f, percent));
     p.push_back (pot (ids::reverb, "Reverb", 0.30f, percent));
     p.push_back (pot (ids::timeRandom, "Time Random", 0.50f, bipolar));
     p.push_back (pot (ids::sizeRandom, "Size Random", 0.50f, bipolar));
