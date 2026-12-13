@@ -32,6 +32,14 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
   wet = m(2 − m) · 1.5. Fully dry, the output is 0.75 × the input (−2.5 dB). The wet
   fades over 0.75 s when entering or leaving delay mode.
 - **Source.** Wow and flutter exist only in Dirty Tape.
+- **Source** (`src/engine/pot_laws.h:53-73`, transcribed from upstream
+  `beads/cv_reader.h`, `PotChannel::Process`). Two knob laws are not linear:
+  - The four randomizers (Time, Size, Shape and Pitch Random) are off at the centre,
+    with a dead zone of ±0.03. With v = position − 0.5, the amount is
+    (2/0.47) · v · (|v| − 0.03). So 0.62 gives +5 %, 0.65 +8 %, 0.70 +14 % and 0.85 +48 %.
+  - Pitch is quantised: |2 · position − 1| × 6 steps through 0, 1, 3, 4, 7, 12 and
+    24 semitones. Each value holds over the first third of its step and crossfades
+    over the rest. So 0.93 gives exactly +12 and 0.07 exactly −12 semitones.
 - **Measured** ([P1-verification.md](evidence/P1-verification.md), D2). At Mix 0, engaging
   bypass raises the level by about 2.5 dB. Upstream is kept; the owner's decision is open.
 - **Measured** (P1, B7). Input above 0 dBFS is clipped, as in upstream with AUTO GAIN
@@ -56,13 +64,15 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
 
 ## 2. Granular mode
 
-- **Source** (`trigger_generator.cc:42, 265-279`). Density sets the grain triggers:
+- **Source** (`trigger_generator.cc:42, 255-305`). Density sets the grain triggers:
   - below 0.48, regular grains at 130.81 · 2^(−192d/12) Hz: 130.81 (C3) fully left,
     halving every 0.0625 of the knob, 8.2 a second at 0.25. One semitone is 1/192 ≈
     0.0052 of the knob;
   - above 0.52, random grains at half that rate, mirrored: 65.4 a second on average fully
     right, 21.6 at 0.90, 7.1 at 0.80;
-  - between 0.48 and 0.52, no grains.
+  - between 0.48 and 0.52 the clock stops. With Seed Mode Continuous there are no
+    grains; in Gated mode each Seed press starts one grain.
+  - In Gated mode the grain clock runs only while Seed is held (line 95).
 - **Source** (`granular_player.h:97-104`). Grain length from Size (s):
   - below s = 1/3 the grains play reversed, and they get longer towards fully left;
   - at s = 1/3 they are shortest, 2^(−9) × 4 s ≈ 7.8 ms;
@@ -83,9 +93,8 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
   - A first comb test, against the midpoints between harmonics of 130.8 Hz, read about
     0 dB because those midpoints are themselves harmonics of 65.4 Hz. An earlier
     "10.8 dB comb depth" was only the ripple of a noise spectrum. Both are withdrawn.
-- **Measured** (presets). Pitch at 0.93 and 0.07 gives exactly +12 and −12 semitones.
-  With a 220 Hz tone in, Celestial's octave measured −3.7 dB and Displacement's 110 Hz
-  +2.4 dB, each against the fundamental.
+- **Measured** (presets). With a 220 Hz tone in, Celestial's octave up measured −3.7 dB
+  and Displacement's octave down +2.4 dB, each against the fundamental.
 - **Guitar.** Resonance's comb pitch is set by Density, not by what is played: one
   semitone per 0.0052 of the knob. Each note swells backwards for about the grain's
   length.
@@ -94,7 +103,7 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
 
 - **Source** (`processor.cc:37, 113-118`). Delay mode turns on when Size goes above 0.99
   and off when it falls below 0.98, through a 1.5 s transition.
-- **Source** (`delay_controller.cc:217-232`). With Seed Mode Continuous, Density sets the
+- **Source** (`delay_controller.cc:220-231`). With Seed Mode Continuous, Density sets the
   delay:
   - the delay is max delay × 2^(−|d − 0.5| × 18), so the further from centre, the
     shorter, down to 1/512 of the medium's maximum at either end;
@@ -159,14 +168,27 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
   - Time still moves the grains while frozen.
   - The bit-exact oracle comparison covers Freeze in Digital only.
 - **Measured** (Freeze investigation). How smooth the frozen sound is depends on the grain
-  settings. Fluctuation is the spread of 50 ms RMS windows:
+  settings. Fluctuation is the spread of 50 ms RMS windows, in Digital:
 
-  | Setting | Fluctuation, Digital |
+  | Setting | Fluctuation |
   |---|---|
   | Plug-in defaults (Density 0.90, Size 0.55, Shape 0.40) | 9.9 dB |
-  | Slow regular grains | 35.9 dB (gaps) |
-  | Long regular grains, Time Random centred | 0.2 dB, but A2 is thinned by about 12 dB |
-  | Density 0.25, Size 0.75, Shape 0.70, Time Random 0.70 (the Suspension preset) | 2.9–3.3 dB in all four media, the chord's notes within 6 dB of each other |
+  | Slow regular grains (Density 0.25) | 35.9 dB (gaps) |
+  | Long regular grains (Density 0.25, Size 0.75, Shape 0.70), Time Random centred | 0.2 dB, but A2 is thinned by about 12 dB |
+  | The same, Time Random 0.70 (+14 %) | 3.2 dB, the four notes balanced |
+
+- **Measured** ([PRESETS.md](PRESETS.md), Suspension). The last setting, as the
+  Suspension preset (with Mix 0.70 and Reverb 0.40), in all four media. A 40 s chord,
+  then Freeze with silence in. "Before" is the whole output, dry and wet, over the 10 s
+  before Freeze with the chord still sounding; "frozen" is the output with silence in.
+  This is not the wet-only comparison of the Open item below.
+
+  | Medium | Fluctuation | Frozen (before) | Notes A2 E3 A3 C♯4 |
+  |---|---|---|---|
+  | Digital | 2.9 dB | −22.2 dBFS (−22.6) | −26 −26 −25 −25 |
+  | Vintage Digital | 3.1 dB | −25.9 dBFS (−23.9) | −28 −29 −31 −29 |
+  | Clean Tape | 3.3 dB | −23.4 dBFS (−22.3) | −27 −27 −26 −27 |
+  | Dirty Tape | 3.1 dB | −24.3 dBFS (−23.0) | −27 −30 −27 −28 |
 
 - **Measured** (P1, D1). With 40 s of input before Freeze, a held Freeze sustains past
   60 s in every medium. Frozen after only 5 s, it fell silent after 2.5 s in Vintage
@@ -176,10 +198,11 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
   some seeds read only still-empty buffer after 8 s of input.
 - **Open.** At the plug-in's defaults, wet only, the frozen sound of the tape media
   measured 6–7 dB quieter than before Freeze (Clean Tape −35.3 against −29.0 dBFS, Dirty
-  Tape −37.0 against −29.8). The cause is not established, and it was not measured at
-  Suspension's settings. With longer grains the tape media are louder than Digital, so
-  this may depend on which part of the decaying strums the grains read. That is an
-  inference.
+  Tape −37.0 against −29.8). The cause is not established. At Suspension's settings it
+  was not measured like for like (wet only). In the comparison above, a different pair,
+  the frozen level is within 2 dB of the level before Freeze in every medium. With longer grains the tape media are
+  louder than Digital, so this may depend on which part of the decaying strums the
+  grains read. That is an inference.
 - **Guitar.** Play into the buffer before freezing: at least 30 s, or as long as the
   medium's buffer (32 s in Dirty Tape). A freeze right after loading the plug-in or
   changing the medium may hold little. For a pad, use long, overlapping, soft grains with
@@ -192,6 +215,9 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
   - Continuous, upstream's LOCKED;
   - Gated, released, upstream's OFF;
   - Gated, pressed, upstream's ON.
+- **Source** (`trigger_generator.cc:255-305`). In granular mode, Gated runs the grain
+  clock only while Seed is held. With Density in the 0.48–0.52 gap, each press is a
+  single grain. Continuous runs the clock all the time.
 - **Source** (same). In delay mode, Gated hands the delay to the tap clock:
   - a tap is a press from OFF;
   - the editor's first press switches Continuous to Gated, so it is not itself a tap;
@@ -260,8 +286,8 @@ Knob values are raw positions from 0 to 1. The editor shows them as percentages.
 
 1. Why fewer than four Seed presses set a wrong delay. Timeboxed later, 30 minutes at
    first.
-2. Why the tape media's frozen sound is 6–7 dB quieter at the defaults, and whether that
-   happens at Suspension's settings.
+2. Why the tape media's frozen sound is 6–7 dB quieter at the defaults (wet only), and
+   whether that happens at Suspension's settings in a like-for-like comparison.
 3. What causes the narrow feedback step at short delays.
 4. The remaining arm64 / x86-64 render differences.
 5. Owner decisions, not technical questions: Dirty Tape's DC offset, the clip above
