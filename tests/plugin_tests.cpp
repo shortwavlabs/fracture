@@ -1067,6 +1067,10 @@ static void testUserPresets()
            "loaded mix %g trim %g", getPlain (p, ids::mix), getPlain (p, ids::outputTrim));
     CHECK (p.getInputCalibrationDbu() == 20.0f && p.getEditorSize() == 2, "a user preset changed session state");
     CHECK (! p.getPresetState().modified, "modified right after a load");
+    // An open menu can offer a preset another instance has since deleted: refused, nothing changes.
+    o = p.loadUserPreset ("Gone Meanwhile");
+    CHECK (! o.ok() && std::abs (getPlain (p, ids::mix) - 0.37f) < 1e-4f && p.getPresetState().userName == "Lush Pad",
+           "a missing preset was not refused cleanly");
 
     // Duplicates compare without case; an overwrite keeps the stored name.
     CHECK (! p.saveUserPreset ("LUSH PAD", false).ok(), "case-only duplicate accepted");
@@ -1152,9 +1156,21 @@ static void testUserPresets()
     dir.deleteRecursively();
 }
 
+#if JUCE_LINUX && FRACTURE_WEB_EDITOR
+namespace juce { extern "C" int juce_gtkWebkitMain (int argc, const char* const* argv); }
+#endif
+
 int main (int argc, char** argv)
 {
-    std::setvbuf (stdout, nullptr, _IOLBF, 0);  // a crash (a WebView helper's SIGPIPE) keeps the log up to it
+   #if JUCE_LINUX && FRACTURE_WEB_EDITOR
+    // JUCE's WebKitGTK helper runs a plug-in's browser by dlopen()ing the plug-in's .so; it cannot dlopen this
+    // executable, so it would exit and JUCE's first write to it raise SIGPIPE. Run as a JUCE standalone app does:
+    // JUCE re-executes this program with the argument below. The plug-in path is qualified by pluginval on the VST3.
+    if (argc >= 2 && std::strcmp (argv[1], "--juce-gtkwebkitfork-child") == 0)
+        return juce::juce_gtkWebkitMain (argc, argv);
+    juce::JUCEApplicationBase::createInstance = [] () -> juce::JUCEApplicationBase* { return nullptr; };
+   #endif
+    std::setvbuf (stdout, nullptr, _IOLBF, 0);  // a crash keeps the log up to it
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc > 2 && juce::String (argv[1]) == "--write-p0-state")
     {

@@ -41,10 +41,10 @@ export function buildHeader(header, backend, texts) {
   const fill = h('div', { className: 'fill' });
   const meter = h('div', { className: 'meter' }, fill);
   meter.setAttribute('role', 'meter');
-  meter.setAttribute('aria-label', 'Input level, dBFS');
+  meter.setAttribute('aria-label', 'Input level, dB below the module full scale');
   meter.setAttribute('aria-valuemin', '-60');
   meter.setAttribute('aria-valuemax', '0');
-  meter.title = 'Input level after calibration, before the effect (dBFS)';
+  meter.title = 'Input peak after calibration, before the effect. 0 dB is the module full scale (+12 dBu).';
 
   const trim = backend.parameters.get('outputTrim');
   const trimDefault = () => (0 - trim.properties.start) / (trim.properties.end - trim.properties.start);

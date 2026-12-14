@@ -76,8 +76,9 @@ host in x ──► ×g_in ──► [rate bridge ► InputStage (AUTO GAIN | un
   GAIN on: the input stage removes the level and 1 / g_in puts back −(N − 12) dB, so a **wrong** low N makes the output
   up to 19 dB louder than at the house reference; the first pluck after silence then peaks at 1.49 (input 0.50) at
   N = −10, against 0.68 at +24. This is decision 1 below.
-- **Input meter:** peak of x × g_in over both channels, before AUTO GAIN, shown in **dBu peak** = 20·log10|x·g_in| + 12
-  (the physical level at the pedal's input), with a mark at +12 dBu (DSP full scale). It keeps reading in bypass.
+- **Input meter:** peak of x × g_in over both channels since the last editor tick (30 Hz), before AUTO GAIN, shown as
+  20·log10|x·g_in| dB from −60 to 0, where 0 dB is the module's full scale (+12 dBu at the pedal's input). It turns hot
+  above −1 dB and keeps reading in bypass. The audio thread only keeps a running peak (an atomic); the editor takes it.
 
 ## 4. State
 
@@ -101,17 +102,23 @@ calls it from the host's property call (`kAudioUnitProperty_PresentPreset`).
 
 ## 5. Assets
 
-- The Blender master and every derived production asset (runtime GLB, baked textures, environment) stay outside Git and
-  CI. A local build passes `-DFRACTURE_PRODUCTION_ASSETS=<dir>`; the directory's manifest records each file's sha256 and
-  its source (master digest, export script, Blender version).
-- Without it (public builds, CI) the WebView editor runs with its header, footer and accessible control panel, and shows
-  that the production pedal is not included. Public CI therefore qualifies the bridge, state and native paths, not the
-  production rendering.
+- The Blender master and every derived production asset (runtime GLB, baked textures) stay outside Git and CI. A local
+  build passes `-DFRACTURE_RUNTIME_ASSETS=<dir>` (the folder holding `fracture_runtime.glb`); its manifest records each
+  file's sha256 and source (master digest, scripts, Blender version). See `docs/P3-ASSETS.md`.
+- Without it (public builds, CI) the same page draws a flat pedal from the same layout (`docs/design/p3-layout.json`):
+  every control, LED, legend and the live display, with no 3D model. Public CI therefore qualifies the bridge, state,
+  page and native paths, not the production rendering.
+- The page is bundled into the plug-in (JUCE binary data), served by the WebView's resource provider under a strict CSP
+  (no network, no inline script). Third-party code: three.js 0.187.0 (MIT, licence kept in the bundle), the Doto font
+  (OFL-1.1, `web/fonts/Doto-OFL.txt`).
 
 ## 6. Window sizes
 
-Square sizes 620, 720 (default), 840, 980 logical px. The header and footer sit inside the square, so the pedal viewport
-is shorter than the V03 720 × 720 render. The measured composition is reported in §8, not adjusted silently.
+Square sizes 620, 720 (default), 840, 980 logical px, chosen in the footer and saved with the session. A size that does
+not fit the screen (with a 40 px allowance) falls back to the largest one that does, at open and on change; the choice
+itself is kept. The page scales with the window (no stretching): the V03 front camera (orthographic, 140 mm) fills the
+square, so the pedal keeps the V03 composition at every size. The header and footer sit in the camera's top and bottom
+margins (14 mm each, 72 px at 720), over the frame rather than over the pedal; nothing is shrunk.
 
 ## 7. Open owner decisions
 
@@ -119,12 +126,53 @@ is shorter than the V03 720 × 720 render. The measured composition is reported 
    AUTO GAIN off keeps the level at every N and a correct N leaves the module's behaviour unchanged, but AUTO GAIN on
    with a wrong N moves the output by −(N − 12) dB (+19 dB at N = −10). Input-only would keep AUTO GAIN on level-constant
    and make AUTO GAIN off follow +(N − 12) dB. Implemented: 1 / g_in, pending the owner.
-2. The window's header and footer reduce the pedal's size inside the square (§6).
+2. Composition (§6): the header and footer are placed in the V03 camera's empty margins instead of shrinking the pedal.
+   Reported for the owner's acceptance; the alternative is a smaller pedal with the chrome outside it.
 
 ## 8. Qualification
 
-Pending.
+Recorded as it is run; macOS arm64, Release, unless stated.
+
+- **Tests.** `ctest`: 5 of 5. `fracture_plugin_tests` checks the bridge, the 18 mapped controls against the processor,
+  gestures, teardown mid-drag, presets, calibration, sizes, and audio-thread allocations (§10).
+- **Page in a real WKWebView.** `fracture_editor_harness` (test only, macOS, never shipped) opens the web editor in real
+  windows, without a host or an install: `--shots <dir>` starts the page at each size and writes the WKWebView's own
+  snapshots (620, 720, 840, 980 px; 1x and 2x): the page started at all four. Without assets this is the flat pedal.
+- **Preset menu in WebKit** (§4), harness `--instances 2 --churn`: a second instance saved and deleted a user preset and
+  the first's MIX was automated every 1.5 s while the menu was used. The open menu (WebKit's native pop-up) showed the
+  status row first, fixed and disabled, then the 10 factory presets in order and the user section; no hidden or empty
+  row, and it did not move while the list changed. Choosing Tape Echo meanwhile loaded Tape Echo (display, MODE text and
+  LED followed). Menu entries are keyed by name (`f:<index>`, `u:<name>`): a user preset deleted while the menu is open
+  is refused with nothing changed (unit test). Closing both windows tore both editors down cleanly.
+- **pluginval** 1.0.4, strictness 10, VST3 with the web editor: pass (local). AU: macOS CI only, since validating it
+  locally means installing over the 0.3.1 candidate.
 
 ## 9. CI
 
-Main `bef88f6`: green after the macOS re-run (§1). This branch: pending.
+Main `bef88f6`: green after the macOS re-run (§1). This branch at `848bef5`: macOS green (tests, auval, pluginval AU
+and VST3 with the web editor); Linux failed with SIGPIPE in `fracture_plugin_tests`. Cause: for a plug-in, JUCE's
+WebKitGTK helper `dlopen()`s the plug-in's `.so`; in a test executable it was handed the executable, which glibc will
+not load, so the helper exited and JUCE's first write to it raised SIGPIPE. The tests now run the helper as a JUCE
+standalone app does (the executable re-executed with `--juce-gtkwebkitfork-child`); the plug-in path is what pluginval
+exercises on the Linux VST3.
+
+## 10. Editor
+
+- `FractureWebEditor` (`src/plugin/WebEditor.*`) hosts the page; `FRACTURE_NATIVE_EDITOR=1` or a missing WebView backend
+  opens the native engineering editor (`FractureEditor`), kept for diagnostics.
+- **One authority.** Each parameter has one JUCE `WebSliderRelay`, linked by `PolledWebLink`
+  (`src/plugin/PolledWebLink.h`): a 30 Hz message-thread timer compares each parameter with the value last sent. No
+  parameter listener is attached, so host automation on the audio thread posts nothing. JUCE's stock
+  `WebSliderParameterAttachment` allocates there (the negative control in `plugin_tests` counts 639 allocations in 3600
+  callbacks; the editor's count is 0). Page edits are wrapped in begin/end gestures (one per drag); a value off a step is
+  snapped and the snapped value is sent back.
+- **Native functions:** `fractureSync` (the page's start: every value, text and status again), `fracturePreset`
+  (factory, step, user load, save, rename, delete), `fractureCalibration`, `fractureSize` and `fractureSeed` (press and
+  release, as the hardware). Arguments are checked; a malformed call is refused and changes nothing.
+- **Status** (`fractureState`): preset selection and modified mark, factory names, user names (cached by the library's
+  revision: the disk is not scanned at 30 Hz), calibration, size. Sent on change only, so every editor of the process
+  (several instances) sees a save, rename or delete on its next tick.
+- **Teardown:** the timer stops, a held SEED is released, an open drag's gesture is ended, and on macOS the WKWebView's
+  `__JUCE__` script handler and user scripts are removed (`WebViewTeardown_mac.mm`).
+- **Page:** `web/` (no framework; esbuild 0.28.2, target es2020 / Safari 14.1). The mock backend is used only outside the
+  plug-in (a plain browser) and says so on the page.

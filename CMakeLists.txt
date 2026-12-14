@@ -293,5 +293,14 @@ if(FRACTURE_BUILD_PLUGIN)
             FRACTURE_DESIGN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/docs/design")
         add_test(NAME plugin_tests COMMAND fracture_plugin_tests
             ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
+        if(APPLE AND FRACTURE_WEB_EDITOR)
+            # Test only, never shipped: the WebView editor in real windows, without a host or an install.
+            add_executable(fracture_editor_harness MACOSX_BUNDLE tests/editor_harness.mm)
+            target_link_libraries(fracture_editor_harness PRIVATE Fracture fracture_engine "-framework WebKit")
+            target_include_directories(fracture_editor_harness PRIVATE $<TARGET_PROPERTY:Fracture,INCLUDE_DIRECTORIES>)
+            target_compile_definitions(fracture_editor_harness PRIVATE $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
+            set_target_properties(fracture_editor_harness PROPERTIES
+                MACOSX_BUNDLE_GUI_IDENTIFIER com.shortwavlabs.fracture.editor-harness)
+        endif()
     endif()
 endif()
