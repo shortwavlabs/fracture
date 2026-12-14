@@ -362,7 +362,7 @@ The reviewed v03 mapping is in this branch's history.
 | Decision | Final |
 |---|---|
 | Remove the five flat-looking top-face kick chips; keep all other v03 wear | Done. The chip mask activates the first N of its 40 chips, and the kick chips are the last five, so N goes from 40 to 35 on the enclosure and its paisley skin. No other wear value changed |
-| Coloured mode-legend dashes matching their LED states, with sufficient contrast, text labels kept | Done. Each dash is printed in its LED state colour over a 0.12 mm black outline: the option rendered for review since v02, made permanent. Labels unchanged. Contrast meets 3:1 at 2x; at 1x it is below 3:1 for Digital, Vintage and Clean Tape (open item below) |
+| Coloured mode-legend dashes matching their LED states, with sufficient contrast, text labels kept | Done. Each dash is printed in its LED state colour over a 0.12 mm black outline: the option rendered for review since v02, made permanent. Labels unchanged. Contrast meets 3:1 at 2x; at 1x it is below 3:1 for Digital, Vintage and Clean Tape, accepted for P2 by the owner with verification in the JUCE integration (below) |
 | Keep the fine scratches and material wear intensity | Unchanged |
 | Keep the spun-aluminium finish on all main knob inserts, MIX included | Unchanged |
 | Keep the v03 palette, typography, lighting, paisley, geometry and component design; Doto for the preset display | Unchanged |
@@ -387,7 +387,7 @@ Result: **PASS WITH NOTES**. The criteria were written before any measurement.
   - At 1440 px (720 logical at 2x): 4.75 to 8.43:1. Pass.
   - At 720 px (1x), the default editor on a 1x display (common on the Windows and Linux targets): Dirty Tape
     7.07:1, but Digital, Vintage and Clean Tape only 2.13 to 2.74:1, because the outline is 0.6 px. The colour still
-    reads and the text labels carry the identification; open item below.
+    reads and the text labels carry the identification. Accepted for P2 by the owner (below).
 - **Dash colour.** Each dash's hue is within 6.4 degrees of its LED state at both sizes; Digital reads as cool white.
 - **Regression.**
   - Automated checks: 39 of 39 pass.
@@ -396,23 +396,32 @@ Result: **PASS WITH NOTES**. The criteria were written before any measurement.
 - **Renders:** 33 views: the 30 matched views and three at the new editor size (720 px front and hero, 1440 px front).
   Every changed view was opened.
 - **Remaining:**
-  - [Medium] the 1x dash contrast above.
+  - [Medium, accepted for P2] the 1x dash contrast above; its verification moves to the JUCE integration.
   - [Low] each dash sits 1 um above its outline: bake the legend into the panel texture for the runtime, or it will
     z-fight in WebGL.
   - [Info] carried from v03: subtle jack nut marks; bright inserts in the ortho, catalog and rear views (the spun
     finish is kept by decision); the runtime bake of the paisley and wear.
 
-### Open item for the owner
+### Dash contrast at 1x: decided (2026-12-14)
 
-- **Dash contrast at 1x:** accept it as is, or widen the outline. A wider outline is the lever, but it was not tested:
-  it changes the look the owner chose. The runtime bake and texture filtering decide the real 1x result, so the
-  integration's runtime acceptance should re-measure the dashes at 720 physical px.
+The owner closed the open item recorded in 126a878:
+
+> "Accept the current dash outline for P2. During JUCE integration, verify contrast at all four window sizes and both
+> standard and HiDPI resolutions. If necessary, minimally widen the outline to achieve 3:1 without altering the
+> approved aesthetic."
+
+The final master keeps the 0.12 mm outline; no Blender or render change was made. The four window sizes are not yet
+defined in this repository: only the 720 x 720 logical default is recorded. The JUCE editor defines them, and the
+verification follows.
 
 ### Next milestone
 
 Integrate the approved production design into the JUCE plug-in, after merge authorization:
 - bake the paisley and wear to textures;
 - export the runtime GLB with the rig extras;
-- build the WebView editor at the 720 x 720 logical target, with runtime acceptance.
+- build the WebView editor at the 720 x 720 logical target, with runtime acceptance;
+- verify the legend-dash contrast (at least 3:1 against the panel, as measured for the final) at all four window sizes,
+  at standard and HiDPI resolution. If a size falls short, widen the outline minimally until it reaches 3:1, without
+  altering the approved aesthetic, and record the width and the measurements.
 
 Publication of the private Blender assets and the outbound licence remain open.
