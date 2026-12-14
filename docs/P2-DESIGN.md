@@ -1,8 +1,10 @@
-# P2 production design: Blender masters v01 and v02
+# P2 production design: Blender masters v01, v02 and v03
 
-Status (2026-12-13): **v02 for the owner's review**, the v02 brief's visual acceptance gate
-([v02 refinement](#v02-refinement-2026-12-13)). The owner reviewed v01 (a sound foundation, not yet visually
-approved); it is kept unchanged as the baseline. Nothing here changes the plug-in: no DSP, preset or default changes,
+Status (2026-12-14): **v03 for the owner's review**, the v03 brief's visual acceptance gate
+([v03 realism pass](#v03-realism-pass-2026-12-14)).
+- The owner reviewed v01 (a sound foundation, not yet visually approved) and v02 (a substantial improvement; the design
+  direction works).
+- Both are kept unchanged for comparison. Nothing here changes the plug-in: no DSP, preset or default changes,
 no editor or JUCE UI work, and the installed audition candidate (0.3.1-presets) is untouched.
 
 ## Where the design lives
@@ -14,7 +16,7 @@ no editor or JUCE UI work, and the installed audition candidate (0.3.1-presets) 
   confirmed ([LICENSING.md](LICENSING.md)). They are not committed until the owner decides what may be published; the
   full provenance and reuse inventory is kept with them.
 - This repository holds the decisions, the control mappings ([design/p2-mapping-v01.json](design/p2-mapping-v01.json),
-  [design/p2-mapping-v02.json](design/p2-mapping-v02.json)),
+  [design/p2-mapping-v02.json](design/p2-mapping-v02.json), [design/p2-mapping-v03.json](design/p2-mapping-v03.json)),
   the mode-LED colour evidence, the differences from the concept and the QA summary.
 - Concept reference: the owner's image attached to the P2 brief, sha256
   `66cf1bc43907d45e451d54f50737148ec6b4cb006eaeabc617fa93f0e1c9ad76` (1322 x 1190, not committed).
@@ -236,3 +238,94 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
 - Plug-in display size: the current editor is 820 x 504 and P2 has not fixed one. The plug-in-size renders assume a
   504 px square view of the pedal (and 2x).
 - The v02 brief settled the LED default: Digital stays cool white. The earlier palette and publication decisions stand.
+
+## v03 realism pass (2026-12-14)
+
+The owner reviewed v02. Two areas needed attention:
+- the MODE and SEED / TAP push buttons had regressed, and their exposed metal mounting hardware is not wanted;
+- the pedal needed more convincing wear.
+
+v03 changes only those two. It is built by script from the hash-checked v02 master; v01 and v02 are unchanged.
+Everything else is v02: enclosure, layout, stripes, palette, paisley, lighting, trims, preset navigation, display,
+LED mapping and typography. There is no DSP, preset, parameter, JUCE or binary change.
+
+Machine-readable mapping: [design/p2-mapping-v03.json](design/p2-mapping-v03.json). It keeps v02's inventory, IDs,
+pivots, defaults and layout, and adds a `v03_changes` list: button construction and hit heights, button materials, wear
+levels and per-object wear values. The private ledger, `QA_v03.md` and `CHANGELOG_v03.md`, is kept with the master.
+
+### Push buttons
+
+| Area | v02 | v03 |
+|---|---|---|
+| Construction | Flat cap over a nickel washer, 8 mm hex nut and threaded bushing | All black molded plastic, in the v01 construction and silhouette. A 9.4 mm collar (1.2 mm flange, 0.4 mm rounded top edge, slight draft) and a 6.9 mm flat cap (0.3 mm rim radius, shades flat), with a 0.2 mm shadow gap. The mounting hardware is under the panel: no nut, washer, bushing or ring is visible |
+| Material | House molded microtexture at satin | Restrained satin, chosen from four candidates rendered under identical conditions: roughness 0.40 (cap) and 0.34 (collar), 30 um mold grain, small broad roughness variation, molded edges slightly smoother. The wear pass adds faint finger polish and fine scratches; the top reads flat. No gloss, no metal |
+| Motion | 1.2 mm travel | Unchanged: travel, press nodes, pivots and IDs. Hit proxies back to v01's 6.0 mm (v02: 7.2) |
+| Reuse | | New component `BUTTON_MOMENTARY_MOLDED`, the same for both buttons |
+
+The construction follows the common panel-mount molded momentary pattern. No photo reference was needed, and none was
+fetched.
+
+### Wear
+
+This is not a global intensity increase. Each material family has its own values, and marks are placed where a played
+pedal is handled.
+
+- **Paint:**
+  - 40 chips (v02: 15) on corners, bevels and both stripes, including five top-face kick chips on the front and right
+    perimeter.
+  - The chips expose dull die-cast aluminium. v02's exposed-metal recipe caught the key light and read as white paint.
+  - A new top-face layer of eight scrapes, scuffs and cable drags by the footswitch and jacks. They cross ivory, teal
+    and pink, break at the paisley grooves and skip the labels.
+- **Metal:**
+  - The footswitch cap gains a second, longer scratch family.
+  - The knob inserts get more scratches, with the spun machining kept.
+  - The jack, toggle and footswitch nuts get a mounting-hardware layer (grime-lined scratches, burnished hex corners),
+    and so do the washers under the toggles and the footswitch.
+  - The distinct finishes are kept.
+- **Plastic:** subtle polish, fine scratches and rubbed rims on knobs, trims, buttons and nav keys. Predominantly matte.
+
+### QA (v03)
+
+Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger in the private `QA_v03.md`).
+
+- **Automated checks:** 39 of 39 pass: the 33 v02 checks plus six for the buttons.
+  - Each button is exactly a molded collar and cap, with no metallic material.
+  - The cap clears its collar, released and pressed.
+  - The collars seat on the panel without cutting into the shell.
+  - The released cap stays inside the bore.
+  - The hit proxies are at 6.0 mm.
+- **Data diff, v02 to v03:** no base material changed. Scene, world, lights, cameras and colour management are
+  identical.
+- **Trial GLB:** every rig node and its extras are kept (262 nodes; v02 had 266, less 6 hardware parts plus 2 collars).
+  Display visibility is identical to v02.
+- **Renders** (same camera, lighting, exposure and pose in every pair; v01 under the v02 rig):
+  - push buttons in v01, v02 and v03 side by side;
+  - button macros, and the pressed and released states;
+  - v02 and v03 wear in 13 matched views, plus 1:1 crops of the jack, toggle and footswitch hardware;
+  - front ortho, catalog top, both heroes and rear;
+  - plug-in size.
+- **Correction during QA.** The first v03 set was rendered in full. Its inspection found two gaps: the wear was not
+  perceptible at plug-in size (only 1-px flecks), and the toggle nuts read unworn.
+  - A render test showed that the hardware layer's density is threshold-like.
+  - One bounded second pass fixed both, with top-face kick chips and per-object hardware values (toggles and jacks up,
+    footswitch slightly down).
+  - A third candidate, broad shoe-burnish zones, was invisible and dropped.
+  - The first set is kept privately as superseded.
+- **Plug-in size (504 px, assumed as in v02):** v02 to v03, 3448 front-view pixels (1.4 %) change by more than 8
+  levels.
+  - Wear is perceptible as small chips on the front and right edges and a worked footswitch, and is not distracting.
+  - The fine wear (scratches, scuffs, plastic polish) is physically sized and shows at 2x and in close-ups.
+- **Remaining (Low):**
+  - The fine wear does not resolve at 1x.
+  - The jack nut marks are subtle even at 1:1.
+  - Pot and trim nut wear levels were raised, but no view isolates them.
+  - Inherited from v02: the MIX insert reads bright square-on; inserts read white in the rear 3/4 and catalog top views;
+    the secondary 3/4 clips the end of the preset name.
+
+### Open decisions for the owner (v03)
+
+- Visual acceptance of v03.
+- **Wear at plug-in size.** At 1x, v03 reads as a few edge chips and a worked footswitch. Making the fine wear read at
+  1x would mean exaggerating it. The alternative is to decide it in the runtime bake.
+- **Still open from v02:** the MIX insert square-on, the coloured legend dashes and the plug-in display size. The
+  earlier palette and publication decisions stand.

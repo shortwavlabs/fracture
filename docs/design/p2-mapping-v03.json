@@ -1,0 +1,867 @@
+{
+ "asset": "FRACTURE",
+ "version": "v03",
+ "units": "m (Blender), mm in layout",
+ "controls": [
+  {
+   "kind": "knob",
+   "parameter_id": "density",
+   "node": "CTRL_DENSITY_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Density",
+   "label": "DENSITY",
+   "xy_mm": [
+    -40.4,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.9,
+   "rest_angle_deg": -120.0,
+   "scale": 1.0,
+   "hit": "HIT_DENSITY"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "time",
+   "node": "CTRL_TIME_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Time",
+   "label": "TIME",
+   "xy_mm": [
+    -4.0,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.2,
+   "rest_angle_deg": 90.0,
+   "scale": 1.0,
+   "hit": "HIT_TIME"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "size",
+   "node": "CTRL_SIZE_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Size",
+   "label": "SIZE",
+   "xy_mm": [
+    32.7,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.55,
+   "rest_angle_deg": -15.0,
+   "scale": 1.0,
+   "hit": "HIT_SIZE"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "shape",
+   "node": "CTRL_SHAPE_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Shape",
+   "label": "SHAPE",
+   "xy_mm": [
+    -40.4,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.4,
+   "rest_angle_deg": 30.0,
+   "scale": 1.0,
+   "hit": "HIT_SHAPE"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "pitch",
+   "node": "CTRL_PITCH_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Pitch",
+   "label": "PITCH",
+   "xy_mm": [
+    -4.0,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "scale": 1.0,
+   "hit": "HIT_PITCH"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "feedback",
+   "node": "CTRL_FEEDBACK_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Feedback",
+   "label": "FEEDBACK",
+   "xy_mm": [
+    32.7,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.3,
+   "rest_angle_deg": 60.0,
+   "scale": 1.0,
+   "hit": "HIT_FEEDBACK"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "mix",
+   "node": "CTRL_MIX_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Mix",
+   "label": "MIX",
+   "xy_mm": [
+    -37.8,
+    -15.2
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.6,
+   "rest_angle_deg": -30.0,
+   "scale": 0.68,
+   "hit": "HIT_MIX"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "reverb",
+   "node": "CTRL_REVERB_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Reverb",
+   "label": "REVERB",
+   "xy_mm": [
+    -15.9,
+    -15.2
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.3,
+   "rest_angle_deg": 60.0,
+   "scale": 0.68,
+   "hit": "HIT_REVERB"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "timeRandom",
+   "node": "CTRL_TIME_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_TimeRandom",
+   "label": "TIME RND",
+   "xy_mm": [
+    -22.2,
+    27.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_TIME_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "sizeRandom",
+   "node": "CTRL_SIZE_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_SizeRandom",
+   "label": "SIZE RND",
+   "xy_mm": [
+    14.35,
+    27.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_SIZE_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "shapeRandom",
+   "node": "CTRL_SHAPE_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_ShapeRandom",
+   "label": "SHAPE RND",
+   "xy_mm": [
+    -22.2,
+    1.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_SHAPE_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "pitchRandom",
+   "node": "CTRL_PITCH_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_PitchRandom",
+   "label": "PITCH RND",
+   "xy_mm": [
+    14.35,
+    1.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_PITCH_RANDOM"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "autoGain",
+   "node": "SWITCH_AUTOGAIN",
+   "assembly": "GG_ASSEMBLY_Toggle_AutoGain",
+   "label": "AUTO GAIN",
+   "xy_mm": [
+    -43.5,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    false,
+    true
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "OFF",
+   "hit": "HIT_AUTOGAIN"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "seedMode",
+   "node": "SWITCH_SEEDMODE",
+   "assembly": "GG_ASSEMBLY_Toggle_SeedMode",
+   "label": "SEED CONT.",
+   "xy_mm": [
+    -24.8,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    1,
+    0
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "ON",
+   "hit": "HIT_SEEDMODE"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "freeze",
+   "node": "SWITCH_FREEZE",
+   "assembly": "GG_ASSEMBLY_Toggle_Freeze",
+   "label": "FREEZE",
+   "xy_mm": [
+    -7.3,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    false,
+    true
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "OFF",
+   "hit": "HIT_FREEZE"
+  },
+  {
+   "kind": "momentary",
+   "parameter_id": "quality",
+   "node": "BTN_MODE_PRESS",
+   "assembly": "GG_ASSEMBLY_Button_Mode",
+   "label": "MODE",
+   "xy_mm": [
+    -0.5,
+    -16.6
+   ],
+   "behaviour": "cycle: quality = (quality + 1) % 4 (Digital > Vintage Digital > Clean Tape > Dirty Tape)",
+   "press_offset_mm": -1.2,
+   "states": [
+    "RELEASED",
+    "PRESSED"
+   ],
+   "hit": "HIT_MODE"
+  },
+  {
+   "kind": "momentary",
+   "parameter_id": "seed",
+   "node": "BTN_SEED_PRESS",
+   "assembly": "GG_ASSEMBLY_Button_SeedTap",
+   "label": "SEED / TAP",
+   "xy_mm": [
+    10.6,
+    -34.0
+   ],
+   "behaviour": "momentary, as the native editor (src/plugin/PluginEditor.cpp:38-50): press sets seed = true, first switching seedMode Continuous -> Gated; release sets seed = false; a hold of 4000 ms or more re-locks Continuous. SWITCH_SEEDMODE must follow seedMode.",
+   "press_offset_mm": -1.2,
+   "states": [
+    "RELEASED",
+    "PRESSED"
+   ],
+   "hit": "HIT_SEED"
+  },
+  {
+   "kind": "footswitch",
+   "parameter_id": "bypass",
+   "node": "BTN_BYPASS_PRESS",
+   "assembly": "GG_ASSEMBLY_Footswitch_Bypass",
+   "label": "BYPASS",
+   "xy_mm": [
+    36.0,
+    -31.0
+   ],
+   "behaviour": "latching: each press toggles bypass",
+   "press_offset_mm": -1.2,
+   "hit": "HIT_BYPASS"
+  },
+  {
+   "kind": "action",
+   "action": "preset_prev",
+   "node": "BTN_PRESET_PREV_PRESS",
+   "assembly": "GG_ASSEMBLY_Nav_PresetPrev",
+   "label": "<",
+   "xy_mm": [
+    -24.0,
+    47.8
+   ],
+   "press_offset_mm": -0.6,
+   "behaviour": "stepPreset(-1) as the native editor (src/plugin/PluginEditor.cpp:70-71); the display shows the recalled preset's name",
+   "hit": "HIT_PRESET_PREV",
+   "marking": "GG_HW_NavArrow_PresetPrev (printed chevron)"
+  },
+  {
+   "kind": "action",
+   "action": "preset_next",
+   "node": "BTN_PRESET_NEXT_PRESS",
+   "assembly": "GG_ASSEMBLY_Nav_PresetNext",
+   "label": ">",
+   "xy_mm": [
+    24.0,
+    47.8
+   ],
+   "press_offset_mm": -0.6,
+   "behaviour": "stepPreset(+1) as the native editor (src/plugin/PluginEditor.cpp:70-71); the display shows the recalled preset's name",
+   "hit": "HIT_PRESET_NEXT",
+   "marking": "GG_HW_NavArrow_PresetNext (printed chevron)"
+  }
+ ],
+ "indicators": [
+  {
+   "node": "LED_MODE",
+   "parameter_id": "quality",
+   "states": {
+    "Digital": [
+     192,
+     192,
+     208
+    ],
+    "Vintage Digital": [
+     0,
+     255,
+     192
+    ],
+    "Clean Tape": [
+     255,
+     144,
+     0
+    ],
+    "Dirty Tape": [
+     128,
+     0,
+     48
+    ]
+   },
+   "default": "Digital"
+  },
+  {
+   "node": "LED_BYPASS",
+   "parameter_id": "bypass",
+   "lit_when": "bypass == false",
+   "default": "ON"
+  }
+ ],
+ "display": {
+  "node": "DISPLAY_PRESET",
+  "text_object": "GG_DISPLAY_Text",
+  "default_text": "FRACTURE",
+  "window_mm": [
+   34.4,
+   6.0
+  ],
+  "font": "Doto Medium (static wght 500 / ROND 0 instance of Doto[ROND,wght].ttf, OFL-1.1; v02/assets/fonts/doto)",
+  "font_sha256": "fac417b0eb2aec52d7ee573dea5df9d4c9e98d57b58e47a97542ee3a9fbe9cf4",
+  "case": "upper",
+  "cell": "5 x 7 dots + 1 column gap (600-unit advance, 100-unit dot pitch)",
+  "dot_pitch_mm": 0.36,
+  "dot_size_mm": 0.216,
+  "grid": {
+   "columns": 89,
+   "rows": 7,
+   "cells": 15,
+   "object": "GG_HW_DisplayDotGrid"
+  },
+  "centring": "text starts at column 45 - 3 * len(name): every name lands on the lattice",
+  "names": {
+   "FRACTURE": {
+    "chars": 8,
+    "start_col": 21,
+    "ink_mm": [
+     -8.388,
+     8.388
+    ],
+    "on_lattice": true
+   },
+   "TAPE ECHO": {
+    "chars": 9,
+    "start_col": 18,
+    "ink_mm": [
+     -9.468,
+     9.468
+    ],
+    "on_lattice": true
+   },
+   "AFTERGLOW": {
+    "chars": 9,
+    "start_col": 18,
+    "ink_mm": [
+     -9.468,
+     9.468
+    ],
+    "on_lattice": true
+   },
+   "CELESTIAL": {
+    "chars": 9,
+    "start_col": 18,
+    "ink_mm": [
+     -9.468,
+     9.468
+    ],
+    "on_lattice": true
+   },
+   "DISPLACEMENT": {
+    "chars": 12,
+    "start_col": 9,
+    "ink_mm": [
+     -12.708,
+     12.708
+    ],
+    "on_lattice": true
+   },
+   "STUTTER": {
+    "chars": 7,
+    "start_col": 24,
+    "ink_mm": [
+     -7.308,
+     7.308
+    ],
+    "on_lattice": true
+   },
+   "SHATTER": {
+    "chars": 7,
+    "start_col": 24,
+    "ink_mm": [
+     -7.308,
+     7.308
+    ],
+    "on_lattice": true
+   },
+   "RESONANCE": {
+    "chars": 9,
+    "start_col": 18,
+    "ink_mm": [
+     -9.468,
+     9.468
+    ],
+    "on_lattice": true
+   },
+   "SUSPENSION": {
+    "chars": 10,
+    "start_col": 15,
+    "ink_mm": [
+     -10.548,
+     10.548
+    ],
+    "on_lattice": true
+   },
+   "DEGRADED MEMORY": {
+    "chars": 15,
+    "start_col": 0,
+    "ink_mm": [
+     -15.948,
+     15.948
+    ],
+    "on_lattice": true
+   }
+  },
+  "layers": {
+   "bezel_top_mm": 1.35,
+   "glass_mm": [
+    0.55,
+    1.05
+   ],
+   "panel_top_mm": 0.45
+  }
+ },
+ "typography": {
+  "font": "Bfont Regular (Blender built-in, as the house pedal master)",
+  "wordmark_width_mm": 52.82,
+  "labels": 48
+ },
+ "layout": "v01/layout_v01.py",
+ "v02_changes": [
+  {
+   "area": "lighting",
+   "change": "key, fill and rear strip x1.6 about the body centre (size x1.6, energy x2.56) + HDRI rotated 90 deg about Z + view exposure -0.28 -> -0.40 + fill softbox energy x0.5"
+  },
+  {
+   "area": "geometry",
+   "part": "trim pot",
+   "change": "V01: 4.5 mm body whose flat top shaded as a dome (its last chamfer face, tilted 26.6 deg, fell under the 30 deg sharp-edge threshold). V02: 8.0 mm knob with a flat top (0.15 mm bevel at 56 deg, sharp-split), 36-flute knurl fading into smooth bands, on a washer + 6 mm hex nut + threaded bushing",
+   "hit_height_mm": {
+    "HIT_PITCH_RANDOM": [
+     6.0,
+     9.0
+    ],
+    "HIT_SHAPE_RANDOM": [
+     6.0,
+     9.0
+    ],
+    "HIT_SIZE_RANDOM": [
+     6.0,
+     9.0
+    ],
+    "HIT_TIME_RANDOM": [
+     6.0,
+     9.0
+    ]
+   }
+  },
+  {
+   "area": "geometry",
+   "part": "push button",
+   "change": "V01: 0.18 mm crowned top and 0.65 mm rounded shoulder (the dome was geometry). V02: flat 7.2 mm cap with a 0.25 mm perimeter bevel and a skirt that slides over the bushing top (0.5 mm shadow gap released, 0.2 mm above the nut pressed), on a washer + 8 mm nut + threaded bushing; travel 1.2 mm kept",
+   "hit_height_mm": {
+    "HIT_MODE": [
+     6.0,
+     7.2
+    ],
+    "HIT_SEED": [
+     6.0,
+     7.2
+    ]
+   }
+  },
+  {
+   "area": "geometry",
+   "part": "nav keys",
+   "change": "flat cap (0.22 mm bevel, sharp-split); the Bfont '<' '>' text glyphs became pad-printed chevron strokes (GG_HW_NavArrow_*, 0.42 mm line, ivory ink) parented to the press nodes"
+  },
+  {
+   "area": "display",
+   "change": "Doto Medium on a 0.36 mm 5 x 7 lattice under 0.5 mm glass, 0.6 mm below the glass top; unlit dot grid; V01 Bfont text sat on an opaque glossy window"
+  },
+  {
+   "area": "materials",
+   "part": "mode LED",
+   "change": "V01: lens surface emission about 1.5 in the palette colour over a weakly tinted volume read pastel. V02: colour states have no lens emission and take their colour from a strongly tinted lens volume (density 320, tint 0.035 + 0.915 x n^0.33) with the emitter at full saturation and the bypass die strength 9; measured lens hues 161.5 / 33.1 / 337.6 deg against palette 165.2 / 33.9 / 337.5. Digital keeps a neutral lens with a faint cool-white glow (0.35) so it reads lit, white rather than blue",
+   "states": {
+    "Digital": {
+     "emitter": [
+      0.836,
+      0.836,
+      1.0
+     ],
+     "lens_absorption": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "lens_scatter": [
+      0.842,
+      0.842,
+      1.0
+     ],
+     "lens_glow": 0.35
+    },
+    "Vintage Digital": {
+     "emitter": [
+      0.0,
+      1.0,
+      0.527
+     ],
+     "lens_absorption": [
+      0.035,
+      0.95,
+      0.776
+     ],
+     "lens_scatter": [
+      0.04,
+      1.0,
+      0.546
+     ],
+     "lens_glow": 0.0
+    },
+    "Clean Tape": {
+     "emitter": [
+      1.0,
+      0.279,
+      0.0
+     ],
+     "lens_absorption": [
+      0.95,
+      0.635,
+      0.035
+     ],
+     "lens_scatter": [
+      1.0,
+      0.308,
+      0.04
+     ],
+     "lens_glow": 0.0
+    },
+    "Dirty Tape": {
+     "emitter": [
+      1.0,
+      0.0,
+      0.137
+     ],
+     "lens_absorption": [
+      0.95,
+      0.035,
+      0.51
+     ],
+     "lens_scatter": [
+      1.0,
+      0.04,
+      0.171
+     ],
+     "lens_glow": 0.0
+    }
+   }
+  },
+  {
+   "area": "wear",
+   "level": "A",
+   "derivatives": [
+    "MAT_ABS_BLACK__V02_DC",
+    "MAT_CAP_MOLDED_BLACK__V02_WORN",
+    "MAT_FSW_CAP_TURNED__V02_FOOT",
+    "MAT_KNOB_INSERT_SPUN_ALU__V02_WORN",
+    "MAT_KNOB_MOLDED_BLACK__V02_TRIM",
+    "MAT_KNOB_MOLDED_BLACK__V02_WORN",
+    "MAT_NICKEL_PLATED_MACHINED__V02_FOOT",
+    "MAT_NICKEL_PLATED_MACHINED__V02_JACK",
+    "MAT_NICKEL_PLATED_MACHINED__V02_NUT",
+    "MAT_NICKEL_PLATED_MACHINED__V02_TOGGLE",
+    "MAT_NICKEL_THREADED__V02_JACK",
+    "MAT_POWDERCOAT_FRACTURE_STRIPES__V02_WORN"
+   ],
+   "objects": 50,
+   "chips": 15,
+   "strokes": 6,
+   "groups": [
+    "GG_WEAR_Blotch",
+    "GG_WEAR_BottomStrokes",
+    "GG_WEAR_ConvexEdge",
+    "GG_WEAR_CreviceOxide",
+    "GG_WEAR_EnclosureChips",
+    "GG_WEAR_EnclosureStrokes",
+    "GG_WEAR_EnclosureStrokes_V02",
+    "GG_WEAR_Scratches"
+   ]
+  }
+ ],
+ "v03_changes": [
+  {
+   "area": "geometry",
+   "part": "push button",
+   "change": "V02: flat cap on a nickel washer + 8 mm hex nut + threaded bushing (rejected by the owner). V03: all-plastic molded momentary button in the V01 construction: 9.4 mm collar (1.2 mm flange, 0.4 mm rounded top edge, 1 deg draft, 0.12 mm bore lead-in, spigot and floor below the panel) and a 6.9 mm flat cap (0.3 mm rounded rim, top 4.5 mm, sharp-split so it shades flat); 0.2 mm shadow gap; no metal visible. Travel 1.2 mm, press nodes, pivots and ids unchanged; hit proxies back to the V01 6.0 mm",
+   "collar_mesh": "GG_BTN_Collar_Molded",
+   "cap_mesh": "GG_BTN_Cap_Molded",
+   "component": "BUTTON_MOMENTARY_MOLDED",
+   "hits": {
+    "HIT_MODE": {
+     "hit_height_mm": [
+      7.2,
+      6.0
+     ]
+    },
+    "HIT_SEED": {
+     "hit_height_mm": [
+      7.2,
+      6.0
+     ]
+    }
+   }
+  },
+  {
+   "area": "materials",
+   "part": "push button",
+   "change": "MAT_BUTTON_MOLDED_BLACK (cap) and MAT_BUTTON_COLLAR_MOLDED (collar): near-black dielectric (IOR 1.5, specular 0.45), 30 um Voronoi mold grain + 18 um noise as 2 um bump, roughness 0.40 (cap) / 0.34 (collar) with +-0.03 broad variation, molded edges 15 % smoother (candidate B1_satin40, work/btn_study)",
+   "cap": "rough 0.4, grain 0.07, var 0.03, edge_smooth 0.15",
+   "collar": "rough 0.34, grain 0.0595, var 0.03, edge_smooth 0.15"
+  },
+  {
+   "area": "wear",
+   "level": "V03 (per family, see wear_fracture_v03.LEVELS)",
+   "levels": {
+    "paint": {
+     "edge": 0.75,
+     "polish": 0.55,
+     "abrasion": 0.65,
+     "scuff": 0.9,
+     "jackrub": 0.75,
+     "jackasym": 0.2,
+     "lower": 0.8,
+     "sides": 0.35,
+     "strokes": 0.9,
+     "chips": 40.0,
+     "chipsize": 2.7,
+     "top": 1.0
+    },
+    "knob_top": {
+     "scratch": 0.6,
+     "polish": 0.42,
+     "hairline": 1.0
+    },
+    "knob_body": {
+     "edge": 0.7,
+     "polish": 0.45,
+     "contact": 0.85
+    },
+    "jack": {
+     "scratch": 0.65,
+     "tarnish": 0.4,
+     "oxide": 0.22,
+     "edge": 0.7,
+     "lip": 1.0,
+     "lipwide": 0.8,
+     "liplong": 0.8,
+     "wrench": 0.9
+    },
+    "nut": {
+     "scratch": 0.6,
+     "tarnish": 0.3,
+     "oxide": 0.12,
+     "edge": 0.65,
+     "wrench": 0.85
+    },
+    "foot": {
+     "scratch": 0.85,
+     "polish": 0.55,
+     "edge": 0.65,
+     "wrench": 0.85
+    },
+    "cap": {
+     "scratch": 0.65,
+     "polish": 0.65,
+     "edge": 0.65
+    },
+    "collar": {
+     "edge": 0.45,
+     "polish": 0.3
+    },
+    "dc": {
+     "dcplug": 0.8,
+     "edge": 0.5,
+     "polish": 0.35
+    }
+   },
+   "derivatives": [
+    "MAT_ABS_BLACK__V03_DC",
+    "MAT_BUTTON_COLLAR_MOLDED__V03_WORN",
+    "MAT_BUTTON_MOLDED_BLACK__V03_WORN",
+    "MAT_CAP_MOLDED_BLACK__V03_WORN",
+    "MAT_FSW_CAP_TURNED__V03_FOOT",
+    "MAT_KNOB_INSERT_SPUN_ALU__V03_WORN",
+    "MAT_KNOB_MOLDED_BLACK__V03_TRIM",
+    "MAT_KNOB_MOLDED_BLACK__V03_WORN",
+    "MAT_NICKEL_PLATED_MACHINED__V03_FOOT",
+    "MAT_NICKEL_PLATED_MACHINED__V03_JACK",
+    "MAT_NICKEL_PLATED_MACHINED__V03_NUT",
+    "MAT_NICKEL_PLATED_MACHINED__V03_TOGGLE",
+    "MAT_NICKEL_SATIN_WASHER__V03_HW",
+    "MAT_NICKEL_THREADED__V03_JACK",
+    "MAT_POWDERCOAT_FRACTURE_STRIPES__V03_WORN"
+   ],
+   "objects": 54,
+   "chips": 40,
+   "strokes": 6,
+   "top_strokes": 8,
+   "removed_v02": 12,
+   "set_values": {
+    "GG_HW_JackNut_Input": {
+     "scratch": 0.75
+    },
+    "GG_HW_JackNut_Output": {
+     "scratch": 0.7
+    },
+    "GG_HW_FootswitchNut": {
+     "scratch": 0.7
+    },
+    "GG_HW_ToggleHexNut_AutoGain": {
+     "scratch": 0.72,
+     "wrench": 0.75
+    },
+    "GG_HW_ToggleHexNut_SeedMode": {
+     "scratch": 0.75,
+     "wrench": 0.75
+    },
+    "GG_HW_ToggleHexNut_Freeze": {
+     "scratch": 0.78,
+     "wrench": 0.75
+    },
+    "GG_HW_FootswitchWasher": {
+     "scratch": 0.65
+    }
+   },
+   "groups": [
+    "GG_WEAR_Blotch",
+    "GG_WEAR_ConvexEdge",
+    "GG_WEAR_CreviceOxide",
+    "GG_WEAR_EnclosureChips",
+    "GG_WEAR_EnclosureStrokes_V03",
+    "GG_WEAR_Scratches",
+    "GG_WEAR_TopStrokes_V03"
+   ]
+  }
+ ]
+}
