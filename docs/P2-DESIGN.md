@@ -244,6 +244,9 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
 
 ## v03 realism pass (2026-12-14)
 
+Later the same day, the owner approved v03; the top-face kick chips were then removed and the legend dashes coloured
+(see [v03 final](#v03-final-2026-12-14)).
+
 The owner reviewed v02. Two areas needed attention:
 - the MODE and SEED / TAP push buttons had regressed, and their exposed metal mounting hardware is not wanted;
 - the pedal needed more convincing wear.
@@ -359,7 +362,7 @@ The reviewed v03 mapping is in this branch's history.
 | Decision | Final |
 |---|---|
 | Remove the five flat-looking top-face kick chips; keep all other v03 wear | Done. The chip mask activates the first N of its 40 chips, and the kick chips are the last five, so N goes from 40 to 35 on the enclosure and its paisley skin. No other wear value changed |
-| Coloured mode-legend dashes matching their LED states, with sufficient contrast, text labels kept | Done. Each dash is printed in its LED state colour over a 0.12 mm black outline: the option rendered for review since v02, made permanent. Labels unchanged |
+| Coloured mode-legend dashes matching their LED states, with sufficient contrast, text labels kept | Done. Each dash is printed in its LED state colour over a 0.12 mm black outline: the option rendered for review since v02, made permanent. Labels unchanged. Contrast meets 3:1 at 2x; at 1x it is below 3:1 for Digital, Vintage and Clean Tape (open item below) |
 | Keep the fine scratches and material wear intensity | Unchanged |
 | Keep the spun-aluminium finish on all main knob inserts, MIX included | Unchanged |
 | Keep the v03 palette, typography, lighting, paisley, geometry and component design; Doto for the preset display | Unchanged |
@@ -382,8 +385,9 @@ Result: **PASS WITH NOTES**. The criteria were written before any measurement.
 - **Dash contrast.** Measured on the new target sizes against the 3:1 non-text minimum (WCAG 2.x, 1.4.11), taking the
   darkest dash pixel against the panel around it.
   - At 1440 px (720 logical at 2x): 4.75 to 8.43:1. Pass.
-  - At 720 px (1x): Dirty Tape 7.07:1; the other three 2.13 to 2.74:1, because the outline is 0.6 px. This is a note:
-    the text labels carry the identification.
+  - At 720 px (1x), the default editor on a 1x display (common on the Windows and Linux targets): Dirty Tape
+    7.07:1, but Digital, Vintage and Clean Tape only 2.13 to 2.74:1, because the outline is 0.6 px. The colour still
+    reads and the text labels carry the identification; open item below.
 - **Dash colour.** Each dash's hue is within 6.4 degrees of its LED state at both sizes; Digital reads as cool white.
 - **Regression.**
   - Automated checks: 39 of 39 pass.
@@ -392,10 +396,17 @@ Result: **PASS WITH NOTES**. The criteria were written before any measurement.
 - **Renders:** 33 views: the 30 matched views and three at the new editor size (720 px front and hero, 1440 px front).
   Every changed view was opened.
 - **Remaining:**
-  - [Low] the 1x dash contrast above. A wider outline is the lever; it was not tested, since no design exploration was
-    in scope.
+  - [Medium] the 1x dash contrast above.
+  - [Low] each dash sits 1 um above its outline: bake the legend into the panel texture for the runtime, or it will
+    z-fight in WebGL.
   - [Info] carried from v03: subtle jack nut marks; bright inserts in the ortho, catalog and rear views (the spun
     finish is kept by decision); the runtime bake of the paisley and wear.
+
+### Open item for the owner
+
+- **Dash contrast at 1x:** accept it as is, or widen the outline. A wider outline is the lever, but it was not tested:
+  it changes the look the owner chose. The runtime bake and texture filtering decide the real 1x result, so the
+  integration's runtime acceptance should re-measure the dashes at 720 physical px.
 
 ### Next milestone
 
