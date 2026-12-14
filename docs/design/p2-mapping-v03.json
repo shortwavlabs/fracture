@@ -1,6 +1,6 @@
 {
  "asset": "FRACTURE",
- "version": "v03",
+ "version": "v03-final",
  "units": "m (Blender), mm in layout",
  "controls": [
   {
@@ -753,7 +753,7 @@
      "lower": 0.8,
      "sides": 0.35,
      "strokes": 0.9,
-     "chips": 40.0,
+     "chips": 35.0,
      "chipsize": 2.7,
      "top": 1.0
     },
@@ -823,7 +823,7 @@
     "MAT_POWDERCOAT_FRACTURE_STRIPES__V03_WORN"
    ],
    "objects": 54,
-   "chips": 40,
+   "chips": 35,
    "strokes": 6,
    "top_strokes": 8,
    "removed_v02": 12,
@@ -861,7 +861,98 @@
     "GG_WEAR_EnclosureStrokes_V03",
     "GG_WEAR_Scratches",
     "GG_WEAR_TopStrokes_V03"
-   ]
+   ],
+   "chips_defined": 40,
+   "chips_inactive": "CHIPS[35:40], the top-face kick chips"
   }
- ]
+ ],
+ "v03_final_changes": [
+  {
+   "area": "wear",
+   "change": "top-face kick chips removed (owner, 2026-12-14): they read as flat patches in close-ups",
+   "objects": [
+    "GG_PEDAL_Enclosure",
+    "GG_PEDAL_PaisleyTop"
+   ],
+   "gg_wear_chips": [
+    40,
+    35
+   ],
+   "other_wear": "unchanged"
+  },
+  {
+   "area": "legend",
+   "change": "mode-legend dashes printed in their LED state colours over a dark outline (owner, 2026-12-14); the text labels unchanged",
+   "outline_mm": 0.12,
+   "outline_material": "MAT_PRINT_FRACTURE_BLACK",
+   "dashes": {
+    "DIGITAL": {
+     "state": "Digital",
+     "srgb8": [
+      192,
+      192,
+      208
+     ],
+     "material": "MAT_PRINT_LEGEND_DIGITAL",
+     "dash_mm": [
+      1.6,
+      0.3
+     ],
+     "outline": "GG_GRAPHIC_LEGEND_DIGITAL_dash_outline"
+    },
+    "VINTAGE": {
+     "state": "Vintage Digital",
+     "srgb8": [
+      0,
+      255,
+      192
+     ],
+     "material": "MAT_PRINT_LEGEND_VINTAGE_DIGITAL",
+     "dash_mm": [
+      1.6,
+      0.3
+     ],
+     "outline": "GG_GRAPHIC_LEGEND_VINTAGE_dash_outline"
+    },
+    "CLEAN TAPE": {
+     "state": "Clean Tape",
+     "srgb8": [
+      255,
+      144,
+      0
+     ],
+     "material": "MAT_PRINT_LEGEND_CLEAN_TAPE",
+     "dash_mm": [
+      1.6,
+      0.3
+     ],
+     "outline": "GG_GRAPHIC_LEGEND_CLEAN TAPE_dash_outline"
+    },
+    "DIRTY TAPE": {
+     "state": "Dirty Tape",
+     "srgb8": [
+      128,
+      0,
+      48
+     ],
+     "material": "MAT_PRINT_LEGEND_DIRTY_TAPE",
+     "dash_mm": [
+      1.6,
+      0.3
+     ],
+     "outline": "GG_GRAPHIC_LEGEND_DIRTY TAPE_dash_outline"
+    }
+   }
+  }
+ ],
+ "editor": {
+  "default_logical_px": [
+   720,
+   720
+  ],
+  "status": "provisional (owner, 2026-12-14), for the JUCE integration",
+  "resizing": "proportional (fixed 1:1 aspect)",
+  "hidpi": "render at the display scale: 1440 x 1440 physical at 2x",
+  "supersedes": "the 504 px plug-in size assumed in the v02 and v03 QA"
+ }
 }

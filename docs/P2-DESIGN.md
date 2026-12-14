@@ -1,10 +1,11 @@
 # P2 production design: Blender masters v01, v02 and v03
 
-Status (2026-12-14): **v03 for the owner's review**, the v03 brief's visual acceptance gate
-([v03 realism pass](#v03-realism-pass-2026-12-14)).
+Status (2026-12-14): **v03 approved by the owner.** The **v03 final** is that approved master plus the two cosmetic
+changes the owner requested with the approval. It is up for final review and merge authorization
+([v03 final](#v03-final-2026-12-14)).
 - The owner reviewed v01 (a sound foundation, not yet visually approved) and v02 (a substantial improvement; the design
   direction works).
-- Both are kept unchanged for comparison.
+- v01, v02 and the approved v03 master are kept unchanged.
 
 Nothing here changes the plug-in: no DSP, preset or default changes, no editor or JUCE UI work, and the installed
 audition candidate (0.3.1-presets) is untouched.
@@ -329,6 +330,8 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
 
 ### Open decisions for the owner (v03)
 
+Closed by the owner on 2026-12-14: see [v03 final](#v03-final-2026-12-14).
+
 - Visual acceptance of v03.
 - **Top-face kick chips:** keep them, refine them (a sharper rim and darker floor, like the edge chips), or drop them.
   The first v03 set, kept privately, is the comparison without them.
@@ -336,3 +339,69 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
   1x would mean exaggerating it. The alternative is to decide it in the runtime bake.
 - **Still open from v02:** the MIX insert square-on, the coloured legend dashes and the plug-in display size. The
   earlier palette and publication decisions stand.
+
+## v03 final (2026-12-14)
+
+The owner approved v03 as rendered, after reviewing all 30 final renders (master sha256 `b2dd45b0…100b`). The same
+message closed the remaining visual questions. The final master (sha256 `9391db39…5a1d`) is that approved master plus
+exactly the two changes requested, made by a script that opens only the hash-checked v03 master. The approved master,
+its renders and its evidence are unchanged. The owner has not yet seen the two changes rendered.
+
+Machine-readable mapping: [design/p2-mapping-v03.json](design/p2-mapping-v03.json), now the final. Its `version` is
+`v03-final`, and it adds:
+- a `v03_final_changes` list (the two changes, with the dash colours and the outline);
+- an `editor` block (the integration target below).
+
+The reviewed v03 mapping is in this branch's history.
+
+### Owner decisions
+
+| Decision | Final |
+|---|---|
+| Remove the five flat-looking top-face kick chips; keep all other v03 wear | Done. The chip mask activates the first N of its 40 chips, and the kick chips are the last five, so N goes from 40 to 35 on the enclosure and its paisley skin. No other wear value changed |
+| Coloured mode-legend dashes matching their LED states, with sufficient contrast, text labels kept | Done. Each dash is printed in its LED state colour over a 0.12 mm black outline: the option rendered for review since v02, made permanent. Labels unchanged |
+| Keep the fine scratches and material wear intensity | Unchanged |
+| Keep the spun-aluminium finish on all main knob inserts, MIX included | Unchanged |
+| Keep the v03 palette, typography, lighting, paisley, geometry and component design; Doto for the preset display | Unchanged |
+| JUCE integration target | A provisional default editor of 720 x 720 logical px, with proportional resizing and proper HiDPI (1440 x 1440 physical at 2x). Recorded for the next milestone; nothing is integrated yet |
+
+### QA (v03 final)
+
+Result: **PASS WITH NOTES**. The criteria were written before any measurement.
+
+- **Only the two changes.**
+  - Data diff from v03: four new dash materials and four new outline objects; changed only the four dash slots, the chip
+    attribute on two objects and the version properties. Base materials, node groups, other geometry and the scene
+    (world, lights, cameras, colour management) are identical.
+  - Render diff: 10 of the 30 matched views are identical to the approved renders to the pixel. In the other 20, every
+    changed pixel is at a kick-chip site or a legend dash, apart from 4 px of indirect-light noise in one close-up.
+- **Wear.**
+  - The kick-chip sites now show clean paint; every other mark is as approved.
+  - At plug-in size, the painted pixels that differ from v02 fall from 0.54 % to 0.34 %, measured outside the buttons,
+    hardware and legend. The wear at 1x reads as edge flecks and a worked footswitch, as the owner chose.
+- **Dash contrast.** Measured on the new target sizes against the 3:1 non-text minimum (WCAG 2.x, 1.4.11), taking the
+  darkest dash pixel against the panel around it.
+  - At 1440 px (720 logical at 2x): 4.75 to 8.43:1. Pass.
+  - At 720 px (1x): Dirty Tape 7.07:1; the other three 2.13 to 2.74:1, because the outline is 0.6 px. This is a note:
+    the text labels carry the identification.
+- **Dash colour.** Each dash's hue is within 6.4 degrees of its LED state at both sizes; Digital reads as cool white.
+- **Regression.**
+  - Automated checks: 39 of 39 pass.
+  - Trial GLB: every rig node and its extras are kept, with 266 nodes (262 plus the four outlines).
+  - Display visibility is identical to v02.
+- **Renders:** 33 views: the 30 matched views and three at the new editor size (720 px front and hero, 1440 px front).
+  Every changed view was opened.
+- **Remaining:**
+  - [Low] the 1x dash contrast above. A wider outline is the lever; it was not tested, since no design exploration was
+    in scope.
+  - [Info] carried from v03: subtle jack nut marks; bright inserts in the ortho, catalog and rear views (the spun
+    finish is kept by decision); the runtime bake of the paisley and wear.
+
+### Next milestone
+
+Integrate the approved production design into the JUCE plug-in, after merge authorization:
+- bake the paisley and wear to textures;
+- export the runtime GLB with the rig extras;
+- build the WebView editor at the 720 x 720 logical target, with runtime acceptance.
+
+Publication of the private Blender assets and the outbound licence remain open.
