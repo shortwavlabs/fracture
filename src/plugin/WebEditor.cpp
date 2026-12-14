@@ -124,10 +124,7 @@ FractureWebEditor::FractureWebEditor (FractureProcessor& p)
     statusJson = juce::JSON::toString (status, true);
     addAndMakeVisible (browser);
     setResizable (false, false);
-    const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
-    const int size = FractureProcessor::kEditorSizes[effectiveSizeIndex (
-        proc.getEditorSize(), display != nullptr ? display->userBounds.toNearestInt() : juce::Rectangle<int> (4096, 4096))];
-    setSize (size, size);
+    applySize (proc.getEditorSize());
     browser.goToURL (Browser::getResourceProviderRoot());
     startTimerHz (30);
 }
@@ -154,6 +151,7 @@ Browser::Options FractureWebEditor::makeOptions()
         o = o.withOptionsFrom (*r);
     o = o.withNativeFunction ("fractureSync", [this] (const juce::Array<juce::var>&, auto complete)
             {
+                ++pageSyncs;
                 resendAll();
                 complete (status);
             })
@@ -251,10 +249,14 @@ void FractureWebEditor::pressSeed (bool down)
     }
 }
 
+// The chosen size is stored; the window takes the largest size up to it that fits the screen.
 void FractureWebEditor::applySize (int index)
 {
     proc.setEditorSize (index);
-    const int size = FractureProcessor::kEditorSizes[proc.getEditorSize()];
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* display = isShowing() ? displays.getDisplayForRect (getScreenBounds()) : displays.getPrimaryDisplay();
+    const auto screen = display != nullptr ? display->userBounds.toNearestInt() : juce::Rectangle<int> (4096, 4096);
+    const int size = FractureProcessor::kEditorSizes[effectiveSizeIndex (proc.getEditorSize(), screen)];
     setSize (size, size);
 }
 

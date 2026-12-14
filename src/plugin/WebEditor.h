@@ -41,6 +41,7 @@ public:
     const juce::var& lastStatus() const noexcept { return status; }
     const juce::var& lastTexts() const noexcept { return texts; }
     float lastMeterDb() const noexcept { return meterDb; }
+    int pageSyncCount() const noexcept { return pageSyncs; }  // the page calls fractureSync once it has started
     void poll() { timerCallback(); }
 
     static constexpr juce::uint32 kSeedLockHoldMs = 4000;  // beads/ui.cc long_press_duration[SWITCH_SEED]
@@ -72,6 +73,7 @@ private:
     uint32_t userNamesRevision = 0;
     bool userNamesValid = false;
     float meterDb = kMeterFloorDb;
+    int pageSyncs = 0;
     bool seedHeld = false;
     juce::uint32 seedPressedAt = 0;
 

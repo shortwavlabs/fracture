@@ -274,8 +274,9 @@ if(FRACTURE_BUILD_PLUGIN)
             $<TARGET_PROPERTY:Fracture,INCLUDE_DIRECTORIES>)
         target_compile_definitions(fracture_plugin_tests PRIVATE
             $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
-        # NDEBUG stays as in the library: without it JUCE_DEBUG adds leak detectors to
-        # Component here only, and the editor's members would sit at other offsets.
+        # assert() stays live in the engine headers the tests compile. JUCE's own debug
+        # mode is unaffected: _NDEBUG=1 (from the shared-code target) keeps JUCE_DEBUG off.
+        target_compile_options(fracture_plugin_tests PRIVATE -UNDEBUG)
         if(FRACTURE_WEB_EDITOR)
             # The runner compiles the WebView editor: it needs the browser's own dependencies.
             if(TARGET juce::pkgconfig_JUCE_BROWSER_LINUX_DEPS)

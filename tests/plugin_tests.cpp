@@ -781,17 +781,17 @@ static void testWebEditor()
         void parameterValueChanged (int, float) override {}
         void parameterGestureChanged (int, bool starting) override { ++(starting ? begins : ends); }
     } gestures;
-    const auto near = [] (float a, float b) { return std::abs (a - b) < 1e-4f; };
+    const auto approx = [] (float a, float b) { return std::abs (a - b) < 1e-4f; };
 
     // Every parameter has a relay holding its value; a host change reaches it on the next tick.
     int relayed = 0;
     for (auto* param : p.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (param))
-            relayed += near (editor->relayValue (r->paramID), r->convertFrom0to1 (r->getValue())) ? 1 : 0;
+            relayed += approx (editor->relayValue (r->paramID), r->convertFrom0to1 (r->getValue())) ? 1 : 0;
     CHECK (relayed == int (p.getParameters().size()), "%d of %d relays hold their parameter", relayed, int (p.getParameters().size()));
     setParam (p, ids::time, 0.75f);
     editor->poll();
-    CHECK (near (editor->relayValue (ids::time), 0.75f), "host change not relayed: %g", editor->relayValue (ids::time));
+    CHECK (approx (editor->relayValue (ids::time), 0.75f), "host change not relayed: %g", editor->relayValue (ids::time));
     CHECK (editor->lastTexts()[ids::time].toString() == p.apvts.getParameter (ids::time)->getCurrentValueAsText(),
            "text for time: '%s'", editor->lastTexts()[ids::time].toString().toRawUTF8());
 
@@ -799,13 +799,13 @@ static void testWebEditor()
     auto* mix = p.apvts.getParameter (ids::mix);
     mix->addListener (&gestures);
     send (ids::mix, "valueChanged", 0.25);
-    CHECK (near (getPlain (p, ids::mix), 0.25f) && gestures.begins == 1 && gestures.ends == 1,
+    CHECK (approx (getPlain (p, ids::mix), 0.25f) && gestures.begins == 1 && gestures.ends == 1,
            "page edit: mix %g, gestures %d/%d", getPlain (p, ids::mix), gestures.begins, gestures.ends);
     send (ids::mix, "sliderDragStarted");
     for (double v : { 0.3, 0.4, 0.5 })
         send (ids::mix, "valueChanged", v);
     send (ids::mix, "sliderDragEnded");
-    CHECK (near (getPlain (p, ids::mix), 0.5f) && gestures.begins == 2 && gestures.ends == 2,
+    CHECK (approx (getPlain (p, ids::mix), 0.5f) && gestures.begins == 2 && gestures.ends == 2,
            "drag: mix %g, gestures %d/%d", getPlain (p, ids::mix), gestures.begins, gestures.ends);
     // A drag still open when the editor closes is ended by the editor.
     send (ids::mix, "sliderDragStarted");
@@ -813,7 +813,7 @@ static void testWebEditor()
 
     // A switch sent between its steps takes a step, and the page is shown the step.
     send (ids::freeze, "valueChanged", 0.7);
-    CHECK (getPlain (p, ids::freeze) == 1.0f && near (editor->relayValue (ids::freeze), 1.0f),
+    CHECK (getPlain (p, ids::freeze) == 1.0f && approx (editor->relayValue (ids::freeze), 1.0f),
            "freeze 0.7 -> parameter %g, relay %g", getPlain (p, ids::freeze), editor->relayValue (ids::freeze));
     send (ids::freeze, "valueChanged", 0.0);
 
@@ -846,8 +846,11 @@ static void testWebEditor()
     call ("fractureSize", args (2));
     for (const auto& bad : { juce::var (9), juce::var (-1), juce::var ("1") })
         call ("fractureSize", args (bad));
-    CHECK (p.getEditorSize() == 2 && editor->getWidth() == 840 && editor->getHeight() == 840,
-           "size %d, editor %dx%d", p.getEditorSize(), editor->getWidth(), editor->getHeight());
+    // The choice is stored; the window is the largest size up to it that fits this machine's screen.
+    const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    const int expected = FractureProcessor::kEditorSizes[FractureWebEditor::effectiveSizeIndex (2, screen->userBounds.toNearestInt())];
+    CHECK (p.getEditorSize() == 2 && editor->getWidth() == expected && editor->getHeight() == expected,
+           "size %d, editor %dx%d, expected %d", p.getEditorSize(), editor->getWidth(), editor->getHeight(), expected);
     CHECK (FractureWebEditor::effectiveSizeIndex (3, { 4096, 2160 }) == 3 && FractureWebEditor::effectiveSizeIndex (3, { 1440, 900 }) == 2
                && FractureWebEditor::effectiveSizeIndex (1, { 1024, 600 }) == 0,
            "small-screen fallback");
@@ -867,6 +870,26 @@ static void testWebEditor()
     CHECK (gestures.ends == endsBefore + 1 && gestures.begins == beginsBefore, "open drag not ended at close: %d/%d",
            gestures.begins, gestures.ends);
     CHECK (getPlain (p, ids::seed) == 0.0f, "SEED left held after the editor closed");
+}
+#endif
+
+#if FRACTURE_WEB_EDITOR && defined(__APPLE__)
+// The real page in a real WKWebView, in a window: it calls fractureSync only once it
+// has loaded under its CSP, imported JUCE's interop library and found every relay.
+static void testWebPageStarts()
+{
+    std::printf ("web editor page in a window (WKWebView)\n");
+    FractureProcessor p;
+    auto editor = std::make_unique<FractureWebEditor> (p);
+    editor->setOpaque (true);
+    editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar);
+    editor->setVisible (true);
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
+        pumpMessages (0.05);
+    CHECK (editor->pageSyncCount() > 0, "the page did not start within 15 s (no fractureSync)");
+    std::printf ("  page started: %s, after %.0f ms\n", editor->pageSyncCount() > 0 ? "yes" : "NO",
+                 juce::Time::getMillisecondCounterHiRes() - start);
 }
 #endif
 
@@ -1131,6 +1154,7 @@ static void testUserPresets()
 
 int main (int argc, char** argv)
 {
+    std::setvbuf (stdout, nullptr, _IOLBF, 0);  // a crash (a WebView helper's SIGPIPE) keeps the log up to it
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc > 2 && juce::String (argv[1]) == "--write-p0-state")
     {
@@ -1157,6 +1181,9 @@ int main (int argc, char** argv)
     testEditorMapping();
 #if FRACTURE_WEB_EDITOR
     testWebEditor();
+#endif
+#if FRACTURE_WEB_EDITOR && defined(__APPLE__)
+    testWebPageStarts();
 #endif
     testCalibrationAndTrimState();
     testHostPrograms();
