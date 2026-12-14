@@ -292,10 +292,11 @@ static void testAuParameterOrder()
             now.push_back ({ w->getParameterID(), w->getParameterID().hashCode() & 0x7fffffff, param->getVersionHint() });
     std::sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hash < b.hash; });
     std::stable_sort (now.begin(), now.end(), [] (auto& a, auto& b) { return a.hint < b.hint; });
-    CHECK (now.size() == 18, "%d parameters, want P0's 17 plus autoGain", int (now.size()));
+    CHECK (now.size() == 19, "%d parameters, want P0's 17, autoGain (P1) and outputTrim (P3)", int (now.size()));
     for (size_t i = 0; i < 17 && i < now.size(); ++i)
         CHECK (now[i].id == p0Order[i], "AU index %d: %s, P0 had %s", int (i), now[i].id.toRawUTF8(), p0Order[i]);
-    CHECK (now.back().id == ids::autoGain, "autoGain is not listed last");
+    CHECK (now.size() > 18 && now[17].id == ids::autoGain, "autoGain is not at its P1 index 17");
+    CHECK (now.back().id == ids::outputTrim, "outputTrim is not listed last");
 }
 
 // C2: allocations from the very first callback of a new audio thread: cold
@@ -629,6 +630,236 @@ static void testEditorSnapshot (const char* path)
     CHECK (out.openedOk() && png.writeImageToStream (image, out), "could not write %s", path);
 }
 
+// --- P3: calibration, output trim, session state, host programs, user presets --
+
+static void testCalibrationAndTrimState()
+{
+    std::printf ("P3 calibration and output trim\n");
+    FractureProcessor a;
+    auto s = a.readSettings();
+    CHECK (s.input_gain == 1.0f && s.output_gain == 1.0f, "default gains %g %g, want exactly 1", s.input_gain, s.output_gain);
+    CHECK (a.getInputCalibrationDbu() == 12.0f && getPlain (a, ids::outputTrim) == 0.0f, "defaults");
+    CHECK (a.apvts.getParameter ("inputCalibration") == nullptr, "calibration must not be a parameter");
+
+    struct Changes final : juce::AudioProcessorListener
+    {
+        int nonParameter = 0;
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails& d) override
+        {
+            nonParameter += d.nonParameterStateChanged ? 1 : 0;
+        }
+    } changes;
+    a.addListener (&changes);
+    a.setInputCalibrationDbu (18.3f);   // snapped to 0.5 dB
+    a.setInputCalibrationDbu (18.5f);   // unchanged: no second notification
+    a.setInputCalibrationDbu (std::nanf (""));
+    a.removeListener (&changes);
+    CHECK (a.getInputCalibrationDbu() == 18.5f, "snapped to %g, want 18.5", a.getInputCalibrationDbu());
+    CHECK (changes.nonParameter == 1, "host told %d times, want once", changes.nonParameter);
+    a.setInputCalibrationDbu (40.0f);
+    CHECK (a.getInputCalibrationDbu() == 24.0f, "clamped to %g", a.getInputCalibrationDbu());
+    a.setInputCalibrationDbu (-30.0f);
+    CHECK (a.getInputCalibrationDbu() == -10.0f, "clamped to %g", a.getInputCalibrationDbu());
+
+    a.setInputCalibrationDbu (24.0f);
+    setParam (a, ids::outputTrim, 6.0f);
+    s = a.readSettings();
+    const float g = std::pow (10.0f, 12.0f / 20.0f);
+    CHECK (std::abs (s.input_gain - g) < 1e-6f && std::abs (s.output_gain - std::pow (10.0f, 6.0f / 20.0f) / g) < 1e-6f,
+           "gains at +24 dBu, +6 dB: %g %g", s.input_gain, s.output_gain);
+
+    // Saved with the host state, restored silently; absent in older states.
+    a.setEditorSize (3);
+    juce::MemoryBlock state;
+    a.getStateInformation (state);
+    FractureProcessor b;
+    b.setStateInformation (state.getData(), int (state.getSize()));
+    CHECK (b.getInputCalibrationDbu() == 24.0f && b.getEditorSize() == 3 && std::abs (getPlain (b, ids::outputTrim) - 6.0f) < 1e-4f,
+           "restored %g dBu, size %d, trim %g", b.getInputCalibrationDbu(), b.getEditorSize(), getPlain (b, ids::outputTrim));
+    juce::MemoryBlock p0;
+    juce::File (FRACTURE_FIXTURES_DIR "/p0-state.bin").loadFileAsData (p0);
+    b.setStateInformation (p0.getData(), int (p0.getSize()));
+    s = b.readSettings();
+    CHECK (b.getInputCalibrationDbu() == 12.0f && b.getEditorSize() == FractureProcessor::kDefaultEditorSize
+               && s.input_gain == 1.0f && s.output_gain == 1.0f,
+           "P0 state: %g dBu, size %d, gains %g %g", b.getInputCalibrationDbu(), b.getEditorSize(), s.input_gain, s.output_gain);
+
+    // Factory presets never touch calibration, trim or the editor size.
+    a.applyFactoryPreset (4);
+    CHECK (a.getInputCalibrationDbu() == 24.0f && a.getEditorSize() == 3 && std::abs (getPlain (a, ids::outputTrim) - 6.0f) < 1e-4f,
+           "a factory preset changed session state or trim");
+}
+
+static void testHostPrograms()
+{
+    std::printf ("P3 host programs (the ten factory presets)\n");
+    FractureProcessor p;
+    CHECK (p.getNumPrograms() == 10, "%d programs", p.getNumPrograms());
+    for (int i = 0; i < p.getNumPrograms(); ++i)
+        CHECK (p.getProgramName (i) == fracture::kFactoryPresets[size_t (i)].name, "program %d name", i);
+    CHECK (p.getProgramName (10).isEmpty() && p.getProgramName (-1).isEmpty(), "invalid program names");
+    CHECK (p.getCurrentProgram() == 0, "a fresh instance reports %d, want 0 (Fracture, the defaults)", p.getCurrentProgram());
+    p.setCurrentProgram (6);
+    CHECK (p.matchingFactoryPreset() == 6 && p.getCurrentProgram() == 6, "program 6 not applied");
+    const float mix = getPlain (p, ids::mix);
+    p.setCurrentProgram (42);
+    p.setCurrentProgram (-1);
+    CHECK (getPlain (p, ids::mix) == mix, "an invalid program changed a parameter");
+
+    // Restore of an edited project, as the JUCE 9.0.3 wrappers do it: VST3 writes
+    // getCurrentProgram() into its Program parameter and applies it only when it
+    // differs; AU sets the present preset to -1. Every restored value must remain.
+    setParam (p, ids::mix, 0.123f);
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    FractureProcessor r;
+    r.setStateInformation (state.getData(), int (state.getSize()));
+    const int reported = r.getCurrentProgram();
+    if (reported != r.getCurrentProgram())  // the VST3 wrapper's comparison
+        r.setCurrentProgram (reported);
+    CHECK (std::abs (getPlain (r, ids::mix) - 0.123f) < 1e-4f, "the restored edit was replaced");
+    // An unedited project reports its preset; replaying it changes nothing.
+    p.setCurrentProgram (3);
+    p.getStateInformation (state);
+    FractureProcessor u;
+    u.setStateInformation (state.getData(), int (state.getSize()));
+    CHECK (u.getCurrentProgram() == 3, "unedited restore reports %d", u.getCurrentProgram());
+    std::printf ("  10 programs; edited restore keeps its values (wrapper paths); limitation: a host replaying a\n"
+                 "  stored program number after an edited restore would apply that preset (no neutral program)\n");
+}
+
+static juce::File scratchFolder (const char* name)
+{
+    auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                   .getChildFile (juce::String ("fracture-tests-") + name + "-" + juce::String (juce::Time::currentTimeMillis()));
+    dir.createDirectory();
+    return dir;
+}
+
+static void testUserPresets()
+{
+    std::printf ("P3 user presets\n");
+    namespace up = fracture::userpresets;
+    const auto dir = scratchFolder ("presets");
+    const up::Library lib (dir, false);
+    FractureProcessor p;
+    p.setUserPresetLibrary (lib);
+
+    // Names: refused names create nothing.
+    for (auto* bad : { "", " lead", "lead ", "a/b", "a:b", ".hidden", "end.", "CON", "com1.txt", "x\ty" })
+        CHECK (p.saveUserPreset (bad, false).error.isNotEmpty(), "name '%s' accepted", bad);
+    CHECK (up::nameError (juce::String::repeatedString ("a", 65)).isNotEmpty(), "65 characters accepted");
+    CHECK (dir.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0, "refused names left files");
+
+    // Save, edit, reload: the sound comes back; session state does not move.
+    p.applyFactoryPreset (2);
+    setParam (p, ids::mix, 0.37f);
+    setParam (p, ids::outputTrim, -3.5f);
+    setParam (p, ids::autoGain, 1.0f);
+    p.setInputCalibrationDbu (4.0f);
+    p.setEditorSize (0);
+    auto o = p.saveUserPreset ("Lush Pad", false);
+    CHECK (o.ok() && o.name == "Lush Pad", "save: %s", o.error.toRawUTF8());
+    CHECK (p.getPresetState().kind == FractureProcessor::PresetKind::user && ! p.getPresetState().modified, "selection after save");
+    setParam (p, ids::mix, 0.9f);
+    setParam (p, ids::outputTrim, 2.0f);
+    CHECK (p.getPresetState().modified, "an edit is not marked modified");
+    p.setInputCalibrationDbu (20.0f);
+    p.setEditorSize (2);
+    setParam (p, ids::bypass, 1.0f);
+    o = p.loadUserPreset ("lush pad");
+    CHECK (o.ok() && o.name == "Lush Pad", "load (case-insensitive): %s", o.error.toRawUTF8());
+    CHECK (std::abs (getPlain (p, ids::mix) - 0.37f) < 1e-4f && std::abs (getPlain (p, ids::outputTrim) + 3.5f) < 1e-3f
+               && getPlain (p, ids::autoGain) == 1.0f && getPlain (p, ids::bypass) == 0.0f,
+           "loaded mix %g trim %g", getPlain (p, ids::mix), getPlain (p, ids::outputTrim));
+    CHECK (p.getInputCalibrationDbu() == 20.0f && p.getEditorSize() == 2, "a user preset changed session state");
+    CHECK (! p.getPresetState().modified, "modified right after a load");
+
+    // Duplicates compare without case; an overwrite keeps the stored name.
+    CHECK (! p.saveUserPreset ("LUSH PAD", false).ok(), "case-only duplicate accepted");
+    o = p.saveUserPreset ("LUSH PAD", true);
+    CHECK (o.ok() && o.name == "Lush Pad" && p.getUserPresetNames() == juce::StringArray { "Lush Pad" }, "overwrite renamed the file");
+
+    // Damaged files are refused with every parameter unchanged.
+    const auto good = dir.getChildFile ("Lush Pad.fracturepreset").loadFileAsString();
+    const std::pair<const char*, juce::String> damaged[] = {
+        { "not xml", "hello" },
+        { "wrong root", good.replace ("FracturePreset", "OtherPreset") },
+        { "no version", good.replace ("formatVersion=\"1\"", "") },
+        { "newer", good.replace ("formatVersion=\"1\"", "formatVersion=\"2\"") },
+        { "missing", good.replace ("id=\"reverb\"", "id=\"unknown\"") },
+        { "duplicate", good.replace ("id=\"reverb\"", "id=\"mix\"") },
+        { "nan", good.replace ("id=\"mix\" value=\"", "id=\"mix\" value=\"nan") },
+        { "hex", good.replace ("id=\"mix\" value=\"", "id=\"mix\" value=\"0x") },
+        { "range", good.replace ("id=\"mix\" value=\"", "id=\"mix\" value=\"7") },
+        { "fraction", good.replace ("id=\"quality\" value=\"", "id=\"quality\" value=\"0.5") },
+        { "dtd", "<!DOCTYPE x [<!ENTITY e \"1\">]>" + good },
+        { "large", good + juce::String::repeatedString (" ", 70000) } };
+    setParam (p, ids::mix, 0.55f);
+    int refused = 0;
+    for (const auto& [what, text] : damaged)
+    {
+        dir.getChildFile ("Bad.fracturepreset").replaceWithText (text);
+        const bool newer = juce::String (what) == "newer";
+        o = p.loadUserPreset ("Bad");
+        refused += ! o.ok() && std::abs (getPlain (p, ids::mix) - 0.55f) < 1e-4f;
+        CHECK (! o.ok(), "damaged file '%s' loaded", what);
+        if (newer)
+            CHECK (o.error.contains ("newer"), "newer version message: %s", o.error.toRawUTF8());
+    }
+    std::printf ("  %d of %d damaged files refused, parameters unchanged\n", refused, int (std::size (damaged)));
+    dir.getChildFile ("Bad.fracturepreset").replaceWithText (good.replace ("value=\"0.37", "value=\"0,37"));
+    o = p.loadUserPreset ("Bad");
+    CHECK (o.ok() && std::abs (getPlain (p, ids::mix) - 0.37f) < 1e-4f, "decimal comma not read: %s", o.error.toRawUTF8());
+    dir.getChildFile ("Bad.fracturepreset").deleteFile();
+
+    // A failed write leaves the previous file and no temporary file.
+    for (auto fault : { up::WriteFault::create, up::WriteFault::shortWrite, up::WriteFault::rename })
+    {
+        setParam (p, ids::mix, 0.11f);
+        up::injectWriteFault (fault);
+        o = p.saveUserPreset ("Lush Pad", true);
+        up::injectWriteFault (up::WriteFault::none);
+        CHECK (! o.ok(), "a failed write reported success");
+        CHECK (dir.getChildFile ("Lush Pad.fracturepreset").loadFileAsString() == good, "a failed write changed the file");
+        CHECK (dir.findChildFiles (juce::File::findFiles, false, "*.tmp").isEmpty(), "a temporary file was left");
+    }
+
+    // Rename: the selection follows; a clash is refused; case-only works in place.
+    p.loadUserPreset ("Lush Pad");
+    CHECK (p.saveUserPreset ("Other", false).ok(), "second save");
+    CHECK (! p.renameUserPreset ("Lush Pad", "other").ok(), "rename onto another preset accepted");
+    p.loadUserPreset ("Lush Pad");
+    CHECK (p.renameUserPreset ("Lush Pad", "Warm Pad").ok() && p.getPresetState().userName == "Warm Pad", "rename / selection");
+    CHECK (p.renameUserPreset ("Warm Pad", "WARM PAD").ok() && p.getUserPresetNames().contains ("WARM PAD"), "case-only rename");
+
+    // Stepping runs through the factory presets, then the user presets.
+    p.applyFactoryPreset (9);
+    p.stepPreset (1);
+    CHECK (p.getPresetState().kind == FractureProcessor::PresetKind::user && p.getPresetState().userName == "Other",
+           "step after the last factory preset: %s", p.getPresetState().userName.toRawUTF8());
+    p.stepPreset (1);
+    p.stepPreset (1);
+    CHECK (p.getPresetState().kind == FractureProcessor::PresetKind::factory && p.getPresetState().factoryIndex == 0, "step wraps");
+
+    // Delete: gone from the list; a deleted selection leaves the sound unselected.
+    const auto revision = FractureProcessor::userPresetLibraryRevision();
+    p.loadUserPreset ("Other");
+    CHECK (p.deleteUserPreset ("other").ok() && ! p.getUserPresetNames().contains ("Other"), "delete");
+    CHECK (FractureProcessor::userPresetLibraryRevision() != revision, "library revision did not move");
+    CHECK (p.getPresetState().kind != FractureProcessor::PresetKind::user, "deleted preset still selected");
+    CHECK (! p.deleteUserPreset ("Other").ok(), "deleting a missing preset succeeded");
+
+    // A project restore selects no user preset (the selection is not saved).
+    p.loadUserPreset ("WARM PAD");
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    p.setStateInformation (state.getData(), int (state.getSize()));
+    CHECK (p.getPresetState().kind != FractureProcessor::PresetKind::user, "selection survived a state restore");
+    dir.deleteRecursively();
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -652,6 +883,9 @@ int main (int argc, char** argv)
     testAudioThreadAllocations (true);
     testFactoryPresets();
     testPresetSelector();
+    testCalibrationAndTrimState();
+    testHostPrograms();
+    testUserPresets();
     testEditorSnapshot (argc > 1 ? argv[1] : "fracture_editor.png");
 #if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
     malloc_logger = nullptr;

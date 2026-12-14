@@ -1456,6 +1456,132 @@ static void TestDeferredQualityChange() {
   CHECK(e.fifo_errors() == 0, "fifo errors after switch");
 }
 
+// --- P3. Interface calibration and output trim ---------------------------------
+// input_gain scales the host input before the rate bridge and the input stage;
+// output_gain scales the wet term only; bypass stays the raw input. At 1 both
+// leave the signal unchanged (P0 reference digests, p0_reference).
+
+static void TestGainRamp() {
+  std::printf("gain ramp\n");
+  fracture::GainRamp g;
+  g.Prepare(48000.0, 0.05);
+  g.Snap(1.0f);
+  CHECK(g.Next(1.0f) == 1.0f, "rest value not exactly 1");
+  float prev = 1.0f;
+  bool monotonic = true;
+  int n = 1;
+  for (float v = g.Next(4.0f); v != 4.0f && n < 10000; v = g.Next(4.0f), ++n) {
+    monotonic = monotonic && v > prev;
+    prev = v;
+  }
+  CHECK(monotonic, "ramp not monotonic");
+  CHECK(n == 2400, "ramp reached its target after %d samples, want 2400 (50 ms)", n);
+  CHECK(g.Next(4.0f) == 4.0f, "not exactly at the target after the ramp");
+}
+
+static void TestCalibrationAndTrim() {
+  std::printf("calibration and output trim\n");
+  const double rate = 48000.0;
+  const auto x = Guitar(rate, 1.0);
+  std::vector<float> xr(x.size());
+  for (size_t i = 0; i < x.size(); ++i) xr[i] = 0.7f * x[(i + 97) % x.size()];
+  auto block = [](size_t) { return 64; };
+  const float gains[] = {std::pow(10.0f, (24.0f - 12.0f) / 20.0f),
+                         std::pow(10.0f, (-10.0f - 12.0f) / 20.0f)};
+
+  // 1. The gain is the calibration point: x * g with unit input gain renders
+  // exactly as x with input gain g, for every medium, AUTO GAIN and layout.
+  int cases = 0, same = 0;
+  for (int qi = 0; qi < fracture::kNumQualities; ++qi)
+    for (bool auto_gain : {false, true})
+      for (bool stereo : {false, true})
+        for (float g : gains) {
+          EngineSettings s = GuitarDefault();
+          s.quality = static_cast<Quality>(qi);
+          s.auto_gain = auto_gain;
+          s.output_gain = 1.0f / g;
+          std::vector<float> gl(x.size()), gr(x.size());
+          for (size_t i = 0; i < x.size(); ++i) { gl[i] = x[i] * g; gr[i] = xr[i] * g; }
+          Engine a, b;
+          EngineSettings sa = s, sb = s;
+          sb.input_gain = g;
+          a.Prepare(rate, sa, !stereo);
+          b.Prepare(rate, sb, !stereo);
+          const Render ra = RunEngine(a, gl, stereo ? &gr : nullptr, sa, block);
+          const Render rb = RunEngine(b, x, stereo ? &xr : nullptr, sb, block);
+          ++cases;
+          same += ra.l == rb.l && ra.r == rb.r;
+          CHECK(ra.l == rb.l && ra.r == rb.r, "q%d auto %d stereo %d g %.3f: calibration is not at the input",
+                qi, auto_gain, stereo, g);
+        }
+  std::printf("  input point: %d of %d renders identical\n", same, cases);
+
+  // 2. Bypass is the raw delayed input whatever the gains.
+  {
+    EngineSettings s = GuitarDefault();
+    s.bypass = true;
+    s.input_gain = 3.0f;
+    s.output_gain = 0.1f;
+    Engine e;
+    e.Prepare(rate, s, true);
+    const Render r = RunEngine(e, x, nullptr, s, block);
+    const int lat = e.latency();
+    bool exact = true;
+    for (size_t i = size_t(lat); i < x.size(); ++i)
+      exact = exact && r.l[i] == x[i - size_t(lat)] && r.r[i] == x[i - size_t(lat)];
+    CHECK(exact, "bypass is not the raw delayed input with calibration and trim set");
+  }
+
+  // 3. Output trim scales the wet term by its gain.
+  for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
+    EngineSettings s = GuitarDefault();
+    s.quality = static_cast<Quality>(qi);
+    EngineSettings t = s;
+    t.output_gain = std::pow(10.0f, 6.0f / 20.0f);
+    Engine a, b;
+    a.Prepare(rate, s, true);
+    b.Prepare(rate, t, true);
+    const Render ra = RunEngine(a, x, nullptr, s, block);
+    const Render rb = RunEngine(b, x, nullptr, t, block);
+    const double db = 20.0 * std::log10(Rms(rb.l) / Rms(ra.l));
+    CHECK(std::fabs(db - 6.0) < 1e-3, "q%d trim +6 dB gives %.4f dB", qi, db);
+  }
+
+  // 4. Changing calibration and trim while running: bounded and finite, every
+  // medium, AUTO GAIN off and on, then back to unity. The meter reads |x * g|.
+  for (int qi = 0; qi < fracture::kNumQualities; ++qi)
+    for (bool auto_gain : {false, true}) {
+      EngineSettings s = GuitarDefault();
+      s.quality = static_cast<Quality>(qi);
+      s.auto_gain = auto_gain;
+      Engine e;
+      e.Prepare(rate, s, true);
+      const Render r = RunEngine(e, x, nullptr, s, block, [&](size_t pos, EngineSettings& c) {
+        const double t = double(pos) / rate;
+        c.input_gain = t < 0.3 ? 1.0f : (t < 0.6 ? gains[0] : gains[1]);
+        c.output_gain = (t < 0.8 ? 1.0f / c.input_gain : 0.25f / c.input_gain);
+      });
+      float peak = 0.0f;
+      CHECK(AllFinite(r, &peak), "q%d auto %d: non-finite output", qi, auto_gain);
+      CHECK(peak < 4.0f, "q%d auto %d: peak %.2f during calibration changes", qi, auto_gain, peak);
+      CHECK(e.fifo_errors() == 0, "q%d auto %d: fifo errors", qi, auto_gain);
+    }
+  {
+    EngineSettings s = GuitarDefault();
+    s.input_gain = 2.0f;
+    Engine e;
+    e.Prepare(rate, s, true);
+    std::vector<float> o(256);
+    e.Process(&x[0], nullptr, &o[0], &o[0] + 0, 0, s);  // n = 0: peak 0
+    CHECK(e.input_peak() == 0.0f, "peak of an empty call %f", e.input_peak());
+    std::vector<float> ol(256), orr(256);
+    e.Process(&x[1000], nullptr, ol.data(), orr.data(), 256, s);
+    float want = 0.0f;
+    for (int i = 0; i < 256; ++i) want = std::max(want, std::fabs(2.0f * x[size_t(1000 + i)]));
+    CHECK(e.input_peak() == want, "meter %f, want %f", e.input_peak(), want);
+  }
+}
+
 int main(int argc, char** argv) {
   int arg = 1;
   if (argc > arg && std::string(argv[arg]) == "--foreign") {
@@ -1479,6 +1605,8 @@ int main(int argc, char** argv) {
   TestBehaviour();
   TestQualificationMatrix();
   TestDeferredQualityChange();
+  TestGainRamp();
+  TestCalibrationAndTrim();
   std::printf(g_failures ? "%d FAILURES\n" : "all engine tests passed\n", g_failures);
   return g_failures ? 1 : 0;
 }

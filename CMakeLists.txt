@@ -190,7 +190,8 @@ if(FRACTURE_BUILD_PLUGIN)
 
     target_sources(Fracture PRIVATE
         src/plugin/PluginProcessor.cpp
-        src/plugin/PluginEditor.cpp)
+        src/plugin/PluginEditor.cpp
+        src/plugin/UserPresets.cpp)
     target_include_directories(Fracture PRIVATE src/plugin)
 
     target_compile_definitions(Fracture PUBLIC

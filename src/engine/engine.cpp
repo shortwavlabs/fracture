@@ -39,6 +39,7 @@ namespace {
 constexpr int kChunk = 256;              // host frames per push/pull round
 constexpr double kConfigFadeSeconds = 0.005;
 constexpr double kBypassFadeSeconds = 0.010;
+constexpr double kGainRampSeconds = 0.050;  // calibration and output trim
 const int kNativeRates[3] = {48000, 32000, 24000};
 }  // namespace
 
@@ -124,6 +125,21 @@ bool Engine::Fifo::Pop(beads::FloatFrame* f) {
   return true;
 }
 
+void GainRamp::Prepare(double rate, double seconds) {
+  length_ = std::max(1, static_cast<int>(std::lround(rate * seconds)));
+}
+
+void GainRamp::Snap(float g) {
+  value_ = target_ = g;
+  remaining_ = 0;
+}
+
+void GainRamp::Start(float target) {
+  target_ = target;
+  remaining_ = length_;
+  ratio_ = std::pow(static_cast<double>(target) / value_, 1.0 / length_);
+}
+
 Engine::Engine(uint32_t seed, uint8_t fill) : core_(seed, fill) {}
 
 int Engine::RateIndex(Quality q) {
@@ -167,6 +183,11 @@ void Engine::Prepare(double host_rate, const EngineSettings& s, bool mono) {
   bypass_step_ = static_cast<float>(1.0 / (kBypassFadeSeconds * host_rate));
   config_gain_ = 1.0f;
   bypass_gain_ = s.bypass ? 1.0f : 0.0f;
+  in_gain_.Prepare(host_rate, kGainRampSeconds);
+  out_gain_.Prepare(host_rate, kGainRampSeconds);
+  in_gain_.Snap(s.input_gain);
+  out_gain_.Snap(s.output_gain);
+  input_peak_ = 0.0f;
   pending_ = false;
   fifo_errors_ = 0;
   controls_.Snap(s.pots);
@@ -214,6 +235,7 @@ void Engine::RunQuanta(const EngineSettings& s) {
 void Engine::Process(const float* in_l, const float* in_r, float* out_l,
                      float* out_r, int n, const EngineSettings& s) {
   const bool mono = in_r == nullptr;
+  float peak = 0.0f;
   for (int start = 0; start < n; start += kChunk) {
     const int count = std::min(kChunk, n - start);
 
@@ -229,8 +251,10 @@ void Engine::Process(const float* in_l, const float* in_r, float* out_l,
 
     for (int i = start; i < start + count; ++i) {
       beads::FloatFrame f;
-      f.l = in_l[i];
-      f.r = mono ? in_l[i] : in_r[i];  // mono: as the hardware's normalization
+      const float g = in_gain_.Next(s.input_gain);  // 1: the sample unchanged
+      f.l = g * in_l[i];
+      f.r = g * (mono ? in_l[i] : in_r[i]);  // mono: as the hardware's normalization
+      peak = std::max(peak, std::max(std::fabs(f.l), std::fabs(f.r)));
       if (bridge_->direct) {
         if (!native_in_.Push(f)) ++fifo_errors_;
       } else {
@@ -257,11 +281,14 @@ void Engine::Process(const float* in_l, const float* in_r, float* out_l,
                               : std::min(1.0f, config_gain_ + config_step_);
       bypass_gain_ = s.bypass ? std::min(1.0f, bypass_gain_ + bypass_step_)
                               : std::max(0.0f, bypass_gain_ - bypass_step_);
-      const float w = config_gain_ * (1.0f - bypass_gain_);
+      // The output gain folds into w: at 1 the products below are unchanged.
+      const float w = config_gain_ * (1.0f - bypass_gain_) *
+                      out_gain_.Next(s.output_gain);
       out_l[i] = w * wet.l + bypass_gain_ * dry.l;
       out_r[i] = w * wet.r + bypass_gain_ * dry.r;
     }
   }
+  input_peak_ = peak;
 }
 
 }  // namespace fracture

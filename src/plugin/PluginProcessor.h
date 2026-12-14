@@ -8,6 +8,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "UserPresets.h"
 #include "engine.h"
 
 namespace ids {
@@ -31,6 +32,8 @@ inline constexpr const char* quality = "quality";
 inline constexpr const char* bypass = "bypass";
 // Added in P1 with version hint 2, so the AU parameter order of P0 is kept.
 inline constexpr const char* autoGain = "autoGain";
+// Added in P3 with version hint 3: listed after every earlier parameter.
+inline constexpr const char* outputTrim = "outputTrim";
 }  // namespace ids
 
 class FractureProcessor final : public juce::AudioProcessor
@@ -52,10 +55,13 @@ public:
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return fracture::kTailSeconds; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Default"; }
+    // Host programs: the ten factory presets, in their fixed order. The current
+    // program is derived from the values (a matching preset), else the last one
+    // applied, so a restored project never reports a stale selection as applied.
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock&) override;
@@ -71,6 +77,43 @@ public:
     void applyFactoryPreset (int index);
     int matchingFactoryPreset() const;  // -1: the parameters match no preset
 
+    // Interface calibration, "0 dBFS = N dBu" (docs/P3-INTEGRATION.md §3):
+    // session state, not a parameter; saved with the host state, never in presets.
+    static constexpr float kCalibrationMinDbu = -10.0f, kCalibrationMaxDbu = 24.0f;
+    static constexpr float kCalibrationStepDb = 0.5f, kHouseReferenceDbu = 12.0f;
+    float getInputCalibrationDbu() const noexcept { return inputCalibrationDbu.load(); }
+    void setInputCalibrationDbu (float dbu);  // snapped and clamped; tells the host
+
+    // Editor size (session state): an index into kEditorSizes, logical px, square.
+    static constexpr int kEditorSizes[] = { 620, 720, 840, 980 };
+    static constexpr int kNumEditorSizes = 4, kDefaultEditorSize = 1;
+    int getEditorSize() const noexcept { return editorSize.load(); }
+    void setEditorSize (int index) { editorSize.store (juce::jlimit (0, kNumEditorSizes - 1, index)); }
+
+    // Input meter: the largest |input x calibration| since the last call.
+    float takeInputPeak() noexcept { return inputPeak.exchange (0.0f); }
+
+    // Preset selection and user presets. Changes happen on the message thread
+    // (host program changes on the host's thread); reads use atomics.
+    enum class PresetKind { none, factory, user };
+    struct PresetState
+    {
+        PresetKind kind = PresetKind::none;
+        int factoryIndex = -1;
+        juce::String userName;  // kind user
+        bool modified = false;
+    };
+    PresetState getPresetState() const;  // message thread
+    uint32_t presetSelectionRevision() const noexcept { return selectionRevision.load(); }
+    static uint32_t userPresetLibraryRevision() noexcept;
+    juce::StringArray getUserPresetNames() const { return library.names(); }
+    fracture::userpresets::Outcome loadUserPreset (const juce::String& name);
+    fracture::userpresets::Outcome saveUserPreset (const juce::String& name, bool overwrite);
+    fracture::userpresets::Outcome renameUserPreset (const juce::String& from, const juce::String& to);
+    fracture::userpresets::Outcome deleteUserPreset (const juce::String& name);
+    void stepPreset (int delta);  // factory presets, then user presets, wrapping
+    void setUserPresetLibrary (fracture::userpresets::Library l) { library = std::move (l); }  // tests
+
     juce::AudioProcessorValueTreeState apvts;
 
     // Read by the editor (message thread), written by the audio thread.
@@ -80,9 +123,11 @@ public:
 
     static constexpr int stateVersion = 1;
 
+    // What the next block uses (public for tests): parameters, calibration, trim.
+    fracture::EngineSettings readSettings() const;
+
 private:
     void process (juce::AudioBuffer<float>&, bool forceBypass);
-    fracture::EngineSettings readSettings() const;
 
     fracture::Engine engine;
 
@@ -95,8 +140,24 @@ private:
         std::atomic<float>* shapeRandom; std::atomic<float>* pitchRandom;
         std::atomic<float>* freeze; std::atomic<float>* seed; std::atomic<float>* seedMode;
         std::atomic<float>* quality; std::atomic<float>* bypass; std::atomic<float>* autoGain;
+        std::atomic<float>* outputTrim;
     } raw;
     juce::AudioParameterBool* bypassParam = nullptr;
+
+    void selectFactory (int index);
+    void selectUser (const juce::String& name);
+    bool userValuesModified() const;
+
+    std::atomic<float> inputCalibrationDbu { kHouseReferenceDbu };
+    std::atomic<int> editorSize { kDefaultEditorSize };
+    std::atomic<float> inputPeak { 0.0f };
+
+    std::atomic<int> presetKind { int (PresetKind::none) };
+    std::atomic<int> factorySelection { -1 }, lastProgram { 0 };
+    std::atomic<uint32_t> selectionRevision { 0 };
+    std::array<std::atomic<float>, fracture::userpresets::kStoredIds.size()> userReference {};  // normalised
+    juce::String userPresetName;  // message thread
+    fracture::userpresets::Library library;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FractureProcessor)
 };
