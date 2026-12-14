@@ -36,7 +36,7 @@ untouched.
 | Stripes | Ivory base with teal and pink stripes and a narrow ivory gap, leaning 8.4 degrees (stripe coordinate x - 0.147 y), offset right. One satin powder-coat graph colours the shell and the paisley skin from the same enclosure-space mask, so stripes stay continuous across the relief and wrap the faces |
 | Paisley | The house master's generator, unchanged, given FRACTURE's top, keep-outs for every control, label and display, and a 0.075-0.18 mm cove relief; 1614 strokes; continuous across the stripes; no frame line |
 | Typography | The house master's font and conventions (Blender's built-in Bfont Regular, centred, 1.15 spacing, 2.6 / 2.0 / 1.7 mm). FRACTURE wordmark 5.47 mm with 2.4 tracking, GRANULAR TEXTURE between rules. No top title or logo (owner correction) |
-| Palette | Tuned once against the concept: ivory `#DFD5C5`, teal `#5B8683`, pink `#CB5774` (rendered flat patches within a few levels of the concept's); grey `#85888C` (studio ground), black `#222326` (print), silver `#C4C7CA` (metal). Brief starting values: ivory `#F0EDE4`, teal `#36A8AD`, pink `#D84F86` |
+| Palette | Tuned once against the concept: ivory `#DFD5C5`, teal `#5B8683`, pink `#CB5774` (in the final front view teal and pink render within about 5 sRGB levels of the concept's flat patches; ivory has the concept's warmth but renders 4 to 17 levels brighter where the key light is strongest); grey `#85888C` (studio ground), black `#222326` (print), silver `#C4C7CA` (metal). Brief starting values: ivory `#F0EDE4`, teal `#36A8AD`, pink `#D84F86` |
 | Finish | Pristine, no wear |
 | Pose | Renders show the plug-in defaults: knobs at their default values, SEED CONT. ON, AUTO GAIN and FREEZE OFF, bypass LED lit, mode LED Digital, "FRACTURE" on the display |
 
@@ -141,9 +141,9 @@ Result: **PASS WITH NOTES** (guitar-gear-qa ledger kept with the master; final i
   from the panel edge; no label touches a control.
 - Fixed during QA: the hero angle hid the preset name (re-aimed); the top camera rendered upside down; close-ups hid
   their labels; unused LED-state materials were dropped on save; a leftover source material name.
-- Remaining (Low): paisley faint square-on and at grazing light; the small knobs' spun inserts read near-white from
-  straight above; Clean Tape reads peach-amber through the diffused lens; the secondary 3/4 view clips the end of the
-  preset name.
+- Remaining (Low): paisley faint square-on and at grazing light; ivory brighter than the concept under the key light;
+  spun knob inserts (MIX, REVERB, SHAPE) and the toggle nuts read near-white in the square-on view; Clean Tape reads
+  peach-amber through the diffused lens; the secondary 3/4 view clips the end of the preset name.
 
 ## Open decisions for the owner
 
