@@ -3,16 +3,23 @@
 // and without installing anything. User presets go to a scratch folder, never the user's own.
 //
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
-//       [--instances K] [--size 0..3] [--presets <dir>] [--churn] interactive: quit by closing every window
-//       --shots <dir> [--settle <ms>] [--name <preset>] [--names] one window per size; PNG snapshots; then exit
+//       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>]   interactive: close every window to quit
+//       --shots <dir> [--settle <ms>] [--name <preset>] [--names]                  one window per size; PNGs; then exit
 //
-// --shots writes editor_<px>_2x.png (the WKWebView's own snapshot at the screen's scale) and
-// editor_<px>_1x.png (the same snapshot taken at half the point width: WebKit's downscale of the page,
-// not a page rendered at device pixel ratio 1). --name saves and selects a user preset of that name first (a long
-// name shows the display's truncation); --names adds names/<px>_<n>_{1x,2x}.png, the display with each factory preset.
+// --shots writes editor_<px>_<r>x.png at two device pixel ratios: the screen's own (2 on a Retina display), and 1,
+// which WebKit renders itself (WKWebView's test-only device scale override: the page sees devicePixelRatio 1 and lays
+// out, draws its canvases and sizes its WebGL buffer for it). --name saves and selects a user preset of that name first
+// (a long name shows the display's truncation); --names adds names/<px>_<n>_<r>x.png, the display with each factory
+// preset. The page's devicePixelRatio is printed for every pass.
+//
+// --churn: the preset list and status change every 1.5 s (see Churn). --doomed <s>: one scripted change, for a
+// deterministic test of a menu that offers a preset deleted while it is open: the last instance saves "Doomed Preset"
+// before the editors open, then deletes it exactly once, <s> seconds after they open; nothing else changes. Every
+// instance's selection is printed when it changes, with the time.
 
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
+#include <objc/message.h>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -61,6 +68,30 @@ bool snapshot (WKWebView* web, double pointWidth, const juce::File& out, CGRect 
     return ok;
 }
 
+// WebKit's test-only device scale override (WKWebView SPI, macOS): 0 restores the screen's own.
+bool overrideScale (WKWebView* web, double scale)
+{
+    const SEL sel = NSSelectorFromString (@"_setOverrideDeviceScaleFactor:");
+    if (! [web respondsToSelector:sel])
+        return false;
+    reinterpret_cast<void (*) (id, SEL, CGFloat)> (objc_msgSend) (web, sel, (CGFloat) scale);
+    return true;
+}
+
+double pageRatio (WKWebView* web)
+{
+    __block double ratio = 0;
+    __block bool done = false;
+    [web evaluateJavaScript:@"window.devicePixelRatio" completionHandler:^(id value, NSError*) {
+        if ([value isKindOfClass:[NSNumber class]])
+            ratio = [value doubleValue];
+        done = true;
+    }];
+    for (int i = 0; i < 100 && ! done; ++i)
+        pump (0.05);
+    return ratio;
+}
+
 struct Window final : juce::DocumentWindow
 {
     Window (const juce::String& name, juce::AudioProcessorEditor* editor, std::function<void()> onClose)
@@ -79,10 +110,13 @@ struct Window final : juce::DocumentWindow
 // (which marks its preset modified). Every instance's preset selection is printed when it changes.
 struct Churn final : juce::Timer
 {
-    explicit Churn (std::vector<std::unique_ptr<FractureProcessor>>& ps) : processors (ps) { startTimer (100); }
+    Churn (std::vector<std::unique_ptr<FractureProcessor>>& ps, bool changeThings) : processors (ps), mutate (changeThings)
+    {
+        startTimer (100);
+    }
     void timerCallback() override
     {
-        if (++ticks % 15 == 0)
+        if (++ticks % 15 == 0 && mutate)
         {
             auto& last = *processors.back();
             auto* mix = processors.front()->apvts.getParameter ("mix");
@@ -101,11 +135,12 @@ struct Churn final : juce::Timer
             const auto line = juce::String (int (s.kind)) + " " + juce::String (s.factoryIndex) + " " + s.userName + (s.modified ? " (modified)" : "");
             if (seen.size() <= i) seen.resize (i + 1);
             if (line != seen[i])
-                std::printf ("instance %d preset: %s\n", int (i + 1), (seen[i] = line).toRawUTF8());
+                std::printf ("t=%.1f s instance %d preset: %s\n", ticks / 10.0, int (i + 1), (seen[i] = line).toRawUTF8());
         }
         std::fflush (stdout);
     }
     std::vector<std::unique_ptr<FractureProcessor>>& processors;
+    const bool mutate;
     std::vector<juce::String> seen;
     int ticks = 0, step = 0;
 };
@@ -137,7 +172,11 @@ int main (int argc, char** argv)
     {
         const juce::File dir (shots);
         dir.createDirectory();
-        const int settle = option (args, "--settle", "2000").getIntValue();
+        const double settle = option (args, "--settle", "2000").getIntValue() / 1000.0;
+        // The display's bezel, mm on the panel -> points (the page's own mapping: p3-layout.json's camera).
+        const auto layout = juce::JSON::parse (juce::File (FRACTURE_DESIGN_DIR).getChildFile ("p3-layout.json"));
+        const auto* bezel = layout["display"]["bezel"].getArray();
+        const double span = layout["camera"]["ortho_scale_mm"];
         int failures = 0;
         for (int size = 0; size < FractureProcessor::kNumEditorSizes; ++size)
         {
@@ -153,35 +192,44 @@ int main (int argc, char** argv)
             const double start = juce::Time::getMillisecondCounterHiRes();
             while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
                 pump (0.05);
-            pump (settle / 1000.0);
-            const int px = editor->getWidth();
-            WKWebView* web = findWebView (*editor);
             const bool started = editor->pageSyncCount() > 0;
-            const bool a = web != nil && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_2x.png"));
-            const bool b = web != nil && snapshot (web, px / 2.0, dir.getChildFile ("editor_" + juce::String (px) + "_1x.png"));
-            bool c = true;
-            if (args.contains ("--names") && web != nil)
+            pump (settle);
+            const int px = editor->getWidth();
+            const double k = px / span;
+            const double x0 = (*bezel)[0], y0 = (*bezel)[1], x1 = (*bezel)[2], y1 = (*bezel)[3];
+            const CGRect rect = CGRectMake ((x0 + span / 2) * k, (span / 2 - y1) * k, (x1 - x0) * k, (y1 - y0) * k);
+            WKWebView* web = findWebView (*editor);
+            bool ok = started && web != nil;
+            // Pass 1: the screen's own ratio; pass 2: ratio 1, rendered by WebKit (not a downscale).
+            for (const double forced : { 0.0, 1.0 })
             {
-                // The display's bezel, mm on the panel -> points (the page's own mapping: p3-layout.json's camera).
-                const auto layout = juce::JSON::parse (juce::File (FRACTURE_DESIGN_DIR).getChildFile ("p3-layout.json"));
-                const auto* bezel = layout["display"]["bezel"].getArray();
-                const double span = layout["camera"]["ortho_scale_mm"], k = px / span;
-                const double x0 = (*bezel)[0], y0 = (*bezel)[1], x1 = (*bezel)[2], y1 = (*bezel)[3];
-                const CGRect rect = CGRectMake ((x0 + span / 2) * k, (span / 2 - y1) * k, (x1 - x0) * k, (y1 - y0) * k);
-                const auto names = dir.getChildFile ("names");
-                names.createDirectory();
-                for (int n = 0; n < p.getNumPrograms(); ++n)
+                if (! ok)
+                    break;
+                if (forced > 0)
                 {
-                    p.setCurrentProgram (n);
-                    pump (0.3);  // the 30 Hz link, then a page frame
-                    const auto stem = juce::String (px) + "_" + juce::String (n) + "_";
-                    c = snapshot (web, rect.size.width, names.getChildFile (stem + "2x.png"), rect)
-                        && snapshot (web, rect.size.width / 2, names.getChildFile (stem + "1x.png"), rect) && c;
+                    ok = overrideScale (web, forced);
+                    pump (settle);
                 }
+                const double ratio = pageRatio (web);
+                const auto tag = juce::String (juce::roundToInt (ratio)) + "x";
+                ok = ok && ratio > 0 && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_" + tag + ".png"));
+                if (args.contains ("--names"))
+                {
+                    const auto names = dir.getChildFile ("names");
+                    names.createDirectory();
+                    for (int n = 0; n < p.getNumPrograms() && ok; ++n)
+                    {
+                        p.setCurrentProgram (n);
+                        pump (0.3);  // the 30 Hz link, then a page frame
+                        const auto stem = juce::String (px) + "_" + juce::String (n) + "_" + tag;
+                        ok = snapshot (web, rect.size.width, names.getChildFile (stem + ".png"), rect);
+                    }
+                }
+                std::printf ("size %d: %d px, page started %s, devicePixelRatio %.2f, snapshots %s\n", size, px,
+                             started ? "yes" : "NO", ratio, ok ? "written" : "FAILED");
             }
-            std::printf ("size %d: %d px, page started %s, snapshots %s, screen scale %.1f\n", size, px, started ? "yes" : "NO",
-                         a && b && c ? "written" : "FAILED", window->getPeer() != nullptr ? window->getPeer()->getPlatformScaleFactor() : 0.0);
-            failures += (started && a && b && c) ? 0 : 1;
+            overrideScale (web, 0);
+            failures += ok ? 0 : 1;
             window.reset();
         }
         return failures == 0 ? 0 : 1;
@@ -197,6 +245,8 @@ int main (int argc, char** argv)
         p.setUserPresetLibrary (library);
         if (const auto s = option (args, "--size"); s.isNotEmpty())
             p.setEditorSize (s.getIntValue());
+        if (i == instances - 1 && args.contains ("--doomed"))
+            std::printf ("saved \"Doomed Preset\": %s\n", p.saveUserPreset ("Doomed Preset", true).ok() ? "yes" : "NO");
         auto& w = *windows.emplace_back (std::make_unique<Window> ("FRACTURE " + juce::String (i + 1), p.createEditor(), [&open] {
             if (--open == 0)
                 juce::MessageManager::getInstance()->stopDispatchLoop();
@@ -205,7 +255,16 @@ int main (int argc, char** argv)
     }
     std::unique_ptr<Churn> churn;
     if (args.contains ("--churn"))
-        churn = std::make_unique<Churn> (processors);
+        churn = std::make_unique<Churn> (processors, true);
+    if (const auto doomed = option (args, "--doomed"); doomed.isNotEmpty())
+    {
+        churn = std::make_unique<Churn> (processors, false);  // prints selections only
+        juce::Timer::callAfterDelay (juce::jmax (1, doomed.getIntValue()) * 1000, [&processors] {
+            const auto o = processors.back()->deleteUserPreset ("Doomed Preset");
+            std::printf ("DELETED \"Doomed Preset\": %s\n", o.ok() ? "yes" : o.error.toRawUTF8());
+            std::fflush (stdout);
+        });
+    }
     juce::MessageManager::getInstance()->runDispatchLoop();
     churn.reset();
     windows.clear();  // editors before their processors

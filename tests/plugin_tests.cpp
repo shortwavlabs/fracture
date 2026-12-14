@@ -1177,7 +1177,7 @@ int main (int argc, char** argv)
         return juce::juce_gtkWebkitMain (argc, argv);
     juce::JUCEApplicationBase::createInstance = [] () -> juce::JUCEApplicationBase* { return nullptr; };
    #endif
-    std::setvbuf (stdout, nullptr, _IOLBF, 0);  // a crash keeps the log up to it
+    std::setvbuf (stdout, nullptr, _IONBF, 0);  // a crash keeps the log up to it (MSVC rejects _IOLBF with size 0)
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc > 2 && juce::String (argv[1]) == "--write-p0-state")
     {

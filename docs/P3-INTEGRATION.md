@@ -140,29 +140,44 @@ Recorded as it is run; macOS arm64, Release, unless stated.
 - **Tests.** `ctest`: 5 of 5. `fracture_plugin_tests` checks the bridge, the 18 mapped controls against the processor,
   gestures, teardown mid-drag, presets, calibration, sizes, and audio-thread allocations (§10).
 - **Page in a real WKWebView.** `fracture_editor_harness` (test only, macOS, never shipped) opens the web editor in real
-  windows, without a host or an install: `--shots <dir>` starts the page at each size and writes the WKWebView's own
-  snapshots (620, 720, 840, 980 px; 1x and 2x): the page started at all four. Without assets this is the flat pedal.
-- **Display** (brief §9), harness `--names` and `--name`: the 10 factory names at 620, 720, 840 and 980 px, 1x and 2x
-  (80 crops), each on one line, centred on the 89 x 7 lattice, the same dots at every size; a long user preset name
+  windows, without a host or an install. `--shots <dir>` starts the page at each size and writes the WKWebView's own
+  snapshots at two device pixel ratios: the screen's (2) and 1. Ratio 1 is rendered by WebKit itself (WKWebView's
+  test-only device scale override): the page reports `devicePixelRatio` 1.00 and lays out, draws its canvases and sizes
+  its WebGL buffer for it; it is not a downscale. Full-page images at ratio 1 are 1:1 (720 x 720 at 720 px); the display
+  crops have the same pixel size at both ratios, the ratio-1 crop being the visibly softer 1x rendering scaled up. The page re-lays out when its ratio changes (a window
+  moved between displays). No 1x display is attached here: a real non-Retina screen is not tested.
+- **Display** (brief §9), harness `--names` and `--name`: the 10 factory names at 620, 720, 840 and 980 px, ratios 2
+  and 1, each on one line, centred on the 89 x 7 lattice, the same dots at every size; a long user preset name
   ("Midnight Cathedral Swell") shows as `MIDNIGHT CAT...` in the window at every size, the full name in the menu and
   the display's tooltip. The text never shrinks: truncation is by cell count (15; 12 and "..."), not by width.
-- **Preset menu in WebKit** (§4), harness `--instances 2 --churn`: a second instance saved and deleted a user preset and
-  the first's MIX was automated every 1.5 s while the menu was used. The open menu (WebKit's native pop-up) showed the
-  status row first, fixed and disabled, then the 10 factory presets in order and the user section; no hidden or empty
-  row, and it did not move while the list changed. Choosing Tape Echo meanwhile loaded Tape Echo (display, MODE text and
-  LED followed). Menu entries are keyed by name (`f:<index>`, `u:<name>`): a user preset deleted while the menu is open
-  is refused with nothing changed (unit test). Closing both windows tore both editors down cleanly.
+- **Preset menu in WebKit** (§4). (1) Under churn (`--instances 2 --churn`: another instance saved and deleted a user
+  preset and MIX was automated every 1.5 s): the open menu (WebKit's native pop-up) showed the status row first,
+  fixed and disabled, then the 10 factory presets in order and the user section; no hidden or empty row; it did not
+  move while the list changed; choosing Tape Echo meanwhile loaded Tape Echo (display, MODE text and LED followed).
+  (2) Deterministic (`--doomed 30`: one save before the editors open, exactly one delete 30 s after, nothing else):
+  instance 1's menu opened before the delete still offered "Doomed Preset" after it; choosing it was refused ("This
+  preset no longer exists."), the selection and values unchanged (the selection log shows no change). This run found a
+  defect: the next opening still listed the deleted preset, because a list change waited for the menu to lose focus,
+  and it keeps focus after a choice. Fixed: a waiting list is applied before the menu can open again (`mousedown`,
+  `keydown`) or once it has closed (`change`, `blur`). Re-run (`--doomed 20`): refused as before, and the next opening
+  listed the factory presets only, with no empty User group. Entries are keyed by name (`f:<index>`, `u:<name>`), and
+  the refusal has a unit test. Closing the windows tore every editor down cleanly (exit 0).
 - **pluginval** 1.0.4, strictness 10, VST3 with the web editor: pass (local). AU: macOS CI only, since validating it
   locally means installing over the 0.3.1 candidate.
 
 ## 9. CI
 
-Main `bef88f6`: green after the macOS re-run (§1). This branch at `848bef5`: macOS green (tests, auval, pluginval AU
-and VST3 with the web editor); Linux failed with SIGPIPE in `fracture_plugin_tests`. Cause: for a plug-in, JUCE's
-WebKitGTK helper `dlopen()`s the plug-in's `.so`; in a test executable it was handed the executable, which glibc will
-not load, so the helper exited and JUCE's first write to it raised SIGPIPE. The tests now run the helper as a JUCE
-standalone app does (the executable re-executed with `--juce-gtkwebkitfork-child`); the plug-in path is what pluginval
-exercises on the Linux VST3.
+Main `bef88f6`: green after the macOS re-run (§1). Branch runs:
+
+| Commit | Linux | macOS | Windows | Note |
+|---|---|---|---|---|
+| `848bef5` | failed | passed | skipped | SIGPIPE in `fracture_plugin_tests` (below); Windows needs Linux's oracle renders |
+| `7fbbbae` | passed | passed | failed | `fracture_plugin_tests` exit `0xc0000409` at start: `setvbuf (stdout, nullptr, _IOLBF, 0)` is an invalid parameter to MSVC's CRT (size 0); now `_IONBF` |
+
+Linux SIGPIPE: for a plug-in, JUCE's WebKitGTK helper `dlopen()`s the plug-in's `.so`; in a test executable it was
+handed the executable, which glibc will not load, so the helper exited and JUCE's first write to it raised SIGPIPE. The
+tests now run the helper as a JUCE standalone app does (the executable re-executed with `--juce-gtkwebkitfork-child`);
+the plug-in path is what pluginval exercises on the Linux VST3.
 
 ## 10. Editor
 

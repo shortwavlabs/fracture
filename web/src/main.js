@@ -124,6 +124,10 @@ async function main() {
     renderDisplay();
   };
   window.addEventListener('resize', relayout);
+  // A window moved between displays of different density: same size, new devicePixelRatio.
+  const watchRatio = () => matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+    .addEventListener('change', () => { relayout(); watchRatio(); }, { once: true });
+  watchRatio();
   relayout();
 
   const onStatus = (s) => {

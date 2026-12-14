@@ -19,6 +19,7 @@ permissions:
 env:
   NODE_VERSION: 24.22.1             # builds the editor page (web/build.mjs)
   WEBVIEW2_VERSION: 1.0.3485.44     # Windows WebView2 SDK (NuGet), the editor's backend
+  WEBVIEW2_SHA256: bc09150b179246ac90189649b13be8e6b11b3ac200e817e18df106e1f3cf489e   # its .nupkg, first seen in run 49412323415
   PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
   PLUGINVAL_SHA256_LINUX: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
   PLUGINVAL_SHA256_MACOS: 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f
@@ -180,7 +181,8 @@ jobs:
       - name: WebView2 SDK
         run: |
           nuget install Microsoft.Web.WebView2 -Version "$WEBVIEW2_VERSION" -OutputDirectory "$RUNNER_TEMP/webview2" -NonInteractive
-          sha256sum "$RUNNER_TEMP"/webview2/*/*.nupkg
+          got=$(sha256sum "$RUNNER_TEMP"/webview2/*/*.nupkg | cut -d' ' -f1 | tr -d '\\')   # a "\" prefix marks a Windows path
+          echo "WebView2 package sha256 $got"; test "$got" = "$WEBVIEW2_SHA256"
       - name: Configure
         run: |
           cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \

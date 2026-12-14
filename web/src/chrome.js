@@ -112,9 +112,11 @@ export function buildFooter(footer, backend, onError) {
   let state = null, pending = false;
 
   // WebKit's open popup is a snapshot applied by row position: the first row is a fixed
-  // status row, and the rows below never move while the list has focus.
-  const rebuild = () => {
-    if (document.activeElement === select) { pending = true; return; }
+  // status row, and the rows below never move while the popup may be open. A list that
+  // changes meanwhile waits, and is applied before the popup can open again (mousedown,
+  // keydown: before their default action opens it) or once it has closed (change, blur).
+  const rebuild = (force = false) => {
+    if (!force && document.activeElement === select) { pending = true; return; }
     pending = false;
     select.replaceChildren(status);
     const factory = h('optgroup', { label: 'Factory' });
@@ -128,10 +130,12 @@ export function buildFooter(footer, backend, onError) {
     select.value = '';
     select.selectedIndex = 0;
   };
-  select.addEventListener('blur', () => { if (pending) rebuild(); });
+  const flush = () => { if (pending) rebuild(true); };
+  for (const t of ['mousedown', 'keydown', 'blur']) select.addEventListener(t, flush);
   select.addEventListener('change', () => {
     const v = select.value;
     select.selectedIndex = 0;
+    setTimeout(flush);  // the popup has closed
     const result = v.startsWith('f:') ? backend.call.preset('factory', Number(v.slice(2)))
                  : backend.call.preset('user', v.slice(2));
     result.then(report);
