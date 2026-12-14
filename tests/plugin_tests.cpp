@@ -707,26 +707,40 @@ static void testHostPrograms()
     p.setCurrentProgram (-1);
     CHECK (getPlain (p, ids::mix) == mix, "an invalid program changed a parameter");
 
-    // Restore of an edited project, as the JUCE 9.0.3 wrappers do it: VST3 writes
-    // getCurrentProgram() into its Program parameter and applies it only when it
-    // differs; AU sets the present preset to -1. Every restored value must remain.
+    // Restore of an edited project. A VST3 host may replay the Program parameter
+    // it stored (6 here); JUCE 9.0.3's ProgramChangeParameter::setNormalized
+    // applies it only when it differs from getCurrentProgram(). The last program
+    // is saved with the state, so the replay is a no-op and the edit remains.
     setParam (p, ids::mix, 0.123f);
+    const int stored = p.getCurrentProgram();
     juce::MemoryBlock state;
     p.getStateInformation (state);
     FractureProcessor r;
     r.setStateInformation (state.getData(), int (state.getSize()));
-    const int reported = r.getCurrentProgram();
-    if (reported != r.getCurrentProgram())  // the VST3 wrapper's comparison
-        r.setCurrentProgram (reported);
-    CHECK (std::abs (getPlain (r, ids::mix) - 0.123f) < 1e-4f, "the restored edit was replaced");
+    CHECK (stored == 6 && r.getCurrentProgram() == stored, "stored program %d, restored reports %d", stored, r.getCurrentProgram());
+    if (stored != r.getCurrentProgram())  // the wrapper's comparison
+        r.setCurrentProgram (stored);
+    CHECK (std::abs (getPlain (r, ids::mix) - 0.123f) < 1e-4f, "the replayed program replaced the restored edit");
+    // Negative control: without the saved program the same replay loses the edit.
+    {
+        auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), int (state.getSize()));
+        xml->removeAttribute ("lastProgram");
+        juce::MemoryBlock old;
+        juce::AudioProcessor::copyXmlToBinary (*xml, old);
+        FractureProcessor q;
+        q.setStateInformation (old.getData(), int (old.getSize()));
+        if (stored != q.getCurrentProgram())
+            q.setCurrentProgram (stored);
+        CHECK (std::abs (getPlain (q, ids::mix) - 0.123f) > 1e-3f, "negative control: the replay did not apply");
+    }
     // An unedited project reports its preset; replaying it changes nothing.
     p.setCurrentProgram (3);
     p.getStateInformation (state);
     FractureProcessor u;
     u.setStateInformation (state.getData(), int (state.getSize()));
     CHECK (u.getCurrentProgram() == 3, "unedited restore reports %d", u.getCurrentProgram());
-    std::printf ("  10 programs; edited restore keeps its values (wrapper paths); limitation: a host replaying a\n"
-                 "  stored program number after an edited restore would apply that preset (no neutral program)\n");
+    std::printf ("  10 programs; an edited restore survives a replay of the stored program (negative control:\n"
+                 "  it does not without the saved last program); a host sending a different program applies it\n");
 }
 
 static juce::File scratchFolder (const char* name)

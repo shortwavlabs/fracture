@@ -61,6 +61,21 @@ host in x ──► ×g_in ──► [rate bridge ► InputStage (AUTO GAIN | un
   back at the new output normalization.
 - **Neutral equivalence:** at N = +12 and trim 0 dB both gains are exactly 1.0f and fold into existing products, so the
   P0 reference digests and the factory preset evidence are unchanged (§8).
+- **Calibration × AUTO GAIN, measured** (`TestCalibrationMatrix` in `tests/engine_tests.cpp`, a 6 s guitar phrase,
+  ungated loudness from 1 s; Digital shown, the other media agree within 0.3 dB except where noted):
+
+  | Case | AUTO GAIN | N = −10 | 0 | +12 | +18 | +24 |
+  |---|---|---|---|---|---|---|
+  | A. Same dBu signal (interface scales the digital level): output − input, dB | off | −4.87 | −4.87 | −4.87 | −4.87 | −4.87 |
+  | | on | +4.35 | +4.35 | +4.35 | +4.35 | +4.35 |
+  | B. Fixed digital input, N moved: output, LUFS | off | −22.6 | −22.5 | −22.5 | −22.5 | −22.6 |
+  | | on | **+6.6** | −2.4 | −13.3 | −18.8 | −25.9 |
+
+  A: when N matches the interface, the module behaves identically at every N (largest change 0.0000 dB, every medium,
+  both AUTO GAIN states). B, AUTO GAIN off: the level stays put; Dirty Tape drops 0.9 dB at +24 (less drive). B, AUTO
+  GAIN on: the input stage removes the level and 1 / g_in puts back −(N − 12) dB, so a **wrong** low N makes the output
+  up to 19 dB louder than at the house reference; the first pluck after silence then peaks at 1.49 (input 0.50) at
+  N = −10, against 0.68 at +24. This is decision 1 below.
 - **Input meter:** peak of x × g_in over both channels, before AUTO GAIN, shown in **dBu peak** = 20·log10|x·g_in| + 12
   (the physical level at the pedal's input), with a mark at +12 dBu (DSP full scale). It keeps reading in bypass.
 
@@ -73,6 +88,14 @@ host in x ──► ×g_in ──► [rate bridge ► InputStage (AUTO GAIN | un
 | input calibration | non-parameter state, not automatable; host notified on change | yes (default +12 when absent) | never |
 | editor size (620 / 720 / 840 / 980) | non-parameter state | yes | never |
 | license | none (placeholder UI, nothing stored) | no | never |
+| last program applied (host program list) | non-parameter state | yes (default 0) | never |
+
+Host programs are the ten factory presets in their fixed order. `getCurrentProgram()` is the matching preset, else the
+last one applied. The last program is saved so that a VST3 host replaying its stored Program value after restoring an
+edited project applies nothing (tested, with a negative control). A host that sends a *different* program applies it.
+Thread: in JUCE 9.0.3 the VST3 processor's Program parameter is a plain `AudioParameterInt`; `setCurrentProgram` is
+called only by the edit controller's `ProgramChangeParameter::setNormalized`, on the message thread. The AU wrapper
+calls it from the host's property call (`kAudioUnitProperty_PresentPreset`).
 
 `stateVersion` stays 1: older states restore with calibration +12, trim 0 dB and size 720.
 
@@ -92,7 +115,10 @@ is shorter than the V03 720 × 720 render. The measured composition is reported 
 
 ## 7. Open owner decisions
 
-1. Output normalization by 1 / g_in (§3), or calibration on the input only.
+1. Output normalization by 1 / g_in (§3), or calibration on the input only. Measured trade-off (§3 table): with 1 / g_in,
+   AUTO GAIN off keeps the level at every N and a correct N leaves the module's behaviour unchanged, but AUTO GAIN on
+   with a wrong N moves the output by −(N − 12) dB (+19 dB at N = −10). Input-only would keep AUTO GAIN on level-constant
+   and make AUTO GAIN off follow +(N − 12) dB. Implemented: 1 / g_in, pending the owner.
 2. The window's header and footer reduce the pedal's size inside the square (§6).
 
 ## 8. Qualification

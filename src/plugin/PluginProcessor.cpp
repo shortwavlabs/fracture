@@ -189,6 +189,9 @@ void FractureProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, 
 // an integer, so a host's decimal-comma locale cannot change it.
 static constexpr const char* kCalibrationProperty = "inputCalibrationHalfDbu";
 static constexpr const char* kEditorSizeProperty = "editorSize";
+// The last program applied: a host that replays its stored program number after
+// a restore (VST3's Program parameter) then finds it current and applies nothing.
+static constexpr const char* kProgramProperty = "lastProgram";
 
 void FractureProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
@@ -196,6 +199,7 @@ void FractureProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("stateVersion", stateVersion, nullptr);
     state.setProperty (kCalibrationProperty, juce::roundToInt (inputCalibrationDbu.load() * 2.0f), nullptr);
     state.setProperty (kEditorSizeProperty, editorSize.load(), nullptr);
+    state.setProperty (kProgramProperty, lastProgram.load(), nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -215,15 +219,17 @@ void FractureProcessor::setStateInformation (const void* data, int sizeInBytes)
     const int half = xml->getIntAttribute (kCalibrationProperty, juce::roundToInt (kHouseReferenceDbu * 2.0f));
     inputCalibrationDbu.store (juce::jlimit (kCalibrationMinDbu, kCalibrationMaxDbu, float (half) * 0.5f));
     setEditorSize (xml->getIntAttribute (kEditorSizeProperty, kDefaultEditorSize));
+    const int program = juce::jlimit (0, getNumPrograms() - 1, xml->getIntAttribute (kProgramProperty, 0));
     xml->removeAttribute (kCalibrationProperty);
     xml->removeAttribute (kEditorSizeProperty);
+    xml->removeAttribute (kProgramProperty);
     // A parameter the state does not mention (AUTO GAIN in a P0 state) takes its
     // default: APVTS's child-added listener does that (JUCE 9.0.3; tested).
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
     // The values now come from the host: no preset is selected.
     presetKind.store (int (PresetKind::none));
     factorySelection.store (-1);
-    lastProgram.store (0);
+    lastProgram.store (program);
     selectionRevision.fetch_add (1);
 }
 

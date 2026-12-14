@@ -1582,6 +1582,74 @@ static void TestCalibrationAndTrim() {
   }
 }
 
+// Calibration x AUTO GAIN matrix (report, docs/P3-INTEGRATION.md §3): what N
+// does to the level and the sound, per medium, AUTO GAIN off and on.
+//   A. A physically consistent interface: the host input is the same signal in
+//      dBu, so its digital level falls as N rises (x * 10^((12-N)/20)). The
+//      engine then sees the same input whatever N: output / input stays put.
+//   B. A fixed digital input, N moved: AUTO GAIN off, the engine input changes
+//      (and the tape media saturate differently); AUTO GAIN on, the wet level
+//      is normalised and the 1/g output term makes the output follow -(N-12) dB.
+//   C. Silence then the first transient, AUTO GAIN on, at both ends of N.
+static void TestCalibrationMatrix() {
+  std::printf("calibration x AUTO GAIN matrix (report; loudness in LUFS, ungated)\n");
+  const double rate = 48000.0;
+  const auto phrase = GuitarPhrase(rate, 6.0);
+  const size_t from = size_t(1.0 * rate), to = phrase.size();
+  auto block = [](size_t) { return 64; };
+  const float ns[] = {-10.0f, 0.0f, 12.0f, 18.0f, 24.0f};
+  auto render = [&](int qi, bool ag, float n, const std::vector<float>& x) {
+    EngineSettings s = GuitarDefault();
+    s.quality = static_cast<Quality>(qi);
+    s.auto_gain = ag;
+    s.input_gain = std::pow(10.0f, (n - 12.0f) / 20.0f);
+    s.output_gain = 1.0f / s.input_gain;
+    Engine e;
+    e.Prepare(rate, s, true);
+    return RunEngine(e, x, nullptr, s, block);
+  };
+  auto scaled = [&](float db) {
+    std::vector<float> x(phrase.size());
+    const float g = std::pow(10.0f, db / 20.0f);
+    for (size_t i = 0; i < x.size(); ++i) x[i] = g * phrase[i];
+    return x;
+  };
+  double worstA = 0.0;
+  for (int qi = 0; qi < fracture::kNumQualities; ++qi)
+    for (bool ag : {false, true}) {
+      std::printf("  %-15s AG %-3s  A(out-in, dB):", kQualityNames[qi], ag ? "on" : "off");
+      double d[std::size(ns)];
+      for (size_t k = 0; k < std::size(ns); ++k) {
+        const auto x = scaled(12.0f - ns[k]);
+        Render in;
+        in.l = x; in.r = x;
+        d[k] = Loudness(render(qi, ag, ns[k], x), from, to) - Loudness(in, from, to);
+        std::printf(" N%+.0f %+6.2f", ns[k], d[k]);
+      }
+      for (double v : d) worstA = std::max(worstA, std::abs(v - d[2]));  // ns[2] = +12, the house reference
+      std::printf("\n  %-15s AG %-3s  B(out, LUFS): ", "", ag ? "on" : "off");
+      for (float n : ns) std::printf(" N%+.0f %6.1f", n, Loudness(render(qi, ag, n, phrase), from, to));
+      std::printf("\n");
+    }
+  // A: within float rounding of the gain pair, every medium and AUTO GAIN.
+  CHECK(worstA < 0.05, "physically consistent input: output/input moved %.3f dB with N", worstA);
+  std::printf("  A: largest change of output/input with N: %.4f dB\n", worstA);
+
+  // C: AUTO GAIN after 1.5 s of silence, the first pluck at both ends of N.
+  std::vector<Pluck> one = {{1.5, 110.0, 1.0}};
+  const auto pluck = RenderPlucks(rate, 3.0, one);
+  for (float n : {-10.0f, 24.0f}) {
+    float worst = 0.0f;
+    for (int qi = 0; qi < fracture::kNumQualities; ++qi) {
+      float peak = 0.0f;
+      const Render r = render(qi, true, n, pluck);
+      CHECK(AllFinite(r, &peak) && peak < 4.0f, "first transient, N %+.0f q%d: peak %.2f", n, qi, peak);
+      worst = std::max(worst, peak);
+    }
+    std::printf("  C: first transient after silence, AG on, N %+.0f: largest peak %.2f (input peak 0.50)\n", n, worst);
+  }
+}
+
 int main(int argc, char** argv) {
   int arg = 1;
   if (argc > arg && std::string(argv[arg]) == "--foreign") {
@@ -1607,6 +1675,7 @@ int main(int argc, char** argv) {
   TestDeferredQualityChange();
   TestGainRamp();
   TestCalibrationAndTrim();
+  TestCalibrationMatrix();
   std::printf(g_failures ? "%d FAILURES\n" : "all engine tests passed\n", g_failures);
   return g_failures ? 1 : 0;
 }
