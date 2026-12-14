@@ -1067,6 +1067,13 @@ static void testUserPresets()
            "loaded mix %g trim %g", getPlain (p, ids::mix), getPlain (p, ids::outputTrim));
     CHECK (p.getInputCalibrationDbu() == 20.0f && p.getEditorSize() == 2, "a user preset changed session state");
     CHECK (! p.getPresetState().modified, "modified right after a load");
+    {
+        FractureProcessor fresh;  // a new instance is Fracture, so an edit is "Fracture (modified)"
+        setParam (fresh, ids::mix, 0.9f);
+        const auto st = fresh.getPresetState();
+        CHECK (st.kind == FractureProcessor::PresetKind::factory && st.factoryIndex == 0 && st.modified,
+               "a new instance's edit: kind %d index %d", int (st.kind), st.factoryIndex);
+    }
     // An open menu can offer a preset another instance has since deleted: refused, nothing changes.
     o = p.loadUserPreset ("Gone Meanwhile");
     CHECK (! o.ok() && std::abs (getPlain (p, ids::mix) - 0.37f) < 1e-4f && p.getPresetState().userName == "Lush Pad",

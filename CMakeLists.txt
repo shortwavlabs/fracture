@@ -298,7 +298,8 @@ if(FRACTURE_BUILD_PLUGIN)
             add_executable(fracture_editor_harness MACOSX_BUNDLE tests/editor_harness.mm)
             target_link_libraries(fracture_editor_harness PRIVATE Fracture fracture_engine "-framework WebKit")
             target_include_directories(fracture_editor_harness PRIVATE $<TARGET_PROPERTY:Fracture,INCLUDE_DIRECTORIES>)
-            target_compile_definitions(fracture_editor_harness PRIVATE $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
+            target_compile_definitions(fracture_editor_harness PRIVATE $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>
+                FRACTURE_DESIGN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/docs/design")
             set_target_properties(fracture_editor_harness PROPERTIES
                 MACOSX_BUNDLE_GUI_IDENTIFIER com.shortwavlabs.fracture.editor-harness)
         endif()

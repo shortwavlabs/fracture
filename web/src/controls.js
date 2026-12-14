@@ -96,8 +96,15 @@ function toggle(control, binding, texts, ui) {
   return e;
 }
 
+// A latching button still travels while the pointer holds it (the 3D pedal shows it).
+function travel(e, control, ui) {
+  e.addEventListener('pointerdown', (ev) => { if (ev.button === 0) ui.onPress(control, true); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(t, () => ui.onPress(control, false));
+}
+
 function modeButton(control, binding, ui) {
   const e = element(control, 'button', 'Mode');
+  travel(e, control, ui);
   const index = (v) => Math.round(v * 3);
   const cycle = () => binding.set(((index(binding.value) + 1) % 4) / 3);
   e.addEventListener('click', cycle);
@@ -135,6 +142,7 @@ function seedButton(control, binding, call, ui) {
 
 function bypassSwitch(control, binding, ui) {
   const e = element(control, 'button', 'Bypass');
+  travel(e, control, ui);
   const flip = () => binding.set(binding.value > 0.5 ? 0 : 1);
   e.addEventListener('click', flip);
   e.addEventListener('keydown', (ev) => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); flip(); } });

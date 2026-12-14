@@ -152,8 +152,9 @@ private:
     std::atomic<int> editorSize { kDefaultEditorSize };
     std::atomic<float> inputPeak { 0.0f };
 
-    std::atomic<int> presetKind { int (PresetKind::none) };
-    std::atomic<int> factorySelection { -1 }, lastProgram { 0 };
+    // A new instance is the Fracture preset (the default values), so an edit reads "Fracture (modified)".
+    std::atomic<int> presetKind { int (PresetKind::factory) };
+    std::atomic<int> factorySelection { 0 }, lastProgram { 0 };
     std::atomic<uint32_t> selectionRevision { 0 };
     std::array<std::atomic<float>, fracture::userpresets::kStoredIds.size()> userReference {};  // normalised
     juce::String userPresetName;  // message thread

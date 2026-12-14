@@ -4,11 +4,12 @@
 //
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn] interactive: quit by closing every window
-//       --shots <dir> [--settle <ms>]                            one window per size; PNG snapshots; then exit
+//       --shots <dir> [--settle <ms>] [--name <preset>] [--names] one window per size; PNG snapshots; then exit
 //
 // --shots writes editor_<px>_2x.png (the WKWebView's own snapshot at the screen's scale) and
 // editor_<px>_1x.png (the same snapshot taken at half the point width: WebKit's downscale of the page,
-// not a page rendered at device pixel ratio 1).
+// not a page rendered at device pixel ratio 1). --name saves and selects a user preset of that name first (a long
+// name shows the display's truncation); --names adds names/<px>_<n>_{1x,2x}.png, the display with each factory preset.
 
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
@@ -35,10 +36,13 @@ WKWebView* findWebView (juce::Component& c)
 
 void pump (double seconds) { CFRunLoopRunInMode (kCFRunLoopDefaultMode, seconds, false); }
 
-bool snapshot (WKWebView* web, double pointWidth, const juce::File& out)
+// pointWidth: the image's width in points (the screen's scale applies); rect: a part of the view, in points.
+bool snapshot (WKWebView* web, double pointWidth, const juce::File& out, CGRect rect = CGRectNull)
 {
     WKSnapshotConfiguration* config = [[WKSnapshotConfiguration alloc] init];
     config.snapshotWidth = @(pointWidth);
+    if (! CGRectIsNull (rect))
+        config.rect = rect;
     __block bool done = false, ok = false;
     NSString* path = [NSString stringWithUTF8String:out.getFullPathName().toRawUTF8()];
     [web takeSnapshotWithConfiguration:config completionHandler:^(NSImage* image, NSError*) {
@@ -140,6 +144,9 @@ int main (int argc, char** argv)
             FractureProcessor p;
             p.setUserPresetLibrary (library);
             p.setEditorSize (size);
+            if (const auto name = option (args, "--name"); name.isNotEmpty())
+                if (const auto o = p.saveUserPreset (name, true); ! o.ok())
+                    return std::printf ("--name: %s\n", o.error.toRawUTF8()), 1;
             auto* editor = new FractureWebEditor (p);
             auto window = std::make_unique<Window> ("FRACTURE " + juce::String (size), editor, [] {});
             window->centreWithSize (window->getWidth(), window->getHeight());
@@ -152,9 +159,29 @@ int main (int argc, char** argv)
             const bool started = editor->pageSyncCount() > 0;
             const bool a = web != nil && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_2x.png"));
             const bool b = web != nil && snapshot (web, px / 2.0, dir.getChildFile ("editor_" + juce::String (px) + "_1x.png"));
+            bool c = true;
+            if (args.contains ("--names") && web != nil)
+            {
+                // The display's bezel, mm on the panel -> points (the page's own mapping: p3-layout.json's camera).
+                const auto layout = juce::JSON::parse (juce::File (FRACTURE_DESIGN_DIR).getChildFile ("p3-layout.json"));
+                const auto* bezel = layout["display"]["bezel"].getArray();
+                const double span = layout["camera"]["ortho_scale_mm"], k = px / span;
+                const double x0 = (*bezel)[0], y0 = (*bezel)[1], x1 = (*bezel)[2], y1 = (*bezel)[3];
+                const CGRect rect = CGRectMake ((x0 + span / 2) * k, (span / 2 - y1) * k, (x1 - x0) * k, (y1 - y0) * k);
+                const auto names = dir.getChildFile ("names");
+                names.createDirectory();
+                for (int n = 0; n < p.getNumPrograms(); ++n)
+                {
+                    p.setCurrentProgram (n);
+                    pump (0.3);  // the 30 Hz link, then a page frame
+                    const auto stem = juce::String (px) + "_" + juce::String (n) + "_";
+                    c = snapshot (web, rect.size.width, names.getChildFile (stem + "2x.png"), rect)
+                        && snapshot (web, rect.size.width / 2, names.getChildFile (stem + "1x.png"), rect) && c;
+                }
+            }
             std::printf ("size %d: %d px, page started %s, snapshots %s, screen scale %.1f\n", size, px, started ? "yes" : "NO",
-                         a && b ? "written" : "FAILED", window->getPeer() != nullptr ? window->getPeer()->getPlatformScaleFactor() : 0.0);
-            failures += (started && a && b) ? 0 : 1;
+                         a && b && c ? "written" : "FAILED", window->getPeer() != nullptr ? window->getPeer()->getPlatformScaleFactor() : 0.0);
+            failures += (started && a && b && c) ? 0 : 1;
             window.reset();
         }
         return failures == 0 ? 0 : 1;

@@ -47,6 +47,7 @@ label { color: var(--dim); }
 .control:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 
 .enclosure, .display, .led, .legend { position: absolute; }
+.pedal { position: absolute; left: 0; top: 0; }  /* the 3D pedal: under the controls (z-index 1) */
 .display { z-index: 1; }
 .enclosure { display: none; }
 

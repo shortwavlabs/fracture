@@ -40,6 +40,19 @@ async function main() {
   document.body.classList.toggle('flat', !FRACTURE_HAS_PEDAL);
 
   const backend = await connect(PARAMETERS);
+
+  // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
+  let pedal = null;
+  if (FRACTURE_HAS_PEDAL) {
+    try {
+      const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
+      pedal = await createPedal(stage, mapping, layout);
+      pedal.watchContext(showError);
+    } catch (e) {
+      document.body.classList.add('flat');
+      showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
+    }
+  }
   const texts = textStore();
   backend.on('fractureText', (t) => texts.update(t));
 
@@ -62,10 +75,11 @@ async function main() {
   const ui = {
     cleanups: [],
     onVisual(control, v) {
+      pedal?.visual(control, v);
       if (control.parameter_id === 'quality') leds.mode.style.setProperty('--led', `rgb(${LED_MODE_COLOURS[Math.round(v * 3)].join(',')})`);
       if (control.parameter_id === 'bypass') leds.bypass.dataset.on = String(v < 0.5);
     },
-    onPress() {},
+    onPress(control, down) { pedal?.press(control, down); },
     onMode(name) { modeText.textContent = `MODE: ${name}`; },
   };
 
@@ -106,6 +120,7 @@ async function main() {
     led(leds.mode, layout.leds.LED_MODE);
     led(leds.bypass, layout.leds.LED_BYPASS);
     document.documentElement.style.setProperty('--mm', `${view.scale}px`);
+    pedal?.resize(span * view.scale);
     renderDisplay();
   };
   window.addEventListener('resize', relayout);
@@ -123,7 +138,7 @@ async function main() {
   // Pointer gestures end with the page, whatever ends it.
   const endAll = () => ui.cleanups.forEach((f) => f());
   window.addEventListener('blur', endAll);
-  window.addEventListener('pagehide', endAll);
+  window.addEventListener('pagehide', () => { endAll(); pedal?.dispose(); });
 
   // Listeners are ready: ask for the whole state (values, texts, presets, meter).
   onStatus(await backend.call.sync());

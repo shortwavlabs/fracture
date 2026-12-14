@@ -100,6 +100,10 @@ calls it from the host's property call (`kAudioUnitProperty_PresentPreset`).
 
 `stateVersion` stays 1: older states restore with calibration +12, trim 0 dB and size 720.
 
+The selection shown (dropdown, display): a new instance has the Fracture preset selected, so an edit reads "Fracture
+(modified)". A restored project selects nothing, since its values come from the host; it shows the factory preset its
+values equal, if any.
+
 ## 5. Assets
 
 - The Blender master and every derived production asset (runtime GLB, baked textures) stay outside Git and CI. A local
@@ -138,6 +142,10 @@ Recorded as it is run; macOS arm64, Release, unless stated.
 - **Page in a real WKWebView.** `fracture_editor_harness` (test only, macOS, never shipped) opens the web editor in real
   windows, without a host or an install: `--shots <dir>` starts the page at each size and writes the WKWebView's own
   snapshots (620, 720, 840, 980 px; 1x and 2x): the page started at all four. Without assets this is the flat pedal.
+- **Display** (brief §9), harness `--names` and `--name`: the 10 factory names at 620, 720, 840 and 980 px, 1x and 2x
+  (80 crops), each on one line, centred on the 89 x 7 lattice, the same dots at every size; a long user preset name
+  ("Midnight Cathedral Swell") shows as `MIDNIGHT CAT...` in the window at every size, the full name in the menu and
+  the display's tooltip. The text never shrinks: truncation is by cell count (15; 12 and "..."), not by width.
 - **Preset menu in WebKit** (§4), harness `--instances 2 --churn`: a second instance saved and deleted a user preset and
   the first's MIX was automated every 1.5 s while the menu was used. The open menu (WebKit's native pop-up) showed the
   status row first, fixed and disabled, then the 10 factory presets in order and the user section; no hidden or empty
