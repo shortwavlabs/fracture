@@ -9,13 +9,18 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <set>
 #include <thread>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "factory_presets.h"
+#if FRACTURE_WEB_EDITOR
+ #include "WebEditor.h"
+#endif
 
 // --- Audio-thread allocation counter (macOS malloc_logger hook) -----------------
 // Counts every malloc/calloc/realloc on one chosen thread, operator new included.
@@ -24,6 +29,9 @@
 #if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
 #define FRACTURE_SANITIZED 1  // their allocators bypass malloc_logger
 #endif
+#endif
+#if defined(__APPLE__)
+#include <CoreFoundation/CoreFoundation.h>
 #endif
 #if defined(__APPLE__) && ! defined(FRACTURE_SANITIZED)
 #include <execinfo.h>
@@ -255,15 +263,45 @@ static void testP0State()
     checkStateValues (b, "P0 state");
 }
 
-static void testAudioThreadAllocations (bool withEditor)
+// Delivers the message thread's pending work for about |seconds|.
+static void pumpMessages (double seconds)
 {
-    std::printf ("audio-thread allocations, editor %s, automation from the audio thread\n", withEditor ? "open" : "closed");
+#if defined(__APPLE__)
+    CFRunLoopRunInMode (kCFRunLoopDefaultMode, seconds, false);
+#else
+    std::this_thread::sleep_for (std::chrono::duration<double> (seconds));  // NOT MEASURED there anyway
+#endif
+}
+
+enum class EditorCase { closed, open, stockWebAttachments };
+
+static void testAudioThreadAllocations (EditorCase editorCase)
+{
+    static const char* const names[] = { "closed", "open", "none, JUCE's stock web attachments (negative control)" };
+    std::printf ("audio-thread allocations, editor %s, automation from the audio thread\n", names[int (editorCase)]);
     FractureProcessor p;
     p.prepareToPlay (48000.0, 256);
     std::unique_ptr<juce::AudioProcessorEditor> editor;
-    if (withEditor) editor.reset (p.createEditor());
+    if (editorCase == EditorCase::open)
+    {
+        editor.reset (p.createEditor());
+        const auto& opened = *editor;
+        std::printf ("  editor: %s\n", typeid (opened).name());
+    }
+    // The control: relays linked by JUCE's own attachments, which listen to the
+    // parameters and post from the audio thread. The count must see them.
+    std::vector<std::unique_ptr<juce::WebSliderRelay>> relays;
+    std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> stock;
+    if (editorCase == EditorCase::stockWebAttachments)
+        for (auto* param : p.getParameters())
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+            {
+                relays.push_back (std::make_unique<juce::WebSliderRelay> (ranged->paramID));
+                stock.push_back (std::make_unique<juce::WebSliderParameterAttachment> (*ranged, *relays.back()));
+            }
 
     std::atomic<int> counted { -1 }, control { -1 };
+    std::atomic<bool> finished { false };
     std::thread audio ([&]
     {
         juce::AudioBuffer<float> b (2, 256);
@@ -292,7 +330,12 @@ static void testAudioThreadAllocations (bool withEditor)
         control.store (g_allocations.load() - counted.load());
         std::free (probe);
         unwatch();
+        finished.store (true);
     });
+    // The message thread runs meanwhile, as in a host: the editor's timer polls, and
+    // anything the audio thread posted is delivered (so it can post again).
+    while (! finished.load())
+        pumpMessages (0.005);
     audio.join();
     if (! kCountsAllocations)
     {
@@ -300,7 +343,10 @@ static void testAudioThreadAllocations (bool withEditor)
         return;
     }
     CHECK (control.load() >= 1, "positive control not counted: the counter is blind");
-    CHECK (counted.load() == 0, "%d allocations on the audio thread", counted.load());
+    if (editorCase == EditorCase::stockWebAttachments)
+        CHECK (counted.load() > 0, "JUCE's stock web attachments allocated nothing: the count cannot see what the editor avoids");
+    else
+        CHECK (counted.load() == 0, "%d allocations on the audio thread", counted.load());
     std::printf ("  allocations in 3600 callbacks: %d (positive control seen: %s)\n", counted.load(),
                  control.load() >= 1 ? "yes" : "NO");
 }
@@ -601,10 +647,10 @@ static void testFactoryPresets()
 // The editor's selector, clicked: ">" and "<" step and wrap; the list recalls.
 static void testPresetSelector()
 {
-    std::printf ("preset selector\n");
+    std::printf ("preset selector (native engineering editor)\n");
     const int count = int (fracture::kFactoryPresets.size());
     FractureProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> editor (new FractureEditor (p));
     juce::TextButton* prev = nullptr;
     juce::TextButton* next = nullptr;
     juce::ComboBox* list = nullptr;
@@ -645,12 +691,191 @@ static void testPresetSelector()
                  steps[0], steps[1], steps[2], steps[3], steps[4], steps[5]);
 }
 
+static juce::File scratchFolder (const char* name);
+
+// The editor page's control map (docs/design, bundled into the page) against the
+// processor: the same parameters, the same defaults, switch states on legal steps.
+static void testEditorMapping()
+{
+    std::printf ("editor control map against the parameters\n");
+    const juce::File design (FRACTURE_DESIGN_DIR);
+    const auto mapping = juce::JSON::parse (design.getChildFile ("p2-mapping-v03.json"));
+    const auto layout = juce::JSON::parse (design.getChildFile ("p3-layout.json"));
+    FractureProcessor p;
+    std::set<juce::String> mapped;
+    int checked = 0;
+    for (const auto& c : *mapping["controls"].getArray())
+    {
+        const auto hit = c["hit"].toString();
+        CHECK (layout["hits"].hasProperty (hit), "control %s: no hit box %s", c["label"].toString().toRawUTF8(), hit.toRawUTF8());
+        const auto id = c["parameter_id"].toString();
+        if (id.isEmpty())
+            continue;  // preset prev/next: actions, not parameters
+        auto* param = p.apvts.getParameter (id);
+        CHECK (param != nullptr, "mapped parameter '%s' does not exist", id.toRawUTF8());
+        if (param == nullptr)
+            continue;
+        mapped.insert (id);
+        const auto kind = c["kind"].toString();
+        if (kind == "knob" || kind == "trim")
+            CHECK (std::abs (float (c["default"]) - param->getDefaultValue()) < 1.0e-3f, "%s: page default %g, parameter default %g",
+                   id.toRawUTF8(), double (c["default"]), double (param->getDefaultValue()));
+        if (kind == "toggle")
+            for (const auto& v : *c["state_values"].getArray())
+            {
+                const float plain = float (double (v)), back = param->convertFrom0to1 (param->convertTo0to1 (plain));
+                CHECK (juce::exactlyEqual (plain, back), "%s: state value %g is not a step", id.toRawUTF8(), double (plain));
+            }
+        ++checked;
+    }
+    std::vector<juce::String> unmapped;
+    for (auto* param : p.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (param); r != nullptr && mapped.count (r->paramID) == 0)
+            unmapped.push_back (r->paramID);
+    // The output trim lives in the page's header, not on the pedal.
+    CHECK (unmapped.size() == 1 && unmapped[0] == ids::outputTrim, "%d parameters have no control on the page", int (unmapped.size()));
+    std::printf ("  %d mapped controls checked\n", checked);
+}
+
+
+#if FRACTURE_WEB_EDITOR
+// Native function arguments as the page sends them. Not juce::Array's braced list: its
+// template constructor reads { "text", 3 } as 3 characters of "text".
+template <typename... Values>
+static juce::Array<juce::var> args (Values... values)
+{
+    juce::Array<juce::var> a;
+    (a.add (juce::var (values)), ...);
+    return a;
+}
+
+// The web editor at the page boundary, without a page: the relay events and native
+// functions the page uses, as it would send them.
+static void testWebEditor()
+{
+    std::printf ("web editor bridge (relays, page edits, native functions)\n");
+    namespace up = fracture::userpresets;
+    FractureProcessor p;
+    p.setUserPresetLibrary (up::Library (scratchFolder ("web-presets"), false));
+    auto editor = std::make_unique<FractureWebEditor> (p);
+    const auto& options = editor->browserOptions();
+    auto call = [&] (const char* name, juce::Array<juce::var> args)
+    {
+        juce::var result;
+        options.getNativeFunctions().at (name) (args, [&] (juce::var r) { result = r; });
+        return result;
+    };
+    auto send = [&] (const juce::String& id, const char* type, juce::var value = {})
+    {
+        juce::DynamicObject::Ptr e { new juce::DynamicObject };
+        e->setProperty ("eventType", type);
+        if (! value.isVoid())
+            e->setProperty ("value", value);
+        for (auto& [eventId, listener] : options.getEventListeners())
+            if (eventId.toString() == "__juce__slider" + id)
+                listener (e.get());
+    };
+    struct Gestures final : juce::AudioProcessorParameter::Listener
+    {
+        int begins = 0, ends = 0;
+        void parameterValueChanged (int, float) override {}
+        void parameterGestureChanged (int, bool starting) override { ++(starting ? begins : ends); }
+    } gestures;
+    const auto near = [] (float a, float b) { return std::abs (a - b) < 1e-4f; };
+
+    // Every parameter has a relay holding its value; a host change reaches it on the next tick.
+    int relayed = 0;
+    for (auto* param : p.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (param))
+            relayed += near (editor->relayValue (r->paramID), r->convertFrom0to1 (r->getValue())) ? 1 : 0;
+    CHECK (relayed == int (p.getParameters().size()), "%d of %d relays hold their parameter", relayed, int (p.getParameters().size()));
+    setParam (p, ids::time, 0.75f);
+    editor->poll();
+    CHECK (near (editor->relayValue (ids::time), 0.75f), "host change not relayed: %g", editor->relayValue (ids::time));
+    CHECK (editor->lastTexts()[ids::time].toString() == p.apvts.getParameter (ids::time)->getCurrentValueAsText(),
+           "text for time: '%s'", editor->lastTexts()[ids::time].toString().toRawUTF8());
+
+    // A page edit is one gesture; a drag is one gesture however many values it sends.
+    auto* mix = p.apvts.getParameter (ids::mix);
+    mix->addListener (&gestures);
+    send (ids::mix, "valueChanged", 0.25);
+    CHECK (near (getPlain (p, ids::mix), 0.25f) && gestures.begins == 1 && gestures.ends == 1,
+           "page edit: mix %g, gestures %d/%d", getPlain (p, ids::mix), gestures.begins, gestures.ends);
+    send (ids::mix, "sliderDragStarted");
+    for (double v : { 0.3, 0.4, 0.5 })
+        send (ids::mix, "valueChanged", v);
+    send (ids::mix, "sliderDragEnded");
+    CHECK (near (getPlain (p, ids::mix), 0.5f) && gestures.begins == 2 && gestures.ends == 2,
+           "drag: mix %g, gestures %d/%d", getPlain (p, ids::mix), gestures.begins, gestures.ends);
+    // A drag still open when the editor closes is ended by the editor.
+    send (ids::mix, "sliderDragStarted");
+    send (ids::mix, "valueChanged", 0.6);
+
+    // A switch sent between its steps takes a step, and the page is shown the step.
+    send (ids::freeze, "valueChanged", 0.7);
+    CHECK (getPlain (p, ids::freeze) == 1.0f && near (editor->relayValue (ids::freeze), 1.0f),
+           "freeze 0.7 -> parameter %g, relay %g", getPlain (p, ids::freeze), editor->relayValue (ids::freeze));
+    send (ids::freeze, "valueChanged", 0.0);
+
+    // Presets: what the page may ask; anything else is refused and changes nothing.
+    auto r = call ("fracturePreset", args ("factory", 3));
+    CHECK (bool (r["ok"]) && p.matchingFactoryPreset() == 3 && int (r["state"]["preset"]["index"]) == 3,
+           "factory 3: ok %d, match %d", int (bool (r["ok"])), p.matchingFactoryPreset());
+    const juce::Array<juce::var> refused[] = { args(), args ("factory"), args ("factory", "3"), args ("factory", 10),
+                                               args ("factory", -1), args ("step"), args ("save", 5), args ("rename", "x"),
+                                               args ("nope"), args (42) };
+    int kept = 0;
+    for (const auto& malformed : refused)
+        kept += (! bool (call ("fracturePreset", malformed)["ok"]) && p.matchingFactoryPreset() == 3) ? 1 : 0;
+    CHECK (kept == int (std::size (refused)), "%d of %d malformed preset calls refused", kept, int (std::size (refused)));
+    call ("fracturePreset", args ("step", 1));
+    CHECK (p.matchingFactoryPreset() == 4, "step +1 from 3 -> %d", p.matchingFactoryPreset());
+    r = call ("fracturePreset", args ("save", "Web One", false));
+    CHECK (bool (r["ok"]) && r["state"]["user"].size() == 1 && r["state"]["preset"]["kind"].toString() == "user",
+           "save: %s", r["error"].toString().toRawUTF8());
+    r = call ("fracturePreset", args ("rename", "Web One", "Web Two"));
+    CHECK (bool (r["ok"]) && r["state"]["user"][0].toString() == "Web Two", "rename: %s", r["error"].toString().toRawUTF8());
+    r = call ("fracturePreset", args ("delete", "Web Two"));
+    CHECK (bool (r["ok"]) && r["state"]["user"].size() == 0, "delete: %s", r["error"].toString().toRawUTF8());
+
+    // Calibration and size: session state, checked and clamped by the processor.
+    call ("fractureCalibration", args (18.5));
+    call ("fractureCalibration", args ("30"));
+    CHECK (juce::exactlyEqual (p.getInputCalibrationDbu(), 18.5f) && juce::exactlyEqual (float (editor->lastStatus()["calibration"]), 18.5f),
+           "calibration %g", p.getInputCalibrationDbu());
+    call ("fractureSize", args (2));
+    for (const auto& bad : { juce::var (9), juce::var (-1), juce::var ("1") })
+        call ("fractureSize", args (bad));
+    CHECK (p.getEditorSize() == 2 && editor->getWidth() == 840 && editor->getHeight() == 840,
+           "size %d, editor %dx%d", p.getEditorSize(), editor->getWidth(), editor->getHeight());
+    CHECK (FractureWebEditor::effectiveSizeIndex (3, { 4096, 2160 }) == 3 && FractureWebEditor::effectiveSizeIndex (3, { 1440, 900 }) == 2
+               && FractureWebEditor::effectiveSizeIndex (1, { 1024, 600 }) == 0,
+           "small-screen fallback");
+
+    // SEED / TAP: a press in continuous mode re-seeds in gated mode, as the hardware.
+    setParam (p, ids::seedMode, 0.0f);
+    call ("fractureSeed", args (true));
+    const bool pressed = getPlain (p, ids::seed) == 1.0f && getPlain (p, ids::seedMode) == 1.0f;
+    call ("fractureSeed", args (false));
+    CHECK (pressed && getPlain (p, ids::seed) == 0.0f && getPlain (p, ids::seedMode) == 1.0f,
+           "seed press/release: seed %g, mode %g", getPlain (p, ids::seed), getPlain (p, ids::seedMode));
+    call ("fractureSeed", args (true));  // still held when the editor closes
+
+    const int beginsBefore = gestures.begins, endsBefore = gestures.ends;
+    editor.reset();
+    mix->removeListener (&gestures);
+    CHECK (gestures.ends == endsBefore + 1 && gestures.begins == beginsBefore, "open drag not ended at close: %d/%d",
+           gestures.begins, gestures.ends);
+    CHECK (getPlain (p, ids::seed) == 0.0f, "SEED left held after the editor closed");
+}
+#endif
+
 static void testEditorSnapshot (const char* path)
 {
-    std::printf ("editor snapshot -> %s\n", path);
+    std::printf ("native editor snapshot -> %s\n", path);
     FractureProcessor p;
     p.prepareToPlay (48000.0, 256);
-    std::unique_ptr<juce::AudioProcessorEditor> editor (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> editor (new FractureEditor (p));
     CHECK (editor->getWidth() > 0, "editor has no size");
     auto image = editor->createComponentSnapshot (editor->getLocalBounds());
     juce::File file (juce::File::getCurrentWorkingDirectory().getChildFile (path));
@@ -924,10 +1149,15 @@ int main (int argc, char** argv)
     testFirstCallbackAllocations();
     testConcurrentInstances();
     testCallbackTiming();
-    testAudioThreadAllocations (false);
-    testAudioThreadAllocations (true);
+    testAudioThreadAllocations (EditorCase::closed);
+    testAudioThreadAllocations (EditorCase::open);
+    testAudioThreadAllocations (EditorCase::stockWebAttachments);
     testFactoryPresets();
     testPresetSelector();
+    testEditorMapping();
+#if FRACTURE_WEB_EDITOR
+    testWebEditor();
+#endif
     testCalibrationAndTrimState();
     testHostPrograms();
     testUserPresets();

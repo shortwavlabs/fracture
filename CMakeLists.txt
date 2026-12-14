@@ -14,6 +14,9 @@ endif()
 
 option(FRACTURE_BUILD_PLUGIN "Build the JUCE plug-in" ON)
 option(FRACTURE_BUILD_TESTS "Build the oracle and engine tests" ON)
+option(FRACTURE_WEB_EDITOR "Build the WebView editor (needs Node.js and npm); off: the native editor only" ON)
+set(FRACTURE_RUNTIME_ASSETS "" CACHE PATH
+    "Private folder holding fracture_runtime.glb (docs/P3-ASSETS.md); empty: the public editor, without the 3D pedal")
 
 # --- Upstream Beads DSP (vendored byte-identical, see third_party/eurorack/UPSTREAM.md)
 
@@ -184,6 +187,8 @@ if(FRACTURE_BUILD_PLUGIN)
         NEEDS_MIDI_OUTPUT FALSE
         IS_MIDI_EFFECT FALSE
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+        NEEDS_WEB_BROWSER ${FRACTURE_WEB_EDITOR}
+        NEEDS_WEBVIEW2 ${FRACTURE_WEB_EDITOR}
         AU_MAIN_TYPE kAudioUnitType_Effect
         VST3_CATEGORIES Fx Delay
         COPY_PLUGIN_AFTER_BUILD FALSE)
@@ -195,9 +200,61 @@ if(FRACTURE_BUILD_PLUGIN)
     target_include_directories(Fracture PRIVATE src/plugin)
 
     target_compile_definitions(Fracture PUBLIC
-        JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0)
+
+    if(FRACTURE_WEB_EDITOR)
+        # The page (web/) is built by esbuild into one flat folder and embedded.
+        find_program(FRACTURE_NODE node REQUIRED)
+        find_program(FRACTURE_NPM NAMES npm.cmd npm REQUIRED)
+        set(FRACTURE_WEB ${CMAKE_CURRENT_SOURCE_DIR}/web)
+        set(FRACTURE_WEB_DIST ${CMAKE_CURRENT_BINARY_DIR}/web-dist)
+        file(GLOB FRACTURE_WEB_SOURCES CONFIGURE_DEPENDS ${FRACTURE_WEB}/src/*.js)
+        set(FRACTURE_WEB_FILES index.html main.js style.css Doto-Medium.ttf Doto-OFL.txt)
+        set(FRACTURE_WEB_ARGS)
+        set(FRACTURE_WEB_INPUTS)
+        if(FRACTURE_RUNTIME_ASSETS)
+            list(APPEND FRACTURE_WEB_FILES fracture_runtime.glb)
+            list(APPEND FRACTURE_WEB_ARGS --assets ${FRACTURE_RUNTIME_ASSETS})
+            list(APPEND FRACTURE_WEB_INPUTS ${FRACTURE_RUNTIME_ASSETS}/fracture_runtime.glb)
+        endif()
+        list(TRANSFORM FRACTURE_WEB_FILES PREPEND ${FRACTURE_WEB_DIST}/ OUTPUT_VARIABLE FRACTURE_WEB_OUTPUTS)
+        add_custom_command(
+            OUTPUT ${FRACTURE_WEB}/node_modules/.package-lock.json
+            COMMAND ${FRACTURE_NPM} ci --no-audit --no-fund
+            WORKING_DIRECTORY ${FRACTURE_WEB}
+            DEPENDS ${FRACTURE_WEB}/package.json ${FRACTURE_WEB}/package-lock.json
+            COMMENT "Installing the editor page's pinned packages"
+            VERBATIM)
+        add_custom_command(
+            OUTPUT ${FRACTURE_WEB_OUTPUTS}
+            COMMAND ${FRACTURE_NODE} ${FRACTURE_WEB}/build.mjs --out ${FRACTURE_WEB_DIST} ${FRACTURE_WEB_ARGS}
+            DEPENDS ${FRACTURE_WEB}/build.mjs ${FRACTURE_WEB}/index.html ${FRACTURE_WEB}/style.css
+                    ${FRACTURE_WEB}/fonts/Doto-Medium.ttf ${FRACTURE_WEB}/fonts/Doto-OFL.txt ${FRACTURE_WEB_SOURCES}
+                    ${FRACTURE_WEB}/node_modules/.package-lock.json
+                    ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p2-mapping-v03.json
+                    ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p3-layout.json
+                    ${FRACTURE_WEB_INPUTS}
+            COMMENT "Building the editor page"
+            VERBATIM)
+        juce_add_binary_data(FractureWebData
+            HEADER_NAME FractureWebData.h
+            NAMESPACE FractureWebData
+            SOURCES ${FRACTURE_WEB_OUTPUTS})
+        set_target_properties(FractureWebData PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+        target_sources(Fracture PRIVATE src/plugin/WebEditor.cpp)
+        if(APPLE)
+            target_sources(Fracture PRIVATE src/plugin/WebViewTeardown_mac.mm)
+        endif()
+        target_link_libraries(Fracture PRIVATE FractureWebData)
+        target_compile_definitions(Fracture PUBLIC JUCE_WEB_BROWSER=1 FRACTURE_WEB_EDITOR=1)
+        if(WIN32)
+            target_compile_definitions(Fracture PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
+        endif()
+    else()
+        target_compile_definitions(Fracture PUBLIC JUCE_WEB_BROWSER=0 FRACTURE_WEB_EDITOR=0)
+    endif()
 
     target_link_libraries(Fracture
         PRIVATE
@@ -217,9 +274,22 @@ if(FRACTURE_BUILD_PLUGIN)
             $<TARGET_PROPERTY:Fracture,INCLUDE_DIRECTORIES>)
         target_compile_definitions(fracture_plugin_tests PRIVATE
             $<TARGET_PROPERTY:Fracture,COMPILE_DEFINITIONS>)
-        target_compile_options(fracture_plugin_tests PRIVATE -UNDEBUG)
+        # NDEBUG stays as in the library: without it JUCE_DEBUG adds leak detectors to
+        # Component here only, and the editor's members would sit at other offsets.
+        if(FRACTURE_WEB_EDITOR)
+            # The runner compiles the WebView editor: it needs the browser's own dependencies.
+            if(TARGET juce::pkgconfig_JUCE_BROWSER_LINUX_DEPS)
+                target_link_libraries(fracture_plugin_tests PRIVATE juce::pkgconfig_JUCE_BROWSER_LINUX_DEPS)
+            endif()
+            if(WIN32)
+                list(APPEND CMAKE_MODULE_PATH "${JUCE_CMAKE_UTILS_DIR}")
+                find_package(WebView2 REQUIRED)
+                target_link_libraries(fracture_plugin_tests PRIVATE juce::juce_webview2)
+            endif()
+        endif()
         target_compile_definitions(fracture_plugin_tests PRIVATE
-            FRACTURE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+            FRACTURE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+            FRACTURE_DESIGN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/docs/design")
         add_test(NAME plugin_tests COMMAND fracture_plugin_tests
             ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
     endif()

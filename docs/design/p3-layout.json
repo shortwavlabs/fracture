@@ -1,0 +1,251 @@
+{
+ "source": "fracture_v03_final.blend (read-only), tools/assets/runtime_layout.py",
+ "units": "mm, panel plane, +x right, +y up",
+ "camera": {
+  "name": "CAM_FRONT_ORTHO",
+  "type": "ORTHO",
+  "ortho_scale_mm": 140.0,
+  "centre_mm": [
+   0.0,
+   0.0
+  ]
+ },
+ "enclosure": [
+  -60.0,
+  -56.0,
+  60.0,
+  56.0
+ ],
+ "hits": {
+  "HIT_AUTOGAIN": {
+   "box": [
+    -48.5,
+    -39.0,
+    -38.5,
+    -29.0
+   ],
+   "node": "SWITCH_AUTOGAIN",
+   "parameter_id": null
+  },
+  "HIT_BYPASS": {
+   "box": [
+    26.5,
+    -40.5,
+    45.5,
+    -21.5
+   ],
+   "node": "BTN_BYPASS_PRESS",
+   "parameter_id": null
+  },
+  "HIT_DENSITY": {
+   "box": [
+    -51.4,
+    21.0,
+    -29.4,
+    43.0
+   ],
+   "node": "CTRL_DENSITY_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_FEEDBACK": {
+   "box": [
+    21.7,
+    -4.2,
+    43.7,
+    17.8
+   ],
+   "node": "CTRL_FEEDBACK_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_FREEZE": {
+   "box": [
+    -12.3,
+    -39.0,
+    -2.3,
+    -29.0
+   ],
+   "node": "SWITCH_FREEZE",
+   "parameter_id": null
+  },
+  "HIT_MIX": {
+   "box": [
+    -45.28,
+    -22.68,
+    -30.32,
+    -7.72
+   ],
+   "node": "CTRL_MIX_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_MODE": {
+   "box": [
+    -6.0,
+    -22.1,
+    5.0,
+    -11.1
+   ],
+   "node": "BTN_MODE_PRESS",
+   "parameter_id": null
+  },
+  "HIT_PITCH": {
+   "box": [
+    -15.0,
+    -4.2,
+    7.0,
+    17.8
+   ],
+   "node": "CTRL_PITCH_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_PITCH_RANDOM": {
+   "box": [
+    9.35,
+    -3.2,
+    19.35,
+    6.8
+   ],
+   "node": "CTRL_PITCH_RANDOM_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_PRESET_NEXT": {
+   "box": [
+    19.5,
+    43.8,
+    28.5,
+    51.8
+   ],
+   "node": "BTN_PRESET_NEXT_PRESS",
+   "parameter_id": null
+  },
+  "HIT_PRESET_PREV": {
+   "box": [
+    -28.5,
+    43.8,
+    -19.5,
+    51.8
+   ],
+   "node": "BTN_PRESET_PREV_PRESS",
+   "parameter_id": null
+  },
+  "HIT_REVERB": {
+   "box": [
+    -23.38,
+    -22.68,
+    -8.42,
+    -7.72
+   ],
+   "node": "CTRL_REVERB_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_SEED": {
+   "box": [
+    5.1,
+    -39.5,
+    16.1,
+    -28.5
+   ],
+   "node": "BTN_SEED_PRESS",
+   "parameter_id": null
+  },
+  "HIT_SEEDMODE": {
+   "box": [
+    -29.8,
+    -39.0,
+    -19.8,
+    -29.0
+   ],
+   "node": "SWITCH_SEEDMODE",
+   "parameter_id": null
+  },
+  "HIT_SHAPE": {
+   "box": [
+    -51.4,
+    -4.2,
+    -29.4,
+    17.8
+   ],
+   "node": "CTRL_SHAPE_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_SHAPE_RANDOM": {
+   "box": [
+    -27.2,
+    -3.2,
+    -17.2,
+    6.8
+   ],
+   "node": "CTRL_SHAPE_RANDOM_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_SIZE": {
+   "box": [
+    21.7,
+    21.0,
+    43.7,
+    43.0
+   ],
+   "node": "CTRL_SIZE_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_SIZE_RANDOM": {
+   "box": [
+    9.35,
+    22.0,
+    19.35,
+    32.0
+   ],
+   "node": "CTRL_SIZE_RANDOM_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_TIME": {
+   "box": [
+    -15.0,
+    21.0,
+    7.0,
+    43.0
+   ],
+   "node": "CTRL_TIME_ROTATE",
+   "parameter_id": null
+  },
+  "HIT_TIME_RANDOM": {
+   "box": [
+    -27.2,
+    22.0,
+    -17.2,
+    32.0
+   ],
+   "node": "CTRL_TIME_RANDOM_ROTATE",
+   "parameter_id": null
+  }
+ },
+ "display": {
+  "window": [
+   -17.19,
+   44.81,
+   17.19,
+   50.79
+  ],
+  "bezel": [
+   -18.5,
+   43.8,
+   18.5,
+   51.8
+  ],
+  "dot_grid": [
+   -15.948,
+   46.612,
+   15.948,
+   48.988
+  ]
+ },
+ "leds": {
+  "LED_MODE": [
+   9.6,
+   -16.6
+  ],
+  "LED_BYPASS": [
+   36.0,
+   -16.0
+  ]
+ }
+}

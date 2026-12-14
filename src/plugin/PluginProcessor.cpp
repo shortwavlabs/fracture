@@ -4,6 +4,9 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#if FRACTURE_WEB_EDITOR
+ #include "WebEditor.h"
+#endif
 #include "factory_presets.h"
 
 namespace
@@ -488,6 +491,13 @@ void FractureProcessor::stepPreset (int delta)
 
 juce::AudioProcessorEditor* FractureProcessor::createEditor()
 {
+#if FRACTURE_WEB_EDITOR
+    // The native engineering editor stays for diagnostics: FRACTURE_NATIVE_EDITOR=1 in the
+    // host's environment, or a system whose WebView cannot run the page.
+    if (juce::SystemStats::getEnvironmentVariable ("FRACTURE_NATIVE_EDITOR", {}) != "1"
+        && FractureWebEditor::webViewAvailable())
+        return new FractureWebEditor (*this);
+#endif
     return new FractureEditor (*this);
 }
 

@@ -1,0 +1,83 @@
+/* FRACTURE editor page. --mm is CSS pixels per millimetre of the panel (set by main.js). */
+@font-face {
+  font-family: Doto;
+  src: url('Doto-Medium.ttf') format('truetype');
+  font-weight: 500;
+}
+
+:root {
+  --mm: 5.14px;
+  --ink: #d8dde2;
+  --dim: #8a929a;
+  --chrome: rgba(14, 15, 17, 0.86);
+  --accent: #e8b04a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; color: var(--ink);
+             font: 12px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+             user-select: none; -webkit-user-select: none; }
+
+#stage { position: absolute; inset: 0; }
+
+/* Chrome sits in the frame's margins above and below the enclosure. */
+#header, #footer { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+                   gap: 8px; padding: 0 calc(2.5 * var(--mm)); z-index: 2; }
+#header { top: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
+#footer { bottom: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
+.group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mode-text { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+select, button, input { font: inherit; color: var(--ink); background: #1b1d21; border: 1px solid #353941; border-radius: 4px;
+                        height: 24px; padding: 0 8px; }
+button:disabled { color: #555b62; }
+#presets { width: calc(38 * var(--mm)); min-width: 150px; max-width: 280px; }
+label { color: var(--dim); }
+
+.meter { width: calc(18 * var(--mm)); height: 6px; background: #22252a; border-radius: 3px; overflow: hidden; }
+.meter .fill { height: 100%; background: #6fbf73; transform-origin: left; transform: scaleX(0); }
+.meter.hot .fill { background: #e05a47; }
+.trim { padding: 4px 8px; border: 1px solid #353941; border-radius: 4px; cursor: ns-resize; white-space: nowrap; }
+.licence { color: var(--accent); }
+
+/* Controls: clear over the 3D pedal; drawn on the flat page. */
+.control { position: absolute; z-index: 1; border-radius: 50%; outline: none; cursor: ns-resize; touch-action: none; }
+.control.toggle, .control.momentary, .control.footswitch, .control.action { cursor: pointer; }
+.control:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+
+.enclosure, .display, .led, .legend { position: absolute; }
+.display { z-index: 1; }
+.enclosure { display: none; }
+
+body.flat .enclosure { display: block; border-radius: calc(4 * var(--mm)); background: linear-gradient(#2a2d33, #1d1f23);
+                       box-shadow: 0 calc(1.5 * var(--mm)) calc(4 * var(--mm)) rgba(0, 0, 0, 0.6); }
+body.flat .display { background: #050607; border-radius: 2px; }
+body.flat .legend { display: flex; align-items: flex-end; justify-content: center; color: var(--dim);
+                    font-size: calc(2 * var(--mm)); white-space: nowrap; }
+body:not(.flat) .legend { display: none; }
+body.flat .control.knob, body.flat .control.trim { background: radial-gradient(circle, #50555d 0 58%, #2b2e33 60% 100%); }
+body.flat .control.knob { transform: scale(0.8); }  /* the hit box includes the skirt; the legend sits under the cap */
+body.flat .control.knob::after, body.flat .control.trim::after {
+  content: ''; position: absolute; left: calc(50% - 1px); top: 8%; width: 2px; height: 34%; background: var(--ink);
+  transform-origin: 50% 123%; transform: rotate(var(--angle, 0deg)); }
+body.flat .control.toggle { border-radius: 30%; background: #2b2e33; }
+body.flat .control.toggle::after { content: 'OFF'; position: absolute; inset: 0; display: grid; place-items: center;
+                                   font-size: calc(2.2 * var(--mm)); color: var(--dim); }
+body.flat .control.toggle[data-on='true']::after { content: 'ON'; color: var(--ink); }
+body.flat .control.momentary, body.flat .control.action { background: #3a3e45; transform: scale(0.8); }
+body.flat .control.momentary[data-pressed='true'] { background: #5a5f68; }
+body.flat .control.footswitch { background: radial-gradient(circle, #8e949c 0 50%, #4a4e55 52% 100%); }
+body.flat .led { border-radius: 50%; background: #2a1414; }
+body.flat .led.mode { background: var(--led, #444); box-shadow: 0 0 calc(2 * var(--mm)) var(--led, transparent); }
+body.flat .led.bypass[data-on='true'] { background: #ff3b2f; box-shadow: 0 0 calc(2 * var(--mm)) #ff3b2f; }
+body:not(.flat) .led { display: none; }
+
+.veil { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; }
+.dialog { background: #17191c; border: 1px solid #353941; border-radius: 6px; padding: 14px; min-width: 260px; max-width: 80%; }
+.dialog p { margin: 0 0 10px; }
+.dialog input { width: 100%; margin-bottom: 10px; user-select: text; -webkit-user-select: text; }
+.dialog div { display: flex; justify-content: flex-end; gap: 8px; }
+
+#error { position: fixed; left: 8px; right: 8px; bottom: calc(12 * var(--mm)); z-index: 20; padding: 6px 10px; border-radius: 4px; cursor: pointer;
+         background: #5a1d18; color: #fff; text-align: center; }
