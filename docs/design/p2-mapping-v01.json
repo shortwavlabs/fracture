@@ -1,0 +1,438 @@
+{
+ "asset": "FRACTURE",
+ "version": "v01",
+ "units": "m (Blender), mm in layout",
+ "controls": [
+  {
+   "kind": "knob",
+   "parameter_id": "density",
+   "node": "CTRL_DENSITY_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Density",
+   "label": "DENSITY",
+   "xy_mm": [
+    -40.4,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.9,
+   "rest_angle_deg": -120.0,
+   "scale": 1.0,
+   "hit": "HIT_DENSITY"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "time",
+   "node": "CTRL_TIME_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Time",
+   "label": "TIME",
+   "xy_mm": [
+    -4.0,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.2,
+   "rest_angle_deg": 90.0,
+   "scale": 1.0,
+   "hit": "HIT_TIME"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "size",
+   "node": "CTRL_SIZE_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Size",
+   "label": "SIZE",
+   "xy_mm": [
+    32.7,
+    32.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.55,
+   "rest_angle_deg": -15.0,
+   "scale": 1.0,
+   "hit": "HIT_SIZE"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "shape",
+   "node": "CTRL_SHAPE_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Shape",
+   "label": "SHAPE",
+   "xy_mm": [
+    -40.4,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.4,
+   "rest_angle_deg": 30.0,
+   "scale": 1.0,
+   "hit": "HIT_SHAPE"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "pitch",
+   "node": "CTRL_PITCH_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Pitch",
+   "label": "PITCH",
+   "xy_mm": [
+    -4.0,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "scale": 1.0,
+   "hit": "HIT_PITCH"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "feedback",
+   "node": "CTRL_FEEDBACK_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Feedback",
+   "label": "FEEDBACK",
+   "xy_mm": [
+    32.7,
+    6.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.3,
+   "rest_angle_deg": 60.0,
+   "scale": 1.0,
+   "hit": "HIT_FEEDBACK"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "mix",
+   "node": "CTRL_MIX_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Mix",
+   "label": "MIX",
+   "xy_mm": [
+    -37.8,
+    -15.2
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.6,
+   "rest_angle_deg": -30.0,
+   "scale": 0.68,
+   "hit": "HIT_MIX"
+  },
+  {
+   "kind": "knob",
+   "parameter_id": "reverb",
+   "node": "CTRL_REVERB_ROTATE",
+   "assembly": "GG_ASSEMBLY_Knob_Reverb",
+   "label": "REVERB",
+   "xy_mm": [
+    -15.9,
+    -15.2
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.3,
+   "rest_angle_deg": 60.0,
+   "scale": 0.68,
+   "hit": "HIT_REVERB"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "timeRandom",
+   "node": "CTRL_TIME_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_TimeRandom",
+   "label": "TIME RND",
+   "xy_mm": [
+    -22.2,
+    27.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_TIME_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "sizeRandom",
+   "node": "CTRL_SIZE_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_SizeRandom",
+   "label": "SIZE RND",
+   "xy_mm": [
+    14.35,
+    27.0
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_SIZE_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "shapeRandom",
+   "node": "CTRL_SHAPE_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_ShapeRandom",
+   "label": "SHAPE RND",
+   "xy_mm": [
+    -22.2,
+    1.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_SHAPE_RANDOM"
+  },
+  {
+   "kind": "trim",
+   "parameter_id": "pitchRandom",
+   "node": "CTRL_PITCH_RANDOM_ROTATE",
+   "assembly": "GG_ASSEMBLY_Trim_PitchRandom",
+   "label": "PITCH RND",
+   "xy_mm": [
+    14.35,
+    1.8
+   ],
+   "range_deg": [
+    -150,
+    150
+   ],
+   "default": 0.5,
+   "rest_angle_deg": 0.0,
+   "hit": "HIT_PITCH_RANDOM"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "autoGain",
+   "node": "SWITCH_AUTOGAIN",
+   "assembly": "GG_ASSEMBLY_Toggle_AutoGain",
+   "label": "AUTO GAIN",
+   "xy_mm": [
+    -43.5,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    false,
+    true
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "OFF",
+   "hit": "HIT_AUTOGAIN"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "seedMode",
+   "node": "SWITCH_SEEDMODE",
+   "assembly": "GG_ASSEMBLY_Toggle_SeedMode",
+   "label": "SEED CONT.",
+   "xy_mm": [
+    -24.8,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    1,
+    0
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "ON",
+   "hit": "HIT_SEEDMODE"
+  },
+  {
+   "kind": "toggle",
+   "parameter_id": "freeze",
+   "node": "SWITCH_FREEZE",
+   "assembly": "GG_ASSEMBLY_Toggle_Freeze",
+   "label": "FREEZE",
+   "xy_mm": [
+    -7.3,
+    -34.0
+   ],
+   "states": [
+    "OFF",
+    "ON"
+   ],
+   "state_values": [
+    false,
+    true
+   ],
+   "state_angles_deg": [
+    -16,
+    16
+   ],
+   "default_state": "OFF",
+   "hit": "HIT_FREEZE"
+  },
+  {
+   "kind": "momentary",
+   "parameter_id": "quality",
+   "node": "BTN_MODE_PRESS",
+   "assembly": "GG_ASSEMBLY_Button_Mode",
+   "label": "MODE",
+   "xy_mm": [
+    -0.5,
+    -16.6
+   ],
+   "behaviour": "cycle: quality = (quality + 1) % 4 (Digital > Vintage Digital > Clean Tape > Dirty Tape)",
+   "press_offset_mm": -1.2,
+   "states": [
+    "RELEASED",
+    "PRESSED"
+   ],
+   "hit": "HIT_MODE"
+  },
+  {
+   "kind": "momentary",
+   "parameter_id": "seed",
+   "node": "BTN_SEED_PRESS",
+   "assembly": "GG_ASSEMBLY_Button_SeedTap",
+   "label": "SEED / TAP",
+   "xy_mm": [
+    10.6,
+    -34.0
+   ],
+   "behaviour": "momentary, as the native editor (src/plugin/PluginEditor.cpp:38-50): press sets seed = true, first switching seedMode Continuous -> Gated; release sets seed = false; a hold of 4000 ms or more re-locks Continuous. SWITCH_SEEDMODE must follow seedMode.",
+   "press_offset_mm": -1.2,
+   "states": [
+    "RELEASED",
+    "PRESSED"
+   ],
+   "hit": "HIT_SEED"
+  },
+  {
+   "kind": "footswitch",
+   "parameter_id": "bypass",
+   "node": "BTN_BYPASS_PRESS",
+   "assembly": "GG_ASSEMBLY_Footswitch_Bypass",
+   "label": "BYPASS",
+   "xy_mm": [
+    36.0,
+    -31.0
+   ],
+   "behaviour": "latching: each press toggles bypass",
+   "press_offset_mm": -1.2,
+   "hit": "HIT_BYPASS"
+  },
+  {
+   "kind": "action",
+   "action": "preset_prev",
+   "node": "BTN_PRESET_PREV_PRESS",
+   "assembly": "GG_ASSEMBLY_Nav_PresetPrev",
+   "label": "<",
+   "xy_mm": [
+    -24.0,
+    47.8
+   ],
+   "press_offset_mm": -0.6,
+   "behaviour": "stepPreset(-1) as the native editor (src/plugin/PluginEditor.cpp:70-71); the display shows the recalled preset's name",
+   "hit": "HIT_PRESET_PREV"
+  },
+  {
+   "kind": "action",
+   "action": "preset_next",
+   "node": "BTN_PRESET_NEXT_PRESS",
+   "assembly": "GG_ASSEMBLY_Nav_PresetNext",
+   "label": ">",
+   "xy_mm": [
+    24.0,
+    47.8
+   ],
+   "press_offset_mm": -0.6,
+   "behaviour": "stepPreset(+1) as the native editor (src/plugin/PluginEditor.cpp:70-71); the display shows the recalled preset's name",
+   "hit": "HIT_PRESET_NEXT"
+  }
+ ],
+ "indicators": [
+  {
+   "node": "LED_MODE",
+   "parameter_id": "quality",
+   "states": {
+    "Digital": [
+     192,
+     192,
+     208
+    ],
+    "Vintage Digital": [
+     0,
+     255,
+     192
+    ],
+    "Clean Tape": [
+     255,
+     144,
+     0
+    ],
+    "Dirty Tape": [
+     128,
+     0,
+     48
+    ]
+   },
+   "default": "Digital"
+  },
+  {
+   "node": "LED_BYPASS",
+   "parameter_id": "bypass",
+   "lit_when": "bypass == false",
+   "default": "ON"
+  }
+ ],
+ "display": {
+  "node": "DISPLAY_PRESET",
+  "text_object": "GG_DISPLAY_Text",
+  "default_text": "FRACTURE",
+  "window_mm": [
+   34.0,
+   5.6
+  ],
+  "text_width_mm": {
+   "FRACTURE": 15.85,
+   "DEGRADED MEMORY": 31.82
+  }
+ },
+ "typography": {
+  "font": "Bfont Regular (Blender built-in, as the house pedal master)",
+  "wordmark_width_mm": 52.82,
+  "labels": 48
+ },
+ "layout": "v01/layout_v01.py"
+}
