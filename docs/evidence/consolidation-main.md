@@ -43,8 +43,20 @@ this build's AU (`2b7b2ae81538…`), so they validated these exact bytes, and th
 owner-approved installation was not replaced. The VST3 was validated from the fresh
 build directory.
 
-Cross-platform CI (macOS, Windows, Linux) runs on PR #3's head and on `main` after the
-merge. Its results are reported with the merge, not here.
+## Merge and cross-platform CI
+
+The three PRs were merged into `main` on 2026-12-13 with merge commits, in order, at
+the heads that passed CI. No branch was deleted and nothing was force-pushed.
+
+| PR | Merged head | Merge commit | CI on the merged head |
+|---|---|---|---|
+| #1 (P0) | `587e363` | `8e88019` | No CI checks existed at P0 |
+| #2 (P1) | `817981d` | `53cc3cf` | Linux, Windows, macOS: 6 of 6 passed |
+| #3 (presets) | `90be983` | `917266f` | Linux, Windows, macOS: 6 of 6 passed (runs 49173667584, 49173665397) |
+
+`main` is `917266f`. Its tree is identical to `90be983`'s, and `p0/beads-juce`,
+`p1/qualification` and `p1/presets` are all ancestors of it. `main`'s own CI run on
+`917266f`, run 49175585889: Linux, Windows and macOS all passed.
 
 ## Comparison with the approved candidate 0.3.1-presets
 
