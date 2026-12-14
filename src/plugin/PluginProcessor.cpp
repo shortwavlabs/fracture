@@ -226,6 +226,17 @@ void FractureProcessor::setStateInformation (const void* data, int sizeInBytes)
     // A parameter the state does not mention (AUTO GAIN in a P0 state) takes its
     // default: APVTS's child-added listener does that (JUCE 9.0.3; tested).
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    // A host may have set a parameter between its steps (a switch to 0.39):
+    // AudioParameterBool keeps that raw value, and replaceState skips a value
+    // equal to the snapped one, so the host would keep reading 0.39. Put every
+    // parameter on its step (JUCE 9.0.3; found by pluginval 1.0.4, seed 0xacebb6).
+    for (auto* param : getParameters())
+        if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+        {
+            const float v = ranged->getValue(), legal = ranged->convertTo0to1 (ranged->convertFrom0to1 (v));
+            if (std::abs (v - legal) > 1e-6f)
+                ranged->setValueNotifyingHost (legal);
+        }
     // The values now come from the host: no preset is selected.
     presetKind.store (int (PresetKind::none));
     factorySelection.store (-1);

@@ -197,6 +197,36 @@ static void testStateRoundTrip()
 // by --write-p0-state at the P0 source) must keep restoring.
 // D5: the state holds parameters only, never captured audio: its size does
 // not change with what the instance has recorded.
+// pluginval 1.0.4, seed 0xacebb6 (CI run 49388422820): a host sets a switch
+// between steps (Seed to 0.391); AudioParameterBool keeps that raw value, and
+// APVTS's restore skips a value equal to the snapped one (0), so the host kept
+// reading 0.391 after the restore. The restore must leave every parameter on a
+// legal step.
+static void testRestoreSnapsBetweenSteps()
+{
+    std::printf ("restore leaves every parameter on a legal step\n");
+    FractureProcessor p;
+    setParam (p, ids::autoGain, 1.0f);  // so that 0.7 snaps to the stored value too
+    juce::MemoryBlock state;
+    p.getStateInformation (state);
+    const std::pair<const char*, float> between[] = {
+        { ids::seed, 0.391151f }, { ids::freeze, 0.3f }, { ids::bypass, 0.45f }, { ids::autoGain, 0.7f },
+    };
+    for (auto [id, raw] : between)
+        p.apvts.getParameter (id)->setValueNotifyingHost (raw);
+    p.setStateInformation (state.getData(), int (state.getSize()));
+    for (auto* param : p.getParameters())
+    {
+        auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param);
+        const float v = ranged->getValue(), legal = ranged->convertTo0to1 (ranged->convertFrom0to1 (v));
+        CHECK (std::abs (v - legal) < 1e-6f, "%s left at %.6f after a restore (legal %.6f)",
+               ranged->paramID.toRawUTF8(), double (v), double (legal));
+    }
+    for (auto* id : { ids::seed, ids::freeze, ids::bypass })
+        CHECK (juce::exactlyEqual (p.apvts.getParameter (id)->getValue(), 0.0f), "%s not restored to 0", id);
+    CHECK (juce::exactlyEqual (p.apvts.getParameter (ids::autoGain)->getValue(), 1.0f), "autoGain not restored to 1");
+}
+
 static void testStateExcludesAudio()
 {
     std::printf ("state excludes captured audio\n");
@@ -655,12 +685,12 @@ static void testCalibrationAndTrimState()
     a.setInputCalibrationDbu (18.5f);   // unchanged: no second notification
     a.setInputCalibrationDbu (std::nanf (""));
     a.removeListener (&changes);
-    CHECK (a.getInputCalibrationDbu() == 18.5f, "snapped to %g, want 18.5", a.getInputCalibrationDbu());
+    CHECK (juce::exactlyEqual (a.getInputCalibrationDbu(), 18.5f), "snapped to %g, want 18.5", a.getInputCalibrationDbu());
     CHECK (changes.nonParameter == 1, "host told %d times, want once", changes.nonParameter);
     a.setInputCalibrationDbu (40.0f);
-    CHECK (a.getInputCalibrationDbu() == 24.0f, "clamped to %g", a.getInputCalibrationDbu());
+    CHECK (juce::exactlyEqual (a.getInputCalibrationDbu(), 24.0f), "clamped to %g", a.getInputCalibrationDbu());
     a.setInputCalibrationDbu (-30.0f);
-    CHECK (a.getInputCalibrationDbu() == -10.0f, "clamped to %g", a.getInputCalibrationDbu());
+    CHECK (juce::exactlyEqual (a.getInputCalibrationDbu(), -10.0f), "clamped to %g", a.getInputCalibrationDbu());
 
     a.setInputCalibrationDbu (24.0f);
     setParam (a, ids::outputTrim, 6.0f);
@@ -687,7 +717,7 @@ static void testCalibrationAndTrimState()
 
     // Factory presets never touch calibration, trim or the editor size.
     a.applyFactoryPreset (4);
-    CHECK (a.getInputCalibrationDbu() == 24.0f && a.getEditorSize() == 3 && std::abs (getPlain (a, ids::outputTrim) - 6.0f) < 1e-4f,
+    CHECK (juce::exactlyEqual (a.getInputCalibrationDbu(), 24.0f) && a.getEditorSize() == 3 && std::abs (getPlain (a, ids::outputTrim) - 6.0f) < 1e-4f,
            "a factory preset changed session state or trim");
 }
 
@@ -705,7 +735,7 @@ static void testHostPrograms()
     const float mix = getPlain (p, ids::mix);
     p.setCurrentProgram (42);
     p.setCurrentProgram (-1);
-    CHECK (getPlain (p, ids::mix) == mix, "an invalid program changed a parameter");
+    CHECK (juce::exactlyEqual (getPlain (p, ids::mix), mix), "an invalid program changed a parameter");
 
     // Restore of an edited project. A VST3 host may replay the Program parameter
     // it stored (6 here); JUCE 9.0.3's ProgramChangeParameter::setNormalized
@@ -889,6 +919,7 @@ int main (int argc, char** argv)
     testStateRoundTrip();
     testP0State();
     testStateExcludesAudio();
+    testRestoreSnapsBetweenSteps();
     testAuParameterOrder();
     testFirstCallbackAllocations();
     testConcurrentInstances();
