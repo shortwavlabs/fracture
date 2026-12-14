@@ -142,8 +142,9 @@ Result: **PASS WITH NOTES** (guitar-gear-qa ledger kept with the master; final i
 - Fixed during QA: the hero angle hid the preset name (re-aimed); the top camera rendered upside down; close-ups hid
   their labels; unused LED-state materials were dropped on save; a leftover source material name.
 - Remaining (Low): paisley faint square-on and at grazing light; ivory brighter than the concept under the key light;
-  spun knob inserts (MIX, REVERB, SHAPE) and the toggle nuts read near-white in the square-on view; Clean Tape reads
-  peach-amber through the diffused lens; the secondary 3/4 view clips the end of the preset name.
+  spun knob inserts (MIX, REVERB, SHAPE) and the toggle nuts read near-white in the square-on view, and most inserts
+  mirror the key softbox in the secondary 3/4 views; Clean Tape reads peach-amber through the diffused lens; the
+  secondary 3/4 view clips the end of the preset name.
 
 ## Open decisions for the owner
 
