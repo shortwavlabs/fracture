@@ -1,8 +1,9 @@
-# P2 production design: Blender master v01
+# P2 production design: Blender masters v01 and v02
 
-Status (2026-12-13): **v01 for the owner's review**, the brief's acceptance gate. Nothing here changes the plug-in:
-no DSP, preset or default changes, no editor or JUCE UI work, and the installed audition candidate (0.3.1-presets) is
-untouched.
+Status (2026-12-13): **v02 for the owner's review**, the v02 brief's visual acceptance gate
+([v02 refinement](#v02-refinement-2026-12-13)). The owner reviewed v01 (a sound foundation, not yet visually
+approved); it is kept unchanged as the baseline. Nothing here changes the plug-in: no DSP, preset or default changes,
+no editor or JUCE UI work, and the installed audition candidate (0.3.1-presets) is untouched.
 
 ## Where the design lives
 
@@ -12,7 +13,8 @@ untouched.
   from another private project, read only, under a one-task owner exception), and the outbound licence is not yet
   confirmed ([LICENSING.md](LICENSING.md)). They are not committed until the owner decides what may be published; the
   full provenance and reuse inventory is kept with them.
-- This repository holds the decisions, the control mapping ([design/p2-mapping-v01.json](design/p2-mapping-v01.json)),
+- This repository holds the decisions, the control mappings ([design/p2-mapping-v01.json](design/p2-mapping-v01.json),
+  [design/p2-mapping-v02.json](design/p2-mapping-v02.json)),
   the mode-LED colour evidence, the differences from the concept and the QA summary.
 - Concept reference: the owner's image attached to the P2 brief, sha256
   `66cf1bc43907d45e451d54f50737148ec6b4cb006eaeabc617fa93f0e1c9ad76` (1322 x 1190, not committed).
@@ -131,7 +133,9 @@ Result: **PASS WITH NOTES** (guitar-gear-qa ledger kept with the master; final i
 - Automated, on the final master: 23 of 23 checks pass. They cover the inventory (every ID once), the rig (nodes,
   hit proxies, pivots on the shaft axes, rest angles equal to the defaults, single root), the materials (no wear, no
   missing images, no empty slots), naming, ground contact and caps clearing the shell, and motion: every rotary at five
-  angles, every press and both toggle states clear the shell.
+  angles, every press and both toggle states clear the shell. **Correction (v02 QA):** these clearance and motion
+  checks matched object-name prefixes that do not exist for the trims, buttons and keys, so in v01 they covered only
+  the eight knobs. The v02 checks cover all 16 parts (see the v02 section).
 - Export readiness: a trial GLB without the paisley skin keeps every rig node and its `parameter_id` extras (252
   nodes, 6.1 MB). The relief itself (1.19 M vertices) is NOT CHECKED for runtime use: it needs a baked normal map in
   the integration task.
@@ -151,3 +155,84 @@ Result: **PASS WITH NOTES** (guitar-gear-qa ledger kept with the master; final i
 - Approve or adjust the tuned palette (the brief's values are starting points).
 - Mode LED default: keep upstream cool white for Digital, or depart from upstream to match the concept.
 - What may be published (Blender master, renders, components) once the licence is confirmed.
+
+## v02 refinement (2026-12-13)
+
+The owner reviewed v01: a sound foundation, not yet visually approved. v02 refines it without redesigning the pedal.
+It is built from the hash-checked v01 master, which is kept unchanged as the baseline. Same scope as v01: Blender only,
+no DSP, preset, parameter, JUCE or binary change. Machine-readable mapping:
+[design/p2-mapping-v02.json](design/p2-mapping-v02.json): v01's inventory, IDs, pivots, defaults and layout, with the
+Doto display lattice, the nav-key markings and a `v02_changes` list. The private ledger, `QA_v02.md`, is kept with
+the master.
+
+### Order of work and what lighting alone solved
+
+Lighting came first, studied on the **unmodified v01 master**, with one variable family per candidate and identical
+geometry, materials, cameras and poses. Region statistics were measured on the knob inserts, toggle nuts and clear
+paint. Another private Shortwav Labs project was inspected read-only as a lighting reference: it uses the same house
+studio rig as v01, so "reuse its lighting" means keeping that rig and adapting it to FRACTURE's 120 mm top.
+
+Chosen rig changes:
+
+- Key, fill and rear strip moved 1.6 times further from the body centre, 1.6 times larger and 2.56 times brighter, so
+  the highlight spans the 120 mm top.
+- HDRI rotated 90 degrees.
+- Exposure -0.28 -> -0.40.
+- Fill at half energy.
+
+Rejected candidates: moving or dimming the hardware scrim (no effect on the inserts), stronger HDRI (flattens),
+exposure -0.55 (dull ivory), an overhead black flag (no effect), and no fill (dark mirror inserts).
+
+| v01 finding | Lighting alone | Remaining cause and v02 fix |
+|---|---|---|
+| Toggle nuts near-white | Solved: clipped fraction 0.40 -> 0.04 | none |
+| Paisley weak | Solved: relief contrast on ivory about 3x (sd 2.4 -> 7.7), stripes +30-50 % | none (generator unchanged) |
+| Knob inserts white | Solved in the two hero 3/4 views: the white discs were the fill's reflection (fill off: insert mean 203 -> 62); square-on improved, worst insert 100 % -> 49 % clipped; not solved in the rear 3/4 and catalog top views, which were not tuned (as in v01) | a material study (base, roughness, anisotropy) found that the variants which clip less also erase the spun machining or darken the inserts into mirrors, so the house spun-aluminium material is unchanged; knob angle has no effect on the rotationally symmetric finish. Remaining: MIX reads bright square-on (Low, owner option) |
+| Flat tops look curved | Not solved | trims and keys: normals (a chamfer face tilted under the sharp-edge threshold shaded the flat top as a dome); buttons: geometry (crowned top, rounded shoulder) |
+| Generic black plastic | Not solved | two-node materials replaced by the house molded microtexture at satin levels |
+| Pastel mode LED | Not solved | lens surface emission over a weakly tinted volume |
+
+### Changes
+
+| Area | v02 |
+|---|---|
+| Trim pots | Flat top (0.15 mm bevel, sharp-split); 8.0 mm tall, chosen against 6.8 and 9.2 mm (v01 4.5 mm); 36-flute knurl fading into smooth skirt and cap bands; 8 mm washer, 6 mm hex nut, bushing; white index and centre-zero tick kept; molded black. Rig, pivots, rest angles unchanged; hit proxies 6.0 -> 9.0 mm tall |
+| Push buttons | Flat 7.2 mm cap with a 0.25 mm bevel and a skirt that slides over the bushing (0.5 mm shadow gap released); washer, 8 mm nut and threaded bushing replace the v01 collar; satin molded plastic; 1.2 mm travel and pressed/released states kept; hit proxies 6.0 -> 7.2 mm |
+| Preset display | **Doto** Medium (static wght 500 instance of the variable font, OFL-1.1, upstream commit `1c587f2`, file hash pinned in the private provenance) on a 5 x 7 dot lattice, 0.36 mm pitch, 15 cells; every factory name lands on the dot grid (checked for all ten); bezel, 0.5 mm glass, recessed near-black panel, faint unlit dot grid, controlled emission; window 34.4 x 6.0 mm in the same 37 x 8 mm bezel. DEGRADED MEMORY: 31.9 mm of ink. Doto is used for the display only; enclosure markings keep the house typography |
+| Nav keys | Flat cap; satin molded plastic; printed chevrons (0.42 mm ivory line) replace the text glyphs and travel with the key; 0.6 mm press kept |
+| Mode LED | Colour states: no lens surface emission; colour from a strongly tinted lens volume, the tint softened so emitter and lens together land on the palette hue (lens hues measured on the final renders 161.7 / 33.2 / 337.5 degrees, against the palette's 165.2 / 33.9 / 337.5; a first v02 recipe read about 20 degrees too close to pure green and red, and was replaced after measuring the final renders); emitter at full saturation. Digital: a clear lens over a white die read unlit, so it has a faint near-neutral cool-white lens glow. Mapping and colours unchanged |
+| Wear | The house wear technique at its subtlest level, on production parts only (component masters stay pristine). Paint: edge wear, abrasions and 15 small chips (about 1-1.5 mm, bare aluminium with a fractured rim), the same on ivory, teal and pink. Metal: fine scratches and polish on inserts, nuts, jacks and the footswitch cap; nickel, chrome and brushed aluminium stay distinct. Plastic: restrained polish and micro-scratches. No dirt or corrosion. The wear reads in close-ups only; at hero and plug-in size the pedal looks unworn |
+| Unchanged | 120 x 112 mm enclosure, layout and hierarchy, palette, stripes, paisley generator and keep-outs, house typography, FRACTURE wordmark and subtitle; no logo or title; every parameter ID, node, pivot, rest angle, press offset and default |
+
+### QA (v02)
+
+Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger in the private `QA_v02.md`).
+
+- Automated: 33 of 33 checks pass. These are the 23 v01 checks plus: flat tops shade flat; hit proxies cover the
+  taller parts; all ten names on the lattice; Doto file in use; LED lens emission only on Digital, and faint; printed
+  arrows; wear on production parts only, linked per object.
+- **Correction to the v01 QA summary.** v01's "caps clear the shell" and motion checks matched object-name prefixes
+  that do not exist for the trims, buttons and keys, so they covered only the eight knobs. v02 checks all 16 parts,
+  also against the paisley skin. That caught pressed nav keys entering the skin, now fixed.
+- Export readiness: the trial GLB keeps every rig node and its extras (266 nodes).
+- Renders: v01 vs v02 lighting on the v01 master; front ortho; catalog top; both heroes; rear; trim top and side
+  macros; buttons released and pressed; display close-ups and all ten names; the four LED states; paint-chip,
+  metal-scratch and paisley close-ups; the front view at plug-in sizes.
+- Fixed during v02 QA: pressed nav keys entering the paisley skin; paint chips too small to read; a button stem that
+  read as a mushroom; a display macro that cropped DEGRADED MEMORY; mode-LED hues measured about 20 degrees off the
+  palette and an unlit-looking Digital (re-rendered the full set after the fix).
+- Remaining (Low): the MIX insert reads bright square-on (a calmer, measured material option exists, at some cost to
+  the spun look); inserts read white in the rear 3/4 and catalog top views, which were not tuned (as in v01); the
+  wear reads only in close-ups; the secondary 3/4 view still clips the end of the preset name (as in v01).
+- Info: the Cycles closure warning and the exporter's empty-mesh warnings appear on the unmodified v01 master too;
+  the runtime GLB still needs the paisley and wear baked to textures in the integration task.
+
+### Open decisions for the owner (v02)
+
+- Visual acceptance of v02.
+- Optional coloured legend dashes (rendered for review, not in the master).
+- The MIX insert square-on: keep the house spun finish, or take the calmer measured option.
+- Wear strength: the subtle level reads only in close-ups; the next level up would show at product distance.
+- Plug-in display size: the current editor is 820 x 504 and P2 has not fixed one. The plug-in-size renders assume a
+  504 px square view of the pedal (and 2x).
+- The earlier open decisions (palette, LED default, publication) stand.
