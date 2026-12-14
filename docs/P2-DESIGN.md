@@ -4,8 +4,10 @@ Status (2026-12-14): **v03 for the owner's review**, the v03 brief's visual acce
 ([v03 realism pass](#v03-realism-pass-2026-12-14)).
 - The owner reviewed v01 (a sound foundation, not yet visually approved) and v02 (a substantial improvement; the design
   direction works).
-- Both are kept unchanged for comparison. Nothing here changes the plug-in: no DSP, preset or default changes,
-no editor or JUCE UI work, and the installed audition candidate (0.3.1-presets) is untouched.
+- Both are kept unchanged for comparison.
+
+Nothing here changes the plug-in: no DSP, preset or default changes, no editor or JUCE UI work, and the installed
+audition candidate (0.3.1-presets) is untouched.
 
 ## Where the design lives
 
@@ -311,10 +313,13 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
     footswitch slightly down).
   - A third candidate, broad shoe-burnish zones, was invisible and dropped.
   - The first set is kept privately as superseded.
-- **Plug-in size (504 px, assumed as in v02):** v02 to v03, 3448 front-view pixels (1.4 %) change by more than 8
-  levels.
+- **Plug-in size (504 px, assumed as in v02):** outside the button and hardware areas, 0.54 % of the painted pixels
+  in the front view (0.44 % in the hero) change from v02 by more than 8 levels, all of them chips and scrapes.
   - Wear is perceptible as small chips on the front and right edges and a worked footswitch, and is not distracting.
   - The fine wear (scratches, scuffs, plastic polish) is physically sized and shows at 2x and in close-ups.
+- **Remaining (Medium):** the five top-face kick chips, checked at 1:1, are grey but flat, with a speckled rim. In
+  close-ups they read as patches rather than fractured chips, while the edge chips read correctly. They are what makes
+  the wear read at plug-in size. The pass was bounded to one round, so they were not re-tuned.
 - **Remaining (Low):**
   - The fine wear does not resolve at 1x.
   - The jack nut marks are subtle even at 1:1.
@@ -325,6 +330,8 @@ Result: **PASS WITH NOTES**. Every final image was inspected (per-image ledger i
 ### Open decisions for the owner (v03)
 
 - Visual acceptance of v03.
+- **Top-face kick chips:** keep them, refine them (a sharper rim and darker floor, like the edge chips), or drop them.
+  The first v03 set, kept privately, is the comparison without them.
 - **Wear at plug-in size.** At 1x, v03 reads as a few edge chips and a worked footswitch. Making the fine wear read at
   1x would mean exaggerating it. The alternative is to decide it in the runtime bake.
 - **Still open from v02:** the MIX insert square-on, the coloured legend dashes and the plug-in display size. The
