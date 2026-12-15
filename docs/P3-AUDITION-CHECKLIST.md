@@ -32,7 +32,7 @@ python3 scripts/tree-manifest.py ~/Library/Audio/Plug-Ins/Components/FRACTURE.co
 auval -v aufx Frct SwLb
 ```
 
-The second command must print the AU tree digest in `ops/releases/0.4.0-p3/manifest.json` (`au.tree.txt`). Run
+The second command must print `4228c037846b…` (the candidate's AU tree, `ops/releases/0.4.0-p3/au.tree.txt`). Run
 auval until it reports version 0.4.0 (0x400): the first run after a swap can still report the previous version. Its
 result is part of the evidence: this candidate's AU could not be validated before the install, since that needs the
 install (P3-VERIFICATION.md, Limitations). The VST3 is optional (Logic does not use it):

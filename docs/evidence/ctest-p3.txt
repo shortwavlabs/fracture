@@ -1,0 +1,21 @@
+# ctest --output-on-failure, macOS arm64 (Apple clang, Release), build/ at b76102e with the private assets (the candidate's tree). 2026-12-14. Home paths shortened.
+storage: ok
+project: 1.65 GB allocated (1.63 GB apparent) of 10 GB (audio-plugin); free 3458.9 GB, minimum 3000 GB; reserved by running work 0.00 GB here, 1.00 GB in other projects
+note: no ops/storage.json: the audio-plugin profile's defaults apply
+Test project ~/Workspace/shortwavlabs/fracture/build
+    Start 1: oracle_render
+1/5 Test #1: oracle_render ....................   Passed    0.12 sec
+    Start 2: engine_tests
+2/5 Test #2: engine_tests .....................   Passed   41.40 sec
+    Start 3: input_stage_tests
+3/5 Test #3: input_stage_tests ................   Passed    0.40 sec
+    Start 4: p0_reference
+4/5 Test #4: p0_reference .....................   Passed    2.97 sec
+    Start 5: plugin_tests
+5/5 Test #5: plugin_tests .....................   Passed    2.97 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =  47.86 sec
+storage: this command: allocated +0.005 GB, apparent -0.000 GB, volume free space -0.002 GB (the volume's figure includes every other writer)
+python3 $G run -- ctest --test-dir build --output-on-failure  46.57s user 1.12s system 98% cpu 48.520 total

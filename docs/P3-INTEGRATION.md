@@ -149,7 +149,11 @@ Recorded as it is run; macOS arm64, Release, unless stated.
   test-only device scale override): the page reports `devicePixelRatio` 1.00 and lays out, draws its canvases and sizes
   its WebGL buffer for it; it is not a downscale. Full-page images at ratio 1 are 1:1 (720 x 720 at 720 px); the display
   crops have the same pixel size at both ratios, the ratio-1 crop being the visibly softer 1x rendering scaled up. The page re-lays out when its ratio changes (a window
-  moved between displays). No 1x display is attached here: a real non-Retina screen is not tested.
+  moved between displays). No 1x display is attached here: a real non-Retina screen is not tested. The harness
+  switches off WebKit's window occlusion detection (test-only SPI): with it on, a covered window or a locked screen
+  makes the page hidden, WebKit stops animation frames, and the page's on-demand drawing stops after its first frame.
+  Each pass prints the page's visibility.
+- **Rendered pedal** against the V03 render, states, memory: P3-VERIFICATION (production web editor).
 - **Display** (brief §9), harness `--names` and `--name`: the 10 factory names at 620, 720, 840 and 980 px, ratios 2
   and 1, each on one line, centred on the 89 x 7 lattice, the same dots at every size; a long user preset name
   ("Midnight Cathedral Swell") shows as `MIDNIGHT CAT...` in the window at every size, the full name in the menu and
@@ -166,7 +170,7 @@ Recorded as it is run; macOS arm64, Release, unless stated.
   `keydown`) or once it has closed (`change`, `blur`). Re-run (`--doomed 20`): refused as before, and the next opening
   listed the factory presets only, with no empty User group. Entries are keyed by name (`f:<index>`, `u:<name>`), and
   the refusal has a unit test. Closing the windows tore every editor down cleanly (exit 0).
-- **pluginval** 1.0.4, strictness 10, VST3 with the web editor: pass (local). AU: macOS CI only, since validating it
+- **pluginval** 1.0.4, strictness 10, the candidate's VST3 with the 3D editor: pass (local, `b76102e`). AU: macOS CI only, since validating it
   locally means installing over the 0.3.1 candidate.
 
 ## 9. CI

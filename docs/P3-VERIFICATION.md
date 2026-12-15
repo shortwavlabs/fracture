@@ -20,7 +20,16 @@ Every result below names its level. They are not interchangeable.
 
 ## Candidate
 
-CANDIDATE_SECTION
+| | |
+|---|---|
+| Version | 0.4.0-p3 (AU version 0x400), class **audition**: for the owner's audition only, never to be published |
+| Source | `b76102e`, clean tracked tree; built 2026-12-15T03:56Z (UTC), macOS arm64, Release |
+| Bundles | `auditions/p3-candidate-20261214/` (local, outside Git): `AU/FRACTURE.component`, `VST3/FRACTURE.vst3` |
+| AU | binary sha256 `321f68b9e8dc528d2e8093b3c90c48463fb7d3d884fb5fb097ae21685ca1870e`; tree `4228c037846b…` (`ops/releases/0.4.0-p3/au.tree.txt`) |
+| VST3 | binary sha256 `8b968fd36003be8aead9739d933fe120467295ca0458766e95d52d09f3e4ff1b`; tree `d464fc856b64…` |
+| Private assets | embedded in both: GLB sha256 `d5df43aa831a…` (42,394,824 bytes); private asset manifest sha256 `7dfbf48632b6…` ([P3-ASSETS.md](P3-ASSETS.md)) |
+| Release record | `ops/releases/0.4.0-p3/manifest.json` |
+| Install and rollback | [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md). Nothing installed: the installed AU is 0.3.1 (tree `2b7b2ae81538…`, checked 2026-12-14) |
 
 ## Results
 
@@ -45,11 +54,42 @@ CANDIDATE_SECTION
 
 ### Production web editor in a real WKWebView (test harness, macOS)
 
-HARNESS_RESULTS
+All on `b76102e` built with the private assets, harness `fracture_editor_harness`, macOS arm64. The screen was
+locked during these runs: macOS then reports every window as covered and WebKit stops animation frames, so the page's
+on-demand drawing stalls after its first frame (the first ratio-2 shots showed a blank display for that reason). The
+harness now switches off WebKit's window occlusion detection (test-only SPI) and prints the page's visibility: every
+run below reports `page visible`.
+
+- **Start.** The page starts in 3D at 620, 720, 840 and 980 px, ratios 2 and 1 (WebKit's own 1x rendering).
+- **Against the V03 render** (`render_compare.py`: the 720 px ratio-2 snapshot and `PLUGIN_FRONT_1440.png`, same
+  camera, same pixel grid): mean absolute error 1.53 / 255 over the enclosure. Probes (editor / render): knob inserts
+  200/195, 158/154, 124/122, 228/225, 177/173, 134/132, 245/244, 227/218; footswitch cap 105/105; toggle bat 133/138.
+  Side-by-side crops (knob and trim, MODE and legends, bypass LED and footswitch, toggles): no visible difference in
+  panel, print, LEDs, footswitch, toggles, knob skirts or trims, except that the spun inserts show finer spin marks than
+  the render (rendered at 28 px/mm, the reference at 10.3) and the trim index reads about 1 px narrower.
+- **Dash contrast** (`dash_contrast.py`, criterion 3): every mode-legend dash at every size and ratio, lowest 5.68:1
+  (VINTAGE, 840 px ratio 1); threshold 3:1: pass.
+- **States** (`--set`): knobs and trims away from rest (DENSITY at 0.37, between two frames), AUTO GAIN and FREEZE on,
+  MODE Clean Tape (orange LED, header text), bypass on (LED unlit): each shows its rendered state. These states have no
+  V03 reference image.
+- **Display** (`--names`): the 10 factory names at every size and ratio, lit on the rendered dot grid.
+- **Memory** (`tests/webkit_footprint.sh`, sampled 12 s after opening): one editor 751 MB in all (harness 65,
+  WebContent 468, GPU 213, Networking 5); two editors 1362 MB. No WebKit helper outlives the harness.
+- **Open and close** (`--cycles 10`): the page starts in 0.72 to 0.79 s; the harness footprint after each close goes
+  from 65.0 to 72.7 MB over the ten cycles.
+- **Deleted preset, deterministic** (`--doomed`, P3-INTEGRATION §8): run on `00e458e`. The preset menu, bridge,
+  controls, plug-in and engine sources are identical in `b76102e` (`git diff 00e458e b76102e -- web/src/chrome.js
+  web/src/bridge.js web/src/controls.js web/index.html src/plugin src/engine` is empty); not re-run on this commit (it
+  needs a person at the menu, and the screen was locked).
+- **Real-time safety:** `fracture_plugin_tests` (in ctest, 5 of 5 on this build: `docs/evidence/ctest-p3.txt`), 0
+  allocations on the audio thread with the web editor open while the host automates.
 
 ### Production editor in validators
 
-VALIDATOR_RESULTS
+- **pluginval** 1.0.4, strictness 10, in process, on the candidate's VST3 (the same bytes as the bundle above): pass,
+  editor tests included (`docs/evidence/pluginval-vst3-p3.txt`).
+- **auval**: not run on this candidate (Limitations, 2). The AU of the public build passes auval and pluginval in
+  macOS CI (below).
 
 ### Three platforms (CI, public build)
 
@@ -78,8 +118,14 @@ CI_RESULTS
    turned knobs) are renders of the same master never compared with an approved image.
 6. **Dash outlines widened** to 0.24 mm (twice the master's) to reach 3:1 at ratio 1: a change to the approved artwork,
    within the owner's P2 instruction, for the owner's visual acceptance.
-7. **Assets.** The GLB's size and the editor's memory are in the harness results (ASSET_FIGURES).
-8. **The brief was truncated** at its last word ("Record"); everything before it is applied.
+7. **Memory.** The GLB (42.4 MB) is embedded in each plug-in binary. One open editor costs 751 MB (WebKit's content
+   process 468 MB, its GPU process 213 MB) and each further editor about 611 MB: heavy in a session with several
+   instances. Not optimized yet (owner: maximum quality first); the first saving would be to release the decoded
+   images once the GPU has them, which changes nothing on screen.
+8. **Harness runs with the screen locked.** The rendering checks ran with WebKit's occlusion detection switched off
+   (above). What a covered or minimized editor does in a host, and that it redraws when shown again, is for the
+   audition.
+9. **The brief was truncated** at its last word ("Record"); everything before it is applied.
 
 ### What only the owner can judge
 

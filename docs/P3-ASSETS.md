@@ -94,5 +94,17 @@ the manifest's sha256.
 
 ## Results
 
-Pending the full-quality run. Recorded here when it finishes: render count and time, GLB size, GPU memory, contract
-result and the comparison with the V03 renders.
+The run that built the candidate's assets (P3-VERIFICATION, Candidate). Blender 5.2.1, the master's render settings
+(128 samples, adaptive threshold 0.01, OpenImageDenoise, Khronos PBR Neutral at −0.4 EV), 3920 px frame, outline
+0.24 mm. The scripts are those of `b76102e`; the renders and the GLB were made from the same files just before that
+commit (`asset_manifest.json` records the commit and that `tools/assets/` was clean when it was written).
+
+| | |
+|---|---|
+| Renders | 318 in 47.7 min wall (render times: base 8.3 min, patches 6.3, frames 30.0, matcaps 2.5, inserts and display 0.5); 94 MB of PNG |
+| Knob frames | 8 knobs x 30 (590 px, MIX and REVERB 410), 4 trims x 8 (250 px); symmetric copies within 0.0063 µm of the original away from the pointer; atlases at 14 px/mm (big knobs 1770 x 1475) |
+| Patch seams | mean difference from the base at the patch edges 0.6 to 1.6 levels (of 255), per group |
+| GLB | 42,394,824 bytes; 58 images, embedded byte for byte; 138 nodes; `KHR_materials_unlit` |
+| Contract | `runtime_contract.py --validate`: pass |
+| Against the V03 render | editor at 720 px ratio 2: mean absolute error 1.53 / 255 over the enclosure (P3-VERIFICATION) |
+| Editor memory | one editor 751 MB in all, WebKit's GPU process 213 MB of it (P3-VERIFICATION, Limitations 7) |
