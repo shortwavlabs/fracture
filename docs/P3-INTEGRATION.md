@@ -2,7 +2,7 @@
 
 > **From candidate 0.4.1-p3-glb on (now 0.4.2-p3-glb) the pedal is no longer rendered frames.** It is the PBR GLB lit
 > in three.js: the P3 GLB recovery record (private, not in this repository) section 15 has the integration and its results. This file
-> still describes candidate 0.4.0-p3 and is kept as it is until the GLB editor is accepted; everything outside the pedal's
+> still describes candidate 0.4.0-p3 and is kept as the record of that candidate (the GLB editor was approved on 2026-12-15, and the rendered-frame build tools were then removed: last present at `a990c6d`); everything outside the pedal's
 > drawing (bridge, parameters, presets, state, chrome, lifecycle) is unchanged.
 
 Status: **at the owner's acceptance gate** on branch `p3/webview-editor` (from `main` `bef88f6`). Not merged, not
@@ -20,8 +20,7 @@ The installed approved candidate (0.3.1-presets) stays in place until the owner 
 | Main CI on `bef88f6` | run 49377358060 attempt 1: the macOS job was cancelled after ~15 min with no runner assigned (no step ran; the same on `953e786`, cause not determined). Attempt 2 (re-run of the failed job): macOS success on runner 1000001710; Linux and Windows success. Gap closed |
 | Brief | the owner's P3 brief ends at the word "Record" (truncated); everything before it is applied |
 
-**References, read only.** Yellow Punch (local checkout) and eight Prismatica files named in the brief (fetched read only,
-not cloned, kept outside the repository). No code, text or asset was copied from either: FRACTURE's implementation is
+**References, read only.** Two earlier Shortwav Labs plug-ins named in the brief (kept outside the repository). No code, text or asset was copied from either: FRACTURE's implementation is
 written for this repository against the public agent-skills references (`webview-ui.md` polled relay attachments,
 `threejs-webview-ui.md`, `user-presets.md`, `parameter-management.md`, `host-automation-and-editor-sync.md`). Where
 FRACTURE follows a Shortwav convention established there (calibration range and default, trim range, preset file rules),

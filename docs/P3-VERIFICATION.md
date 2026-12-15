@@ -2,7 +2,7 @@
 
 > **From candidate 0.4.1-p3-glb on (now 0.4.2-p3-glb) the pedal is no longer rendered frames.** It is the PBR GLB lit
 > in three.js: the P3 GLB recovery record (private, not in this repository) section 15 has the integration and its results. This file
-> still describes candidate 0.4.0-p3 and is kept as it is until the GLB editor is accepted; everything outside the pedal's
+> still describes candidate 0.4.0-p3 and is kept as the record of that candidate (the GLB editor was approved on 2026-12-15, and the rendered-frame build tools were then removed: last present at `a990c6d`); everything outside the pedal's
 > drawing (bridge, parameters, presets, state, chrome, lifecycle) is unchanged.
 
 What was verified for the P3 production editor, on what, and by which kind of check. Design and decisions are in
@@ -124,7 +124,7 @@ Later commits on the branch change documents and release records only.
 ## Limitations and what still needs the owner
 
 The rendering architecture (pre-rendered Cycles images, not real-time PBR) departs from the intended pipeline. It is
-recorded, with the reasons and a comparison with Prismatica, in [P3-RENDERING-ARCHITECTURE.md](P3-RENDERING-ARCHITECTURE.md),
+recorded, with the reasons and a comparison with the reference pipeline, in [P3-RENDERING-ARCHITECTURE.md](P3-RENDERING-ARCHITECTURE.md),
 for the owner's review after the audition: the audition does not approve it.
 
 ### Not verified, or verified only partly

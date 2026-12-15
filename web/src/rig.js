@@ -38,7 +38,7 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
     shadowTaps: 8,                  // samples of each shadow map per pixel (three.js: 5), over shadowRadius texels; read at load only.
                                     // Phase C: 16 (the Gate 4 reference) and 8 differ in 0.012 % of the front view's pixels
     shadowFocus: 0.45,
-    dirFill: 0,                     // B3 had 0.06; here the fill softbox is whole in the environment
+    dirFill: 0,                     // the reference had 0.06; here the fill softbox is whole in the environment
     ground: 0.8,                    // the ground's radiance in the reflections, x its albedo
     envY: 0.05,                     // where the studio environment is captured from (m above the ground)
     probes: 1, probeSize: 128, probeLift: 0.002,
@@ -54,7 +54,7 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
     turnedNormal: 6,                // gain on the footswitch cap's baked normal map. Fitted by eye: its scratches are narrower than
                                     // a texel (17 um at 4096), so the bake averages their slopes away and at 1 none shows
     groundAO: 1,                    // strength of the ground's baked occlusion by the pedal (bake_ground_ao.py)
-    ledDie: 27, ledGlass: 0,        // B3: the master's die emission 9 x 3. The master's coloured lenses do not emit
+    ledDie: 27, ledGlass: 0,        // as the reference: the master's die emission 9 x 3. The master's coloured lenses do not emit
     ledCup: 4,                      // the reflector lit by its die: a rasteriser has no bounce, so it emits. The same for every state
                                     // (fitted: at 4 the lit core has the pale mint, salmon and pink of the master's coloured states)
     ledCavity: 0.03,                // what comes back through the lens beside the reflector: the lens body sits in an unlit hole
@@ -184,7 +184,7 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
     return target;
   }
 
-  // The key softbox, split by lobe. Measured on the mirror ball, a quarter-strength card plus spot highlights (B3's
+  // The key softbox, split by lobe. Measured on the mirror ball, a quarter-strength card plus spot highlights (the reference's
   // split) reads 3.6 and six dots where Cycles shows one rectangle at 14.3: dull, dotted chrome and glass. So:
   // - every reflection environment holds the whole key card: highlights have the softbox's shape at any roughness;
   // - the key's diffuse light comes from the spot lights, with their shadows; their own highlights are dropped;
@@ -283,7 +283,7 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
     m.needsUpdate = true;
   }
 
-  // Local reflection probes (B3): one per assembly / indicator, 2 mm above its bounding box in open air, the probed node
+  // Local reflection probes (as the reference): one per assembly / indicator, 2 mm above its bounding box in open air, the probed node
   // hidden during its capture; the node's meshes get their own material clones carrying the probe.
   const PROBED = /^(GG_ASSEMBLY_|LED_|DISPLAY_PRESET$|VIS_STATIC$)/;
   const METAL_FIX = /^GG_HW_(Toggle|Jack)/;   // look.metalOcclusion: the third pass's parts only; every other part keeps three.js's own
@@ -352,7 +352,7 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
     stats.probes = probes.length; stats.probeMs = Math.round(performance.now() - t0);
   }
 
-  // Print is offset in raster depth, never in geometry (B3): each distinct print height gets the next offset.
+  // Print is offset in raster depth, never in geometry (as the reference): each distinct print height gets the next offset.
   function applyPrintLayers(root) {
     const prints = [], box = new THREE.Box3();
     root.updateMatrixWorld(true);
@@ -488,9 +488,6 @@ export async function createRig({ canvas, urls, look: overrides = {}, mode, noPr
   // --- load ---
   const image = (url) => (url ? new THREE.TextureLoader().loadAsync(url) : null);
   const gltfLoader = new GLTFLoader();
-  // PROTOTYPE, not in the product (build.mjs FRACTURE_X_KTX2, off unless the build sets it): maps as KTX2 files of plain
-  // ASTC blocks, which KTX2Loader gives to the GPU as they are (no transcoder, worker or WebAssembly is started).
-  if (typeof FRACTURE_X_KTX2 !== 'undefined' && FRACTURE_X_KTX2) gltfLoader.setKTX2Loader(new (await import('three/examples/jsm/loaders/KTX2Loader.js')).KTX2Loader().detectSupport(renderer));
   const [gltf, hdr, plateLight, groundAO] = await Promise.all([gltfLoader.loadAsync(urls.glb), new HDRLoader().loadAsync(urls.hdri),
     image(urls.plateLight), image(urls.groundAO)]);
   stats.fetchMs = Math.round(performance.now() - t0);      // GLB and HDRI fetched, parsed, images decoded

@@ -147,7 +147,7 @@ def led(o, key):
         return constant(f"LED_{key}_Lens", src, **{"Base Color": (1, 1, 1, 1), "Emission Strength": 0.0, "Emission Color": (1, 1, 1, 1)})
     if part == "Die":
         return constant(f"LED_{key}_Die", src)
-    return constant(f"LED_{key}_Cup", src, Roughness=0.12)   # the master's nickel; its noise-driven roughness as B3's cup polish
+    return constant(f"LED_{key}_Cup", src, Roughness=0.12)   # the master's nickel; its noise-driven roughness as the reference's cup polish
 
 
 unbaked = {}

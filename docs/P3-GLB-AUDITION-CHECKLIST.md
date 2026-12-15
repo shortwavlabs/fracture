@@ -6,12 +6,32 @@ now lights the approved PBR GLB in real time; the sound, parameters, presets and
 the P3 GLB recovery record (private, not in this repository) sections 15, 17 and 18. Write a verdict in each Result cell; leave
 untried items empty.
 
+## Outcome: approved by the owner, 2026-12-15
+
+The owner auditioned 0.4.2-p3-glb in Logic Pro (AU, four instances) and approved it. Verbatim:
+
+> yeah overall i like where this is going; knobs and everything is smooth, cpu usage is good, tried with 4 instances.
+> i also like the design; claude integrated the controls as part of the background which is nice. it does lack
+> functionality, so we'll need to work on that. Also right now i can't change the view or rotate the pedal, but
+> that's ok, we can work on that next.
+> I approve this version!
+
+Approved: the real-time PBR GLB architecture, its visual quality and its optimization. Left for P4 (the production
+UX): the interface functionality the owner finds missing, camera view selection and pedal rotation. The owner gave
+one verdict for the candidate; the Result cells below were not filled one by one.
+
+**Installed since 2026-12-15** with the owner's authorization: the AU in `~/Library/Audio/Plug-Ins/Components` has
+tree `268f00a34bd2…` (`ops/releases/0.4.2-p3-glb/au.tree.txt`); auval succeeded and reports 0.4.2 (0x402)
+([auval-p3-glb-0.4.2.txt](evidence/auval-p3-glb-0.4.2.txt)); pluginval at strictness 10 passes on the installed AU
+([pluginval-au-p3-glb-0.4.2.txt](evidence/pluginval-au-p3-glb-0.4.2.txt)). The sections below are kept as written
+for the audition; candidates are kept in `auditions/` of the main checkout (not in Git).
+
 **What is new since 0.4.1-p3-glb (which was never installed):** the renderer releases memory it held for nothing
 (every picture byte-identical), the pedal's maps are the V4 set you approved subject to this audition (section 1.7),
 and the editor shows its header, footer and LOADING while the pedal loads. Shadow maps and the 45 reflection probes
 are as they were.
 
-**Not installed.** The AU in `~/Library/Audio/Plug-Ins/Components` is still 0.4.0-p3 (tree `4228c037846b…`, checked
+**Before the install.** The AU in `~/Library/Audio/Plug-Ins/Components` was still 0.4.0-p3 (tree `4228c037846b…`, checked
 2026-12-15). The candidate has the same AU identity (`aufx Frct SwLb`), so installing it replaces 0.4.0 in Logic.
 auval and Logic could not be run on this candidate before the install: your first auval run is part of the evidence.
 The VST3 passed pluginval at strictness 10 by path; the AU shares every source with it.
@@ -22,7 +42,7 @@ The VST3 passed pluginval at strictness 10 by path; the AU shares every source w
 
 ## Install (only when you decide to)
 
-From this checkout (`fracture-p3-pbr-glb`), with Logic closed. First check that the installed AU is 0.4.0-p3; it
+From the checkout holding `auditions/`, with Logic closed. First check that the installed AU is 0.4.0-p3; it
 prints `4228c037846b…`:
 
 ```bash

@@ -3,7 +3,7 @@
 > **From candidate 0.4.1-p3-glb on (now 0.4.2-p3-glb) this file is superseded.** The editor no longer shows Cycles
 > renders: it lights the PBR GLB in three.js. The asset, its pipeline and its checks are in
 > the P3 GLB recovery record (private, not in this repository) (sections 2, 14 and 15); `FRACTURE_RUNTIME_ASSETS` now names the folder
-> `p3_glb/reference_phaseD1/export` (0.4.1: `reference_phaseC/export`). What follows describes candidate 0.4.0-p3 and is kept until the GLB editor is accepted.
+> `p3_glb/reference_phaseD1/export` (0.4.1: `reference_phaseC/export`). What follows describes candidate 0.4.0-p3 and is kept as the record of that candidate: the GLB editor was approved on 2026-12-15 and the rendered-frame build tools this file names (`tools/assets/runtime_render.py`, `runtime_assemble.py`, `runtime_manifest.py`, `runtime_contract.py`) were then removed (last present at `a990c6d`).
 
 The editor's pedal comes from the approved V03-final Blender master. The master and everything derived from it
 (renders, runtime GLB) are private: they never enter Git, CI or any external service. The public build works without

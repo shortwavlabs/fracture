@@ -7,7 +7,7 @@ or investigation has been started.
 ## 1. What was intended
 
 The brief's workflow is Blender master → derived scene → production GLB → Three.js → JUCE WebView. It is the
-workflow used for Prismatica, the reference pedal. The GLB carries geometry and baked PBR materials (base colour,
+workflow of an earlier Shortwav Labs pedal, the reference. The GLB carries geometry and baked PBR materials (base colour,
 ORM, normals). Three.js shades them in real time, with lighting translated from the master's studio. Moving parts
 are live geometry.
 
@@ -56,7 +56,7 @@ by an A/B experiment.
 
 **What they have in common.** The master's look comes from Cycles path tracing: large area lights, interreflection,
 contact shadows, the denoiser and the view transform. A real-time PBR translation reaches it only after fitting it to
-this master: lighting, local probes, per-finish anisotropy, LED glass and clean high-sample bakes. The Prismatica
+this master: lighting, local probes, per-finish anisotropy, LED glass and clean high-sample bakes. The reference
 case studies (section 4) show that fitting took two Blender stages and several owner reviews. Here the owner asked for
 "maximum quality first; we'll optimize later". The editor's camera is fixed and orthographic. So Cycles renders made
 from that camera reproduce the master by construction, and that became the candidate.
@@ -82,20 +82,19 @@ The chain is still Blender → GLB → Three.js → JUCE WebView, but the GLB ca
 - The GLB is 42.4 MB, embedded in the plug-in.
 - An open editor costs 751 MB. This is not optimized yet, and it is not shown to be caused by the architecture.
 
-## 4. FRACTURE and Prismatica pipelines compared
+## 4. FRACTURE and the reference pipeline compared
 
-**Sources.** The Prismatica column comes only from the public agent-skills references that record it as a case
+**Sources.** The reference column comes only from the public agent-skills references that record it as a case
 study:
 - `guitar-product-render/references/runtime-lighting-and-probes.md`;
 - `guitar-gear-materials/references/runtime-wear-metal-and-led.md`;
 - `guitar-gear-modeling/references/runtime-derivative-and-geometry-fidelity.md`;
 - `juce-plugin/references/webview-gpu-memory-and-context-recovery.md`.
 
-The eight Prismatica files this assignment was allowed to read cover presets, calibration, metering and the editor
-bridge, not rendering or export. Prismatica's scene code and Blender build scripts were not read: they are under the
-moratorium. The Prismatica column is therefore REPORTED, not verified against its source.
+The reference project's scene code and Blender build scripts were not read. The reference column is therefore
+REPORTED, not verified against its source.
 
-| | Prismatica (accepted stage B3, per the case studies) | FRACTURE first attempt (`27e8cbb`, rejected) | FRACTURE candidate (`b76102e`) |
+| | Reference pedal (its accepted stage, per the case studies) | FRACTURE first attempt (`27e8cbb`, rejected) | FRACTURE candidate (`b76102e`) |
 |---|---|---|---|
 | Derived scene | Built from the master, which is never saved; derivative saved separately | Same principle: byte copy, master hash checked | Same |
 | Geometry in the GLB | Full detail, no reduction (597,676 triangles; reduction to 249,168 was rejected in B2) | Full meshes per atlas family | Flat quads for renders, plus pointer-mark meshes and hit proxies |
@@ -107,9 +106,9 @@ moratorium. The Prismatica column is therefore REPORTED, not verified against it
 | Turning controls | Live meshes, shaded every frame | Live meshes | Frames over one flute period, blended; pointer mark live |
 | Views | Camera presets shipped as data (a JSON file), no cameras in the GLB | One fixed orthographic view, shaded in real time | One fixed orthographic view, pre-rendered |
 | Cost notes | Transmission glass about 77 MB of graphics memory; frames 1–5 ms on the tested GPU | GLB about 55 MB | GLB 42.4 MB; editor 751 MB (WebKit total) |
-| How it reached acceptance | B2 rejected by the owner; B3 recovered through scored A/B experiments against matched Cycles renders and owner review (MAE guided, the owner decided) | Rejected after one review | Owner audition pending |
+| How it reached acceptance | An earlier stage rejected by the owner; the accepted one recovered through scored A/B experiments against matched Cycles renders and owner review (MAE guided, the owner decided) | Rejected after one review | Owner audition pending |
 
-The main difference, as far as these sources show: Prismatica kept real-time PBR and spent stage B3 fitting lighting,
+The main difference, as far as these sources show: the reference kept real-time PBR and spent a whole stage fitting lighting,
 probes, anisotropy and LED glass to its master under owner review. FRACTURE's first attempt stopped before that
 fitting (no probes, low-sample bakes, an atlas defect, a wrong cap finish). The candidate then moved the lighting out
 of the runtime altogether.
@@ -119,9 +118,12 @@ of the runtime altogether.
 No work has started on any of these:
 
 1. **Keep the pre-rendered architecture.** Optimize memory, and decide whether turning wear and insert marks matter.
-2. **Return to real-time PBR, fitted as Prismatica B3 was:** high-sample bakes without the atlas defect, local probes,
+2. **Return to real-time PBR, fitted as the reference was:** high-sample bakes without the atlas defect, local probes,
    the master's finishes, LED glass tuned to the master, scored against matched Cycles renders.
 3. **A hybrid:** the pre-rendered static pedal with live PBR for the moving parts only.
 
-Choosing 2 or 3 well would need Prismatica's scene and build code as a reference. Reading it needs the owner's explicit
-exception to the moratorium.
+**Decided, 2026-12-15:** option 2. The pedal is a PBR GLB lit in real time (candidates 0.4.1-p3-glb and 0.4.2-p3-glb);
+the owner auditioned and approved 0.4.2-p3-glb ([P3-GLB-AUDITION-CHECKLIST.md](P3-GLB-AUDITION-CHECKLIST.md)). The
+pre-rendered architecture described above is superseded and its build tools were removed from the tree
+(`tools/assets/runtime_render.py`, `runtime_assemble.py`, `runtime_manifest.py`, `runtime_contract.py`: last present
+at `a990c6d`).

@@ -58,8 +58,18 @@
         "type": "file",
         "id": "docs/evidence/ctest-p3-glb-0.4.2.txt",
         "sha256": "a22b21944c5ec54ce4f9345ca0b52d36315e206fadb41540ab2b7b031e42de9f"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/auval-p3-glb-0.4.2.txt",
+        "sha256": "7ec2927386c5e62a385e4b3f81f30331d1a3d0184f796f8aa8f0236c18dbd8e9"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-au-p3-glb-0.4.2.txt",
+        "sha256": "3ed97631666ff428d08e63f2099117e141dcea933671bd3261265a3122254e9c"
       }
     ]
   },
-  "notes": "Not installed, not auval-validated (needs the install), not approved. Record: the private P3 GLB recovery record sections 17 and 18. Rollback targets: 0.4.1-p3-glb, then 0.4.0-p3 (installed)."
+  "notes": "Installed for the Logic audition on 2026-12-15 with the owner's authorization (AU only; installed tree equals au.tree.txt). auval and pluginval (strictness 10) pass on the installed AU. APPROVED by the owner after the audition in Logic Pro, 2026-12-15 (docs/P3-GLB-AUDITION-CHECKLIST.md, Outcome). An audition approval, not a release decision: nothing is published. Earlier candidates kept: 0.4.1-p3-glb, 0.4.0-p3. The detailed record is private."
 }

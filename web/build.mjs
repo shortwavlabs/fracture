@@ -42,7 +42,7 @@ await build({
   target: ['es2020', 'safari14.1'],  // WKWebView: macOS 11 with its Safari 14.1 update; WebKitGTK 4.1; WebView2
   minify: true,
   legalComments: 'eof',
-  define: { FRACTURE_HAS_PEDAL: assets ? 'true' : 'false', FRACTURE_X_KTX2: process.env.FRACTURE_X_KTX2 ? 'true' : 'false' },
+  define: { FRACTURE_HAS_PEDAL: assets ? 'true' : 'false' },
   outfile: join(out, 'main.js'),
   logLevel: 'warning',
 });
