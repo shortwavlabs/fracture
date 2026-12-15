@@ -5,14 +5,15 @@
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
 //                                                                interactive: close every window to quit (or --quit-after)
-//       --shots <dir> [--settle <ms>] [--name <preset>] [--names]   one window per size; PNGs; then exit
+//       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...]   one window per size; PNGs; exit
 //       --cycles <n>                                                open, load and close an editor n times; then exit
 //
 // --shots writes editor_<px>_<r>x.png at two device pixel ratios: the screen's own (2 on a Retina display), and 1,
 // which WebKit renders itself (WKWebView's test-only device scale override: the page sees devicePixelRatio 1 and lays
 // out, draws its canvases and sizes its WebGL buffer for it). --name saves and selects a user preset of that name first
 // (a long name shows the display's truncation); --names adds names/<px>_<n>_<r>x.png, the display with each factory
-// preset. The page's devicePixelRatio is printed for every pass.
+// preset; --set sets parameters first, as normalised values (0..1), e.g. autoGain=1,mix=0. The page's devicePixelRatio
+// is printed for every pass.
 //
 // --churn: the preset list and status change every 1.5 s (see Churn). --doomed <s>: one scripted change, for a
 // deterministic test of a menu that offers a preset deleted while it is open: the last instance saves "Doomed Preset"
@@ -238,6 +239,13 @@ int main (int argc, char** argv)
             if (const auto name = option (args, "--name"); name.isNotEmpty())
                 if (const auto o = p.saveUserPreset (name, true); ! o.ok())
                     return std::printf ("--name: %s\n", o.error.toRawUTF8()), 1;
+            for (const auto& pair : juce::StringArray::fromTokens (option (args, "--set"), ",", ""))
+            {
+                auto* prm = p.apvts.getParameter (pair.upToFirstOccurrenceOf ("=", false, false));
+                if (prm == nullptr)
+                    return std::printf ("--set: no parameter in %s\n", pair.toRawUTF8()), 1;
+                prm->setValueNotifyingHost (pair.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
+            }
             auto* editor = new FractureWebEditor (p);
             auto window = std::make_unique<Window> ("FRACTURE " + juce::String (size), editor, [] {});
             window->centreWithSize (window->getWidth(), window->getHeight());
