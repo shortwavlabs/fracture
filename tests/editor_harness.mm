@@ -3,8 +3,10 @@
 // and without installing anything. User presets go to a scratch folder, never the user's own.
 //
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
-//       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>]   interactive: close every window to quit
-//       --shots <dir> [--settle <ms>] [--name <preset>] [--names]                  one window per size; PNGs; then exit
+//       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
+//                                                                interactive: close every window to quit (or --quit-after)
+//       --shots <dir> [--settle <ms>] [--name <preset>] [--names]   one window per size; PNGs; then exit
+//       --cycles <n>                                                open, load and close an editor n times; then exit
 //
 // --shots writes editor_<px>_<r>x.png at two device pixel ratios: the screen's own (2 on a Retina display), and 1,
 // which WebKit renders itself (WKWebView's test-only device scale override: the page sees devicePixelRatio 1 and lays
@@ -20,6 +22,7 @@
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
 #include <objc/message.h>
+#include <mach/mach.h>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -78,18 +81,41 @@ bool overrideScale (WKWebView* web, double scale)
     return true;
 }
 
-double pageRatio (WKWebView* web)
+id evaluate (WKWebView* web, NSString* script)
 {
-    __block double ratio = 0;
+    __block id result = nil;
     __block bool done = false;
-    [web evaluateJavaScript:@"window.devicePixelRatio" completionHandler:^(id value, NSError*) {
-        if ([value isKindOfClass:[NSNumber class]])
-            ratio = [value doubleValue];
+    [web evaluateJavaScript:script completionHandler:^(id value, NSError*) {
+        result = value;
         done = true;
     }];
     for (int i = 0; i < 100 && ! done; ++i)
         pump (0.05);
-    return ratio;
+    return result;
+}
+
+double pageRatio (WKWebView* web)
+{
+    const id v = evaluate (web, @"window.devicePixelRatio");
+    return [v isKindOfClass:[NSNumber class]] ? [v doubleValue] : 0.0;
+}
+
+// "3d" or "flat", then the page's error banner if it shows one.
+juce::String pageMode (WKWebView* web)
+{
+    const id v = evaluate (web, @"(document.body.classList.contains('flat') ? 'flat' : '3d')"
+                                 " + (document.getElementById('error').hidden ? '' : ' (error: ' + document.getElementById('error').textContent + ')')");
+    return [v isKindOfClass:[NSString class]] ? juce::String ([v UTF8String]) : juce::String ("unknown");
+}
+
+// This process's physical footprint (what the OS charges it), MB. WebKit's helpers are separate processes.
+double footprintMB()
+{
+    task_vm_info_data_t info {};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info (mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t> (&info), &count) != KERN_SUCCESS)
+        return -1.0;
+    return double (info.phys_footprint) / (1024.0 * 1024.0);
 }
 
 struct Window final : juce::DocumentWindow
@@ -168,6 +194,32 @@ int main (int argc, char** argv)
     const fracture::userpresets::Library library (presets, false);
     std::printf ("user presets: %s\n", presets.getFullPathName().toRawUTF8());
 
+    if (const auto cycles = option (args, "--cycles"); cycles.isNotEmpty())
+    {
+        // Open an editor, wait for its page (and pedal), close it; n times. Prints this process's footprint.
+        int failures = 0;
+        for (int i = 1; i <= cycles.getIntValue(); ++i)
+        {
+            FractureProcessor p;
+            p.setUserPresetLibrary (library);
+            auto* editor = new FractureWebEditor (p);
+            auto window = std::make_unique<Window> ("FRACTURE cycle", editor, [] {});
+            const double start = juce::Time::getMillisecondCounterHiRes();
+            while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
+                pump (0.02);
+            const double ms = juce::Time::getMillisecondCounterHiRes() - start;
+            const bool started = editor->pageSyncCount() > 0;
+            const auto mode = pageMode (findWebView (*editor));
+            pump (0.5);
+            window.reset();
+            pump (0.5);
+            failures += started ? 0 : 1;
+            std::printf ("cycle %d: page %s in %.0f ms, %s; after close: footprint %.1f MB\n", i, started ? "started" : "NOT started",
+                         ms, mode.toRawUTF8(), footprintMB());
+        }
+        return failures == 0 ? 0 : 1;
+    }
+
     if (const auto shots = option (args, "--shots"); shots.isNotEmpty())
     {
         const juce::File dir (shots);
@@ -225,8 +277,8 @@ int main (int argc, char** argv)
                         ok = snapshot (web, rect.size.width, names.getChildFile (stem + ".png"), rect);
                     }
                 }
-                std::printf ("size %d: %d px, page started %s, devicePixelRatio %.2f, snapshots %s\n", size, px,
-                             started ? "yes" : "NO", ratio, ok ? "written" : "FAILED");
+                std::printf ("size %d: %d px, page started %s, %s, devicePixelRatio %.2f, snapshots %s\n", size, px,
+                             started ? "yes" : "NO", pageMode (web).toRawUTF8(), ratio, ok ? "written" : "FAILED");
             }
             overrideScale (web, 0);
             failures += ok ? 0 : 1;
@@ -265,6 +317,14 @@ int main (int argc, char** argv)
             std::fflush (stdout);
         });
     }
+    if (const auto quit = option (args, "--quit-after"); quit.isNotEmpty())
+        juce::Timer::callAfterDelay (juce::jmax (1, quit.getIntValue()) * 1000, [&windows] {
+            std::printf ("quit: footprint %.1f MB\n", footprintMB());
+            std::fflush (stdout);
+            for (auto& w : windows)
+                if (w->isVisible())
+                    w->closeButtonPressed();
+        });
     juce::MessageManager::getInstance()->runDispatchLoop();
     churn.reset();
     windows.clear();  // editors before their processors

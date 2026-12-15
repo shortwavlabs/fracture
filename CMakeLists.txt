@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the build runs on")
 
-project(FRACTURE VERSION 0.3.1 LANGUAGES C CXX)
+project(FRACTURE VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -214,9 +214,10 @@ if(FRACTURE_BUILD_PLUGIN)
         set(FRACTURE_WEB_ARGS)
         set(FRACTURE_WEB_INPUTS)
         if(FRACTURE_RUNTIME_ASSETS)
-            list(APPEND FRACTURE_WEB_FILES fracture_runtime.glb)
+            list(APPEND FRACTURE_WEB_FILES fracture_runtime.glb studio_env.hdr)
             list(APPEND FRACTURE_WEB_ARGS --assets ${FRACTURE_RUNTIME_ASSETS})
-            list(APPEND FRACTURE_WEB_INPUTS ${FRACTURE_RUNTIME_ASSETS}/fracture_runtime.glb)
+            list(APPEND FRACTURE_WEB_INPUTS ${FRACTURE_RUNTIME_ASSETS}/fracture_runtime.glb
+                                            ${FRACTURE_RUNTIME_ASSETS}/studio_env.hdr)
         endif()
         list(TRANSFORM FRACTURE_WEB_FILES PREPEND ${FRACTURE_WEB_DIST}/ OUTPUT_VARIABLE FRACTURE_WEB_OUTPUTS)
         add_custom_command(

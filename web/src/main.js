@@ -45,9 +45,10 @@ async function main() {
   let pedal = null;
   if (FRACTURE_HAS_PEDAL) {
     try {
-      const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
+      const { createPedal, STUDIO } = await import('./scene.js');  // only the asset build carries three.js
       pedal = await createPedal(stage, mapping, layout);
       pedal.watchContext(showError);
+      if (backend.mock) window.fractureStudio = { STUDIO, restudio: pedal.restudio, finishes: pedal.finishes };   // lighting work in a browser
     } catch (e) {
       document.body.classList.add('flat');
       showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);

@@ -173,6 +173,7 @@ Main `bef88f6`: green after the macOS re-run (§1). Branch runs:
 |---|---|---|---|---|
 | `848bef5` | failed | passed | skipped | SIGPIPE in `fracture_plugin_tests` (below); Windows needs Linux's oracle renders |
 | `7fbbbae` | passed | passed | failed | `fracture_plugin_tests` exit `0xc0000409` at start: `setvbuf (stdout, nullptr, _IOLBF, 0)` is an invalid parameter to MSVC's CRT (size 0); now `_IONBF` |
+| `00e458e` | passed | passed | passed | run 49416615527; Windows 4 / 4 tests; the WebView2 package matched its pinned sha256 |
 
 Linux SIGPIPE: for a plug-in, JUCE's WebKitGTK helper `dlopen()`s the plug-in's `.so`; in a test executable it was
 handed the executable, which glibc will not load, so the helper exited and JUCE's first write to it raised SIGPIPE. The
@@ -199,3 +200,19 @@ the plug-in path is what pluginval exercises on the Linux VST3.
   `__JUCE__` script handler and user scripts are removed (`WebViewTeardown_mac.mm`).
 - **Page:** `web/` (no framework; esbuild 0.28.2, target es2020 / Safari 14.1). The mock backend is used only outside the
   plug-in (a plain browser) and says so on the page.
+- **Lighting** (`web/src/scene.js`, `STUDIO`): a translation of the V03 master's own studio, not a generic room. Read from
+  the prepared scene: the world (studio_small_09, strength 0.4, turned 90° about the vertical; shipped with the private
+  assets as `studio_env.hdr`, a 2 x 2 box-averaged 1024 x 512 copy of the master's packed image), its grey ground, and
+  its four area lights at their positions and sizes, each a card of radiance P / (π A) in the reflection environment
+  (PMREM, captured 60 mm above the panel). The key softbox is a spot light from its centre instead (intensity P / π,
+  decay 2): three.js's image-based anisotropy does not bend a reflection seen straight on, so only a direct light draws
+  the spun inserts' brushing and moves their highlight across the panel as the master's key does. View: Khronos PBR
+  Neutral at −0.4 EV (exposure 0.76), as the master. Fitted, not derived: the scrim card at 0.8 of its power (the
+  footswitch cap), the spun inserts' anisotropy 0.5 and the turned cap's 0.27, the ground's brightness. Against
+  `PLUGIN_FRONT_1440.png` over the pedal: mean absolute error 26.8 / 255 (the generic room: 28.7); knob inserts darken
+  from left to right as in the render; the footswitch cap 100 against 105. The toggles stay darker than the render
+  (92 against 139, mean luminance at the bat), recorded for the audition.
+- **Finishes the bakes cannot carry:** the LED lenses are glass (transmission, IOR 1.52, the master's absorption over
+  3 mm), lit by an emissive die; the display window is glass; knob inserts and the footswitch cap are brushed around
+  their shaft (circular tangents; the shared normal map is dropped on those parts, whose turned face is flat at this
+  scale).

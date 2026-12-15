@@ -42,4 +42,7 @@ if (assets) {
   const glb = join(resolve(assets), 'fracture_runtime.glb');
   if (!existsSync(glb)) throw new Error(`--assets: no fracture_runtime.glb in ${assets}`);
   copyFileSync(glb, join(out, 'fracture_runtime.glb'));
+  const hdr = join(resolve(assets), 'studio_env.hdr');      // the master's studio environment (docs/P3-ASSETS.md)
+  if (!existsSync(hdr)) throw new Error(`--assets: no studio_env.hdr in ${assets}`);
+  copyFileSync(hdr, join(out, 'studio_env.hdr'));
 }
