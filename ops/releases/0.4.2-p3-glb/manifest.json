@@ -1,0 +1,75 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.4.2-p3-glb",
+  "product_version": "0.4.2",
+  "created": "2026-12-15T21:08:15Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p3-glb-candidate-20261215-0.4.2/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "4ee9003973df18667ef1aa96f1adda3a3576e739fd277c7e6158d0b82056ca79"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p3-glb-candidate-20261215-0.4.2/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "25dfb49b705c772f98350afbcd7016fba3af7001db9c4c5da3c3298273ce3d9d"
+    }
+  ],
+  "source": {
+    "commit": "788bf2695ee438ca913621eda5c8c50578cbf233",
+    "dirty": false,
+    "basis": "checkout (worktree fracture-p3-pbr-glb, branch p3/glb-d1-optimization, local only)",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS 26.6.2 arm64 workstation (agent session); built from the tree committed as 788bf26; embeds the private V4 PBR GLB, HDRI and light maps of p3_glb/reference_phaseD1/export (GLB sha256 32d7539b3b7054c227d1...): for the owner's audition only, never published or uploaded",
+    "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DFRACTURE_RUNTIME_ASSETS=<private>/p3_glb/reference_phaseD1/export && cmake --build build -j 12; then the VST3 bundle signed again ad hoc (codesign --force --sign -), because JUCE writes moduleinfo.json after its own signing step and the bundle did not verify",
+    "configuration": "Release; arm64; macOS deployment target 11.0; AU: ad-hoc linker signature; VST3: ad-hoc bundle signature",
+    "toolchain": [
+      "clang=Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.2-p3-glb/au.tree.txt",
+        "sha256": "268f00a34bd23f8f461b4edcacf761f2a3d64af5cc740140d9f71a62d2237d03"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.2-p3-glb/vst3.tree.txt",
+        "sha256": "4aaaa71c583b2aad3e1566c85fb8504c629084618eff3cc1833ac67d41650895"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-vst3-p3-glb-0.4.2.txt",
+        "sha256": "b34d7cc8593982b37aa325153870069253563bb4199a29af66f6422c57621c03"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/ctest-p3-glb-0.4.2.txt",
+        "sha256": "a22b21944c5ec54ce4f9345ca0b52d36315e206fadb41540ab2b7b031e42de9f"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/auval-p3-glb-0.4.2.txt",
+        "sha256": "7ec2927386c5e62a385e4b3f81f30331d1a3d0184f796f8aa8f0236c18dbd8e9"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-au-p3-glb-0.4.2.txt",
+        "sha256": "3ed97631666ff428d08e63f2099117e141dcea933671bd3261265a3122254e9c"
+      }
+    ]
+  },
+  "notes": "Installed for the Logic audition on 2026-12-15 with the owner's authorization (AU only; installed tree equals au.tree.txt). auval and pluginval (strictness 10) pass on the installed AU. APPROVED by the owner after the audition in Logic Pro, 2026-12-15 (docs/P3-GLB-AUDITION-CHECKLIST.md, Outcome). An audition approval, not a release decision: nothing is published. Earlier candidates kept: 0.4.1-p3-glb, 0.4.0-p3. The detailed record is private."
+}

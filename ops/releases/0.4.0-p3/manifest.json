@@ -1,0 +1,64 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.4.0-p3",
+  "product_version": "0.4.0",
+  "created": "2026-12-15T03:59:59Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p3-candidate-20261214/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "321f68b9e8dc528d2e8093b3c90c48463fb7d3d884fb5fb097ae21685ca1870e"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p3-candidate-20261214/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "8b968fd36003be8aead9739d933fe120467295ca0458766e95d52d09f3e4ff1b"
+    }
+  ],
+  "source": {
+    "commit": "88d133b5c1f6921a797778d3c114bc64a292a2d7",
+    "dirty": false,
+    "basis": "checkout",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS arm64 workstation (agent session); built from b76102e (clean tracked tree) at 2026-12-15T03:56Z; later commits add evidence and documents only; embeds the private runtime assets (asset_manifest.json sha256 7dfbf48632b6335162cd9d6244bbf3793b1f9b7571fca97b8cdb6ebb5736998f, GLB sha256 d5df43aa831a2f0106bfb3d92519c8f36ec88bbf0956b5da8aab47a0345f704e): audition only, never to be published or uploaded",
+    "command": "cmake -S . -B build -DFRACTURE_RUNTIME_ASSETS=<private>/p3_runtime/lit/export && cmake --build build -j 8",
+    "configuration": "Release; arm64; macOS deployment target 11.0; ad-hoc linker signature",
+    "toolchain": [
+      "clang=Apple clang version 21.0.0 (clang-2100.4.1.1)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.0-p3/au.tree.txt",
+        "sha256": "4228c037846b8a1ddf8a591cbe19c676fc3d9d7238b314e596fadc2c54a0dd62"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.0-p3/vst3.tree.txt",
+        "sha256": "d464fc856b647e901beeb0c6e7aff242aba0cb1584f5f01a0a32cee5cf3fe62d"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-vst3-p3.txt",
+        "sha256": "c505cc1e50cad0aa2c7a7bd8e13855e723a7a1b5a8b527204d342d5c8ee0c376"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/ctest-p3.txt",
+        "sha256": "3bc1c1971d115fd32bd2ad4021f2593f50cb5d4eba27605e6a85a3d88809a36d"
+      }
+    ]
+  }
+}

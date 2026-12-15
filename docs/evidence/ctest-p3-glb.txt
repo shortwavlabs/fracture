@@ -1,0 +1,19 @@
+storage: ok
+project: 2.79 GB allocated (2.74 GB apparent) of 10 GB (audio-plugin); free 3449.5 GB, minimum 3000 GB; reserved by running work 0.00 GB here, 1.00 GB in other projects
+note: no ops/storage.json: the audio-plugin profile's defaults apply
+Test project ~/Workspace/shortwavlabs/fracture-p3-pbr-glb/build
+    Start 1: oracle_render
+1/5 Test #1: oracle_render ....................   Passed    0.25 sec
+    Start 2: engine_tests
+2/5 Test #2: engine_tests .....................   Passed   42.17 sec
+    Start 3: input_stage_tests
+3/5 Test #3: input_stage_tests ................   Passed    0.51 sec
+    Start 4: p0_reference
+4/5 Test #4: p0_reference .....................   Passed    3.10 sec
+    Start 5: plugin_tests
+5/5 Test #5: plugin_tests .....................   Passed    6.67 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =  52.70 sec
+storage: this command: allocated +0.011 GB, apparent +0.011 GB, volume free space -0.013 GB (the volume's figure includes every other writer)

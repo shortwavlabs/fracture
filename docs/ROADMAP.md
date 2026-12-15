@@ -1,6 +1,28 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
 
+## Status (2026-12-15): P3 approved; P4, the production UX, is next
+
+The production interface is a JUCE WebView editor showing the pedal as a PBR GLB lit in real time (three.js).
+Candidate **0.4.2-p3-glb** ([manifest](../ops/releases/0.4.2-p3-glb/manifest.json)) was auditioned by the owner in
+Logic Pro (AU, four instances) and approved on 2026-12-15: the architecture, its visual quality and its optimization
+([P3-GLB-AUDITION-CHECKLIST.md](P3-GLB-AUDITION-CHECKLIST.md), Outcome). The owner's words on what is left: "it does
+lack functionality, so we'll need to work on that. Also right now i can't change the view or rotate the pedal".
+
+| Item | Owner audition | Automated verification |
+|---|---|---|
+| P2 design (Blender master V03 final) | Approved | [P2-DESIGN.md](P2-DESIGN.md) |
+| P3 editor, real-time PBR GLB (0.4.2-p3-glb) | Approved, 2026-12-15 | `ctest` 5 of 5, auval, pluginval strictness 10 on AU and VST3 (macOS arm64, with the private asset). CI on macOS, Windows and Linux builds and validates the **public flat editor only**: the GLB renderer has not been run on Windows, Linux or Intel Macs |
+| P3 editor, pre-rendered frames (0.4.0-p3) | Superseded; kept as a rollback candidate | [P3-VERIFICATION.md](P3-VERIFICATION.md) |
+
+The pedal's asset (GLB, HDRI, light maps) is private and is not in this repository: a build without
+`FRACTURE_RUNTIME_ASSETS` gives the flat public editor.
+
+**Next, P4 (production UX), a functional refinement and not a redesign:** header and footer functionality, input
+calibration and output trim usability, contrast and legibility, preset management, tooltips and value feedback;
+camera view selection, pedal rotation and a reset view, with the front orthographic view as the default and no
+frames drawn while nothing moves. No DSP, preset or Blender change.
+
 ## Status (2026-12-13): P0, P1 and the factory presets approved
 
 The musical reference for later development is candidate **0.3.1-presets**: source
@@ -45,7 +67,7 @@ timebox.
 7. The narrow feedback step at short delays.
 8. The remaining arm64 / x86-64 render differences.
 9. Host preset management: the host program list and user presets.
-10. The Blender/JUCE production interface (P2).
+10. The Blender/JUCE production interface: P2 and P3 done (see the status above); P4 is its production UX.
 11. Release packaging, signing and distribution (P4–P5). Today's bundles carry only the
     linker's ad-hoc signature and fail `codesign --verify --strict`
     ([consolidation record](evidence/consolidation-main.md)).

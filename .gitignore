@@ -7,3 +7,7 @@ build-*/
 .agent-state/
 
 .DS_Store
+
+# Editor page: npm dependencies and build output (web/build.mjs)
+web/node_modules/
+web/dist/

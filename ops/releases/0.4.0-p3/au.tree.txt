@@ -1,0 +1,5 @@
+dir 0o755 - Contents
+file 0o644 dca84000a9a3b20c8759ab748e14336c3f2cc3a7a45db45cf63d46036eb45a2c Contents/Info.plist
+dir 0o755 - Contents/MacOS
+file 0o644 d06a80ba92de0833d0ed03de1b02b7c8913f126d9e8c8931b190765dd5d83b11 Contents/PkgInfo
+file 0o755 321f68b9e8dc528d2e8093b3c90c48463fb7d3d884fb5fb097ae21685ca1870e Contents/MacOS/FRACTURE

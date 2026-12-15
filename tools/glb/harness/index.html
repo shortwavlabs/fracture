@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FRACTURE GLB proof of concept</title>
+<script type="importmap">{"imports": {"three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/", "three/examples/jsm/": "/three/examples/jsm/"}}</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1c1e; color: #ccc; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+  #bar { position: fixed; left: 8px; top: 8px; z-index: 2; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 96vw; }
+  #status { position: fixed; left: 8px; bottom: 8px; z-index: 2; white-space: pre; }
+  canvas { display: block; margin: auto; max-width: 100vw; max-height: 100vh; }
+  select, button, input { font: inherit; }
+  #stage { position: relative; width: fit-content; margin: auto; }
+  body:not(.interactive) .phase-b { display: none; }
+  /* Phase B (interactive.js): the editor's own controls and preset display over the front view */
+  @font-face { font-family: Doto; src: url('/web/fonts/Doto-Medium.ttf') format('truetype'); font-weight: 500; }
+  body.interactive #bar { position: static; margin: 8px; }
+  body.interactive canvas { max-width: none; max-height: none; }      /* an editor size is exact, never fitted to the window */
+  body.interactive #status { position: static; margin: 8px; }
+  .control { position: absolute; z-index: 1; border-radius: 50%; outline: none; cursor: ns-resize; touch-action: none; }
+  .control.toggle, .control.momentary, .control.footswitch, .control.action { cursor: pointer; }
+  .control:focus-visible { box-shadow: 0 0 0 2px #7fb4ff; }
+  .control[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <select id="view"></select>
+  <select id="mode"></select>
+  <label><input id="bypass" type="checkbox" checked> bypass LED</label>
+  <label><input id="orbit" type="checkbox"> orbit</label>
+  <select id="size" class="phase-b"></select>
+  <input id="name" class="phase-b" size="22" placeholder="preset name" aria-label="Preset name">
+  <button id="defaults" class="phase-b">defaults</button>
+</div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="status">loading…</div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

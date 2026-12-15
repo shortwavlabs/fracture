@@ -42,6 +42,30 @@ struct EngineSettings {
   Quality quality = Quality::kDigital;
   bool bypass = false;
   bool auto_gain = false;  // AUTO GAIN: the firmware's automatic input gain
+  // P3, host-rate gains, both exactly 1 by default (no change to the signal).
+  // input_gain: interface calibration, applied before the rate bridge and the
+  // input stage. output_gain: on the wet term only (output trim / input_gain);
+  // the bypass path stays the raw input. Both > 0; ramped over kGainRampSeconds.
+  float input_gain = 1.0f;
+  float output_gain = 1.0f;
+};
+
+// A multiplicative ramp to a positive target over a fixed time; exact at rest.
+class GainRamp {
+ public:
+  void Prepare(double rate, double seconds);
+  void Snap(float g);
+  float Next(float target) {
+    if (target != target_) Start(target);
+    if (remaining_ > 0) value_ = --remaining_ == 0 ? target_ : value_ * ratio_;
+    return static_cast<float>(value_);
+  }
+
+ private:
+  void Start(float target);
+  double value_ = 1.0, ratio_ = 1.0;
+  float target_ = 1.0f;
+  int length_ = 1, remaining_ = 0;
 };
 
 // Panel pots -> beads::Processor arguments, once per 4 kHz control block.
@@ -74,6 +98,8 @@ class Engine {
   // A quality or input-layout change waits while Freeze is on.
   bool config_pending() const { return pending_; }
   uint64_t fifo_errors() const { return fifo_errors_; }  // should stay 0
+  // Peak |input x input_gain| over both channels during the last Process().
+  float input_peak() const { return input_peak_; }
 
  private:
   struct Fifo {
@@ -109,6 +135,8 @@ class Engine {
   bool pending_ = false;
   float config_gain_ = 1.0f, config_step_ = 0.0f;
   float bypass_gain_ = 0.0f, bypass_step_ = 0.0f;
+  GainRamp in_gain_, out_gain_;
+  float input_peak_ = 0.0f;
   uint64_t fifo_errors_ = 0;
 };
 

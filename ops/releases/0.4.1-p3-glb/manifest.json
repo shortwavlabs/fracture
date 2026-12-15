@@ -1,0 +1,65 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.4.1-p3-glb",
+  "product_version": "0.4.1",
+  "created": "2026-12-15T18:32:59Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p3-glb-candidate-20261215/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "fcfbeade20ed99570411c166554b9d4e9272daa9b7f4c1799e93b1ffc50f72ac"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p3-glb-candidate-20261215/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "5bf0c4a4a80e4f0abe0f05aaa611b96e9e2328594ac300eb1f0958e0c5623515"
+    }
+  ],
+  "source": {
+    "commit": "bfa56f0d3170e0e7f289cddf1410dbc918978479",
+    "dirty": false,
+    "basis": "checkout (worktree fracture-p3-pbr-glb, branch p3/glb-editor, local only)",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS 26.6.2 arm64 workstation (agent session); built from the tree committed as bfa56f0; embeds the private PBR GLB, HDRI and light maps of p3_glb/reference_phaseC/export (GLB sha256 778930328cac1f48c039...): for the owner's audition only, never published or uploaded",
+    "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DFRACTURE_RUNTIME_ASSETS=<private>/p3_glb/reference_phaseC/export && cmake --build build -j 12",
+    "configuration": "Release; arm64; macOS deployment target 11.0; ad-hoc linker signature",
+    "toolchain": [
+      "clang=Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.1-p3-glb/au.tree.txt",
+        "sha256": "f01da74c9a35c8ae8d7b9285a4dcf19c389b7e85d9a5ea6b9ff58cb048e25ba2"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.4.1-p3-glb/vst3.tree.txt",
+        "sha256": "4b1b99f0d09f5efe03aa0612f87d97a785b8e159d09db04331dd5d088acb9042"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-vst3-p3-glb.txt",
+        "sha256": "72a76b7f432b6832a75db8200ff2dfbba04fb903c54f5012b86152bbfab0c662"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/ctest-p3-glb.txt",
+        "sha256": "202df727d02cd11504e3355901d8f59b976646396cda7db836d2e6cacded9c80"
+      }
+    ]
+  },
+  "notes": "Not installed, not auval-validated (needs the install), not approved. Record: the private P3 GLB recovery record section 15. Rollback target: 0.4.0-p3. In this public copy the home path in docs/evidence/ctest-p3-glb.txt is shortened to ~, so its sha256 here is that of the shortened file (the original: 08ce362c534bad1eb052d32be8ad7242edd4420fe878a4a29be2aaf1eb688747), and references to the private record are worded as such."
+}
