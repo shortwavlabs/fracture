@@ -21,8 +21,9 @@ PARAMETERS = {
 }
 UI_TYPE = {"knob": "knob", "trim": "trim", "toggle": "toggle", "momentary": "momentary", "footswitch": "footswitch",
            "action": "action_button"}
-RUNTIME_MATERIALS = ["RT_PANEL_TOP", "RT_PANEL_SIDE", "RT_KNOBS", "RT_HARDWARE", "RT_LED_BYPASS_LENS", "RT_LED_BYPASS_DIE",
-                     "RT_LED_MODE_LENS", "RT_LED_MODE_DIE", "RT_DISPLAY_GLASS", "RT_DISPLAY_DOT_OFF", "RT_HIT"]
+# The render quads (P3-ASSETS): the base and the display carry fixed names; the patches, inserts, frames and matcaps
+# are named after their group, state or knob. RT_KNOB_LINE: the knobs' painted marks; RT_HIT: the hit proxies.
+RUNTIME_MATERIALS = ["RT_BASE", "RT_DISPLAY_LIT", "RT_KNOB_LINE", "RT_HIT"]
 
 
 def contract(mapping):
@@ -52,10 +53,11 @@ def contract(mapping):
         "extras_types": {"knob": {"parameter_id": "string", "min_angle": "number", "max_angle": "number", "rest_angle": "number"},
                          "trim": {"parameter_id": "string", "min_angle": "number", "max_angle": "number", "rest_angle": "number"}},
         "parameters": PARAMETERS,
-        "materials": {"required": RUNTIME_MATERIALS, "forbidden": [r"\.\d{3}$", "^MAT_LED", "^MAT_DISPLAY", "^HIT_INVISIBLE$"]},
-        # KHR_materials_specular: the display bezel keeps the master's specular level (three.js reads it); never required.
-        "extensions": {"used": ["KHR_materials_specular"], "required": []},
-        "images": {"power_of_two": True, "mime_types": ["image/png"]},
+        "materials": {"required": RUNTIME_MATERIALS, "forbidden": [r"\.\d{3}$", "^MAT_", "^HIT_INVISIBLE$"]},
+        # KHR_materials_unlit: the renders are shown as rendered; never required (the editor replaces every material).
+        "extensions": {"used": ["KHR_materials_unlit"], "required": []},
+        # The renders keep their own sizes (the frame is 3920 px across): WebGL 2 samples them without mipmaps.
+        "images": {"power_of_two": False, "mime_types": ["image/png"]},
     }
 
 

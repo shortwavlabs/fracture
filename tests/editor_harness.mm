@@ -82,6 +82,18 @@ bool overrideScale (WKWebView* web, double scale)
     return true;
 }
 
+// WebKit's test-only switch for window occlusion detection (WKWebView SPI, macOS). With it on (the default), a window
+// that is covered, or any window while the screen is locked, makes the page "hidden": WebKit then stops animation
+// frames, and the page's on-demand drawing (requestAnimationFrame) never runs. Off, the page stays visible.
+bool keepVisible (WKWebView* web)
+{
+    const SEL sel = NSSelectorFromString (@"_setWindowOcclusionDetectionEnabled:");
+    if (web == nil || ! [web respondsToSelector:sel])
+        return false;
+    reinterpret_cast<void (*) (id, SEL, BOOL)> (objc_msgSend) (web, sel, NO);
+    return true;
+}
+
 id evaluate (WKWebView* web, NSString* script)
 {
     __block id result = nil;
@@ -249,6 +261,7 @@ int main (int argc, char** argv)
             auto* editor = new FractureWebEditor (p);
             auto window = std::make_unique<Window> ("FRACTURE " + juce::String (size), editor, [] {});
             window->centreWithSize (window->getWidth(), window->getHeight());
+            const bool visible = keepVisible (findWebView (*editor));
             const double start = juce::Time::getMillisecondCounterHiRes();
             while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
                 pump (0.05);
@@ -285,8 +298,11 @@ int main (int argc, char** argv)
                         ok = snapshot (web, rect.size.width, names.getChildFile (stem + ".png"), rect);
                     }
                 }
-                std::printf ("size %d: %d px, page started %s, %s, devicePixelRatio %.2f, snapshots %s\n", size, px,
-                             started ? "yes" : "NO", pageMode (web).toRawUTF8(), ratio, ok ? "written" : "FAILED");
+                const id state = evaluate (web, @"document.visibilityState");
+                std::printf ("size %d: %d px, page started %s, %s, devicePixelRatio %.2f, page %s%s, snapshots %s\n", size,
+                             px, started ? "yes" : "NO", pageMode (web).toRawUTF8(), ratio,
+                             [state isKindOfClass:[NSString class]] ? [state UTF8String] : "unknown",
+                             visible ? "" : " (occlusion detection not switched off)", ok ? "written" : "FAILED");
             }
             overrideScale (web, 0);
             failures += ok ? 0 : 1;
@@ -312,6 +328,8 @@ int main (int argc, char** argv)
                 juce::MessageManager::getInstance()->stopDispatchLoop();
         }));
         w.setTopLeftPosition (40 + i * (w.getWidth() + 20), 60);
+        if (! keepVisible (findWebView (*w.getContentComponent())))
+            std::printf ("editor %d: occlusion detection not switched off\n", i + 1);
     }
     std::unique_ptr<Churn> churn;
     if (args.contains ("--churn"))

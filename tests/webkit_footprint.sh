@@ -6,7 +6,8 @@
 #
 #   tests/webkit_footprint.sh <harness.app> <instances> <sample at s> [harness options...]
 #
-# Keep the windows visible and the screen unlocked: WebKit stops rendering a page it cannot show.
+# The harness switches off WebKit's window occlusion detection (test-only SPI), so a covered window or a locked
+# screen does not stop the page's rendering; it says so if it cannot.
 set -eu
 app=$1 k=$2 at=$3
 shift 3

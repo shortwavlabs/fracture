@@ -106,7 +106,7 @@ values equal, if any.
 
 ## 5. Assets
 
-- The Blender master and every derived production asset (runtime GLB, baked textures) stay outside Git and CI. A local
+- The Blender master and every derived production asset (renders, runtime GLB) stay outside Git and CI. A local
   build passes `-DFRACTURE_RUNTIME_ASSETS=<dir>` (the folder holding `fracture_runtime.glb`); its manifest records each
   file's sha256 and source (master digest, scripts, Blender version). See `docs/P3-ASSETS.md`.
 - Without it (public builds, CI) the same page draws a flat pedal from the same layout (`docs/design/p3-layout.json`):
@@ -132,6 +132,10 @@ margins (14 mm each, 72 px at 720), over the frame rather than over the pedal; n
    and make AUTO GAIN off follow +(N − 12) dB. Implemented: 1 / g_in, pending the owner.
 2. Composition (§6): the header and footer are placed in the V03 camera's empty margins instead of shrinking the pedal.
    Reported for the owner's acceptance; the alternative is a smaller pedal with the chrome outside it.
+3. Dash outline width (§10): 0.24 mm in the production assets, twice the master's 0.12 mm, to keep every mode-legend
+   dash at 3:1 at ratio 1 (the owner's P2 instruction: widen minimally if needed). For the owner's visual acceptance.
+4. Version 0.4.0 (AU 0x400): the P3 candidate's version, chosen here; `outputTrim` is the only new parameter (version
+   hint 3), so Logic keeps 0.3.1 automation.
 
 ## 8. Qualification
 
@@ -200,19 +204,11 @@ the plug-in path is what pluginval exercises on the Linux VST3.
   `__JUCE__` script handler and user scripts are removed (`WebViewTeardown_mac.mm`).
 - **Page:** `web/` (no framework; esbuild 0.28.2, target es2020 / Safari 14.1). The mock backend is used only outside the
   plug-in (a plain browser) and says so on the page.
-- **Lighting** (`web/src/scene.js`, `STUDIO`): a translation of the V03 master's own studio, not a generic room. Read from
-  the prepared scene: the world (studio_small_09, strength 0.4, turned 90° about the vertical; shipped with the private
-  assets as `studio_env.hdr`, a 2 x 2 box-averaged 1024 x 512 copy of the master's packed image), its grey ground, and
-  its four area lights at their positions and sizes, each a card of radiance P / (π A) in the reflection environment
-  (PMREM, captured 60 mm above the panel). The key softbox is a spot light from its centre instead (intensity P / π,
-  decay 2): three.js's image-based anisotropy does not bend a reflection seen straight on, so only a direct light draws
-  the spun inserts' brushing and moves their highlight across the panel as the master's key does. View: Khronos PBR
-  Neutral at −0.4 EV (exposure 0.76), as the master. Fitted, not derived: the scrim card at 0.8 of its power (the
-  footswitch cap), the spun inserts' anisotropy 0.5 and the turned cap's 0.27, the ground's brightness. Against
-  `PLUGIN_FRONT_1440.png` over the pedal: mean absolute error 26.8 / 255 (the generic room: 28.7); knob inserts darken
-  from left to right as in the render; the footswitch cap 100 against 105. The toggles stay darker than the render
-  (92 against 139, mean luminance at the bat), recorded for the audition.
-- **Finishes the bakes cannot carry:** the LED lenses are glass (transmission, IOR 1.52, the master's absorption over
-  3 mm), lit by an emissive die; the display window is glass; knob inserts and the footswitch cap are brushed around
-  their shaft (circular tangents; the shared normal map is dropped on those parts, whose turned face is flat at this
-  scale).
+- **Pedal** (`web/src/scene.js`): Cycles renders of the master for the editor's fixed orthographic camera, shown as
+  rendered (sRGB, no lighting or tone mapping in the browser): the default frame, each switch, button and LED group in
+  each state over it, the display's lit dots cell by cell, the spun inserts, and each knob and trim as frames over one
+  repeat of its flutes (the two frames either side of the angle, each turned the rest of the way, blended); only the
+  pointer turns as a mesh, shaded from a matcap of its paint. Every render is drawn through one filter: each screen
+  pixel averages the render's texels under its footprint (up to 8 x 8 taps, premultiplied alpha), so the 28 px/mm
+  renders (knobs 14) reduce cleanly to every window size and ratio. Hit testing stays with the page's own controls.
+  How the renders are made and checked: `docs/P3-ASSETS.md`.

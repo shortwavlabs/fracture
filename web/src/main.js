@@ -4,7 +4,7 @@ import layout from '../../docs/design/p3-layout.json';
 import { connect } from './bridge.js';
 import { buildControls, LED_MODE_COLOURS } from './controls.js';
 import { buildFooter, buildHeader } from './chrome.js';
-import { drawDisplay, fontReady } from './display.js';
+import { drawDisplay, fontReady, litDots } from './display.js';
 
 const $ = (id) => document.getElementById(id);
 const PARAMETERS = [...new Set(mapping.controls.filter((c) => c.parameter_id).map((c) => c.parameter_id)), 'outputTrim'];
@@ -45,10 +45,9 @@ async function main() {
   let pedal = null;
   if (FRACTURE_HAS_PEDAL) {
     try {
-      const { createPedal, STUDIO } = await import('./scene.js');  // only the asset build carries three.js
+      const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
       pedal = await createPedal(stage, mapping, layout);
       pedal.watchContext(showError);
-      if (backend.mock) window.fractureStudio = { STUDIO, restudio: pedal.restudio, finishes: pedal.finishes };   // lighting work in a browser
     } catch (e) {
       document.body.classList.add('flat');
       showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
@@ -105,8 +104,9 @@ async function main() {
   await fontReady();
   let presetName = mapping.display.default_text;
   const renderDisplay = () => {
-    drawDisplay(display, presetName, { area: layout.display.window, grid: layout.display.dot_grid, scale: view.scale,
-                                       unlit: document.body.classList.contains('flat') ? 'rgba(80, 92, 104, 0.35)' : null });
+    if (pedal) pedal.display(litDots(presetName));   // the pedal lights the rendered dots
+    else drawDisplay(display, presetName, { area: layout.display.window, grid: layout.display.dot_grid, scale: view.scale,
+                                            unlit: 'rgba(80, 92, 104, 0.35)' });
     display.title = presetName;  // the full name, however it was truncated
     display.setAttribute('aria-label', `Preset display: ${presetName}`);
   };
