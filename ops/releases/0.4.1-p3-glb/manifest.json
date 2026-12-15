@@ -57,9 +57,9 @@
       {
         "type": "file",
         "id": "docs/evidence/ctest-p3-glb.txt",
-        "sha256": "08ce362c534bad1eb052d32be8ad7242edd4420fe878a4a29be2aaf1eb688747"
+        "sha256": "202df727d02cd11504e3355901d8f59b976646396cda7db836d2e6cacded9c80"
       }
     ]
   },
-  "notes": "Not installed, not auval-validated (needs the install), not approved. Record: the private P3 GLB recovery record section 15. Rollback target: 0.4.0-p3."
+  "notes": "Not installed, not auval-validated (needs the install), not approved. Record: the private P3 GLB recovery record section 15. Rollback target: 0.4.0-p3. In this public copy the home path in docs/evidence/ctest-p3-glb.txt is shortened to ~, so its sha256 here is that of the shortened file (the original: 08ce362c534bad1eb052d32be8ad7242edd4420fe878a4a29be2aaf1eb688747), and references to the private record are worded as such."
 }
