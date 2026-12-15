@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the build runs on")
 
-project(FRACTURE VERSION 0.4.0 LANGUAGES C CXX)
+project(FRACTURE VERSION 0.4.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ option(FRACTURE_BUILD_PLUGIN "Build the JUCE plug-in" ON)
 option(FRACTURE_BUILD_TESTS "Build the oracle and engine tests" ON)
 option(FRACTURE_WEB_EDITOR "Build the WebView editor (needs Node.js and npm); off: the native editor only" ON)
 set(FRACTURE_RUNTIME_ASSETS "" CACHE PATH
-    "Private folder holding fracture_runtime.glb (docs/P3-ASSETS.md); empty: the public editor, without the 3D pedal")
+    "Private folder holding the pedal's GLB, HDRI and light maps (docs/P3-ASSETS.md); empty: the public editor, without the 3D pedal")
 
 # --- Upstream Beads DSP (vendored byte-identical, see third_party/eurorack/UPSTREAM.md)
 
@@ -214,9 +214,10 @@ if(FRACTURE_BUILD_PLUGIN)
         set(FRACTURE_WEB_ARGS)
         set(FRACTURE_WEB_INPUTS)
         if(FRACTURE_RUNTIME_ASSETS)
-            list(APPEND FRACTURE_WEB_FILES fracture_runtime.glb)
+            set(FRACTURE_PEDAL_FILES fracture_pbr_opt.glb studio_small_09_2k.hdr plate_light.png ground_ao.png)  # web/build.mjs
+            list(APPEND FRACTURE_WEB_FILES ${FRACTURE_PEDAL_FILES})
             list(APPEND FRACTURE_WEB_ARGS --assets ${FRACTURE_RUNTIME_ASSETS})
-            list(APPEND FRACTURE_WEB_INPUTS ${FRACTURE_RUNTIME_ASSETS}/fracture_runtime.glb)
+            list(TRANSFORM FRACTURE_PEDAL_FILES PREPEND ${FRACTURE_RUNTIME_ASSETS}/ OUTPUT_VARIABLE FRACTURE_WEB_INPUTS)
         endif()
         list(TRANSFORM FRACTURE_WEB_FILES PREPEND ${FRACTURE_WEB_DIST}/ OUTPUT_VARIABLE FRACTURE_WEB_OUTPUTS)
         add_custom_command(

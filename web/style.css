@@ -82,3 +82,10 @@ body:not(.flat) .led { display: none; }
 
 #error { position: fixed; left: 8px; right: 8px; bottom: calc(12 * var(--mm)); z-index: 20; padding: 6px 10px; border-radius: 4px; cursor: pointer;
          background: #5a1d18; color: #fff; text-align: center; }
+
+/* While the pedal loads (about 1 to 4 s): the display's own typeface, quiet, pulsing on the compositor so it keeps
+   moving while the page's thread is busy. */
+.loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: Doto, monospace; font-size: calc(5 * var(--mm, 5px));
+  letter-spacing: 0.3em; color: var(--dim, #8a9099); animation: loading-pulse 1.2s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes loading-pulse { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading { animation: none; } }

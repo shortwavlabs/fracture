@@ -1,5 +1,10 @@
 # P3 verification report (candidate 0.4.0-p3)
 
+> **On branch `p3/glb-editor` (candidate 0.4.1-p3-glb) the pedal is no longer rendered frames.** It is the PBR GLB lit
+> in three.js: the P3 GLB recovery record (private, not in this repository) section 15 has the integration and its results. This file
+> still describes candidate 0.4.0-p3 and is kept as it is until 0.4.1 is accepted; everything outside the pedal's
+> drawing (bridge, parameters, presets, state, chrome, lifecycle) is unchanged.
+
 What was verified for the P3 production editor, on what, and by which kind of check. Design and decisions are in
 [P3-INTEGRATION.md](P3-INTEGRATION.md); asset provenance in [P3-ASSETS.md](P3-ASSETS.md); what only the owner can
 judge in [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md).

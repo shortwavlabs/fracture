@@ -4,7 +4,7 @@ import layout from '../../docs/design/p3-layout.json';
 import { connect } from './bridge.js';
 import { buildControls, LED_MODE_COLOURS } from './controls.js';
 import { buildFooter, buildHeader } from './chrome.js';
-import { drawDisplay, fontReady, litDots } from './display.js';
+import { drawDisplay, fontReady } from './display.js';
 
 const $ = (id) => document.getElementById(id);
 const PARAMETERS = [...new Set(mapping.controls.filter((c) => c.parameter_id).map((c) => c.parameter_id)), 'outputTrim'];
@@ -41,18 +41,7 @@ async function main() {
 
   const backend = await connect(PARAMETERS);
 
-  // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
-  let pedal = null;
-  if (FRACTURE_HAS_PEDAL) {
-    try {
-      const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
-      pedal = await createPedal(stage, mapping, layout);
-      pedal.watchContext(showError);
-    } catch (e) {
-      document.body.classList.add('flat');
-      showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
-    }
-  }
+  let pedal = null;      // arrives after the header and footer (below); the hooks in `ui` tolerate its absence
   const texts = textStore();
   backend.on('fractureText', (t) => texts.update(t));
 
@@ -86,6 +75,23 @@ async function main() {
   const header = buildHeader($('header'), backend, texts);
   $('header').querySelector('.group').after(modeText);
   const footer = buildFooter($('footer'), backend, showError);
+  // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
+  if (FRACTURE_HAS_PEDAL) {
+    // The header and footer are already on screen; the stage says what it is doing until the pedal's first frame.
+    const loading = Object.assign(document.createElement('div'), { className: 'loading', textContent: 'LOADING' });
+    loading.setAttribute('role', 'status');
+    stage.append(loading);
+    try {
+      const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
+      pedal = await createPedal(stage, mapping, layout);
+      pedal.watchContext(showError);
+      globalThis.fracturePedal = pedal;  // tests only (tests/editor_harness.mm): frame timing and teardown counts
+    } catch (e) {
+      document.body.classList.add('flat');
+      showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
+    }
+    loading.remove();
+  }
   const controls = buildControls(stage, mapping, layout, backend, texts, ui);
 
   const enclosure = Object.assign(document.createElement('div'), { className: 'enclosure' });
@@ -104,7 +110,7 @@ async function main() {
   await fontReady();
   let presetName = mapping.display.default_text;
   const renderDisplay = () => {
-    if (pedal) pedal.display(litDots(presetName));   // the pedal lights the rendered dots
+    if (pedal) pedal.display(presetName);   // the pedal lights the dots of its own display
     else drawDisplay(display, presetName, { area: layout.display.window, grid: layout.display.dot_grid, scale: view.scale,
                                             unlit: 'rgba(80, 92, 104, 0.35)' });
     display.title = presetName;  // the full name, however it was truncated

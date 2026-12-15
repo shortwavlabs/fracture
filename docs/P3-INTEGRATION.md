@@ -1,5 +1,10 @@
 # P3: production WebView editor (JUCE integration of the V03-final design)
 
+> **On branch `p3/glb-editor` (candidate 0.4.1-p3-glb) the pedal is no longer rendered frames.** It is the PBR GLB lit
+> in three.js: the P3 GLB recovery record (private, not in this repository) section 15 has the integration and its results. This file
+> still describes candidate 0.4.0-p3 and is kept as it is until 0.4.1 is accepted; everything outside the pedal's
+> drawing (bridge, parameters, presets, state, chrome, lifecycle) is unchanged.
+
 Status: **at the owner's acceptance gate** on branch `p3/webview-editor` (from `main` `bef88f6`). Not merged, not
 released; the candidate AU is installed for the owner's audition.
 The installed approved candidate (0.3.1-presets) stays in place until the owner authorizes another install.

@@ -5,8 +5,11 @@
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
 //                                                                interactive: close every window to quit (or --quit-after)
-//       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...]   one window per size; PNGs; exit
+//       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...] [--tiles] [--look <json>]   one window per size; PNGs; exit
 //       --cycles <n>                                                open, load and close an editor n times; then exit
+//       --early <png> [--at <ms>]                                    the loading state, and that it ends; JSON; exit
+//       --loss <dir>                                                 context loss and recovery, four times; JSON lines; exit
+//       --bench [--size 0..3] [--ratio 1] [--attribute [--warm]]    frame cost, pacing, idle and automation frames of one editor; JSON lines; exit
 //
 // --shots writes editor_<px>_<r>x.png at two device pixel ratios: the screen's own (2 on a Retina display), and 1,
 // which WebKit renders itself (WKWebView's test-only device scale override: the page sees devicePixelRatio 1 and lays
@@ -99,12 +102,41 @@ id evaluate (WKWebView* web, NSString* script)
     __block id result = nil;
     __block bool done = false;
     [web evaluateJavaScript:script completionHandler:^(id value, NSError*) {
-        result = value;
+        result = [value retain];  // the handler's pool is drained by pump() before the caller reads it
         done = true;
     }];
     for (int i = 0; i < 100 && ! done; ++i)
         pump (0.05);
-    return result;
+    return [result autorelease];
+}
+
+// A test look (rig.js's `look` overrides, JSON) for this page only: stored in the page's session and the page reloaded,
+// as it reloads itself after a lost context. False if the reloaded page did not start.
+bool applyTestLook (FractureWebEditor& editor, WKWebView* web, const juce::String& json)
+{
+    if (json.isEmpty())
+        return true;
+    const int before = editor.pageSyncCount();
+    const auto script = "sessionStorage.setItem('fractureTest', " + juce::JSON::toString (juce::var (json), true) + "); location.reload(); 0";
+    evaluate (web, [NSString stringWithUTF8String:script.toRawUTF8()]);
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    while (editor.pageSyncCount() == before && juce::Time::getMillisecondCounterHiRes() - start < 20000.0)
+        pump (0.02);
+    return editor.pageSyncCount() > before;
+}
+
+// The pedal's canvas as the page drew it, PNG: the whole view (n = 1) or tile (i, j) of n x n at n times the scale.
+bool canvasTile (WKWebView* web, int n, int i, int j, const juce::File& out)
+{
+    NSString* js = [NSString stringWithFormat:@"(() => { const p = fracturePedal, r = p.rig.renderer, c = p.camera, s = { left: c.left, right: c.right, top: c.top, bottom: c.bottom }, "
+        "w = (s.right - s.left) / %d, h = (s.top - s.bottom) / %d; c.left = s.left + %d * w; c.right = c.left + w; c.top = s.top - %d * h; c.bottom = c.top - h; c.updateProjectionMatrix(); "
+        "r.shadowMap.needsUpdate = true; r.render(p.rig.scene, c); const u = r.domElement.toDataURL('image/png'); Object.assign(c, s); c.updateProjectionMatrix(); "
+        "r.shadowMap.needsUpdate = true; r.render(p.rig.scene, c); return u; })()", n, n, i, j];
+    const id url = evaluate (web, js);
+    if (! [url isKindOfClass:[NSString class]] || ! [(NSString*) url hasPrefix:@"data:image/png;base64,"])
+        return false;
+    NSData* png = [[[NSData alloc] initWithBase64EncodedString:[(NSString*) url substringFromIndex:22] options:0] autorelease];
+    return png != nil && [png writeToFile:[NSString stringWithUTF8String:out.getFullPathName().toRawUTF8()] atomically:YES];
 }
 
 double pageRatio (WKWebView* web)
@@ -212,6 +244,7 @@ int main (int argc, char** argv)
         // Open an editor, wait for its page (and pedal), close it; n times. Prints this process's footprint.
         int failures = 0;
         for (int i = 1; i <= cycles.getIntValue(); ++i)
+        @autoreleasepool  // as a host's run loop drains one per event: without it the closed WKWebView is never released
         {
             FractureProcessor p;
             p.setUserPresetLibrary (library);
@@ -231,6 +264,207 @@ int main (int argc, char** argv)
                          ms, mode.toRawUTF8(), footprintMB());
         }
         return failures == 0 ? 0 : 1;
+    }
+
+    if (const auto early = option (args, "--early"); early.isNotEmpty())
+    {
+        // What the editor shows while the pedal loads: a snapshot --at ms after the window opens (default 700), and
+        // whether the loading state was there then and is gone once the pedal is up; and that the probe bake released its
+        // transmission targets (rig.js: 520 MB otherwise). Exit 0 if all hold.
+        FractureProcessor p;
+        p.setUserPresetLibrary (library);
+        p.setEditorSize (FractureProcessor::kNumEditorSizes - 1);
+        auto* editor = new FractureWebEditor (p);
+        auto window = std::make_unique<Window> ("FRACTURE early", editor, [] {});
+        WKWebView* web = findWebView (*editor);
+        keepVisible (web);
+        pump (option (args, "--at", "700").getIntValue() / 1000.0);
+        const auto state = @"JSON.stringify({ loading: !!document.querySelector('.loading'), header: document.getElementById('header').childElementCount, footer: document.getElementById('footer').childElementCount, pedal: !!globalThis.fracturePedal, probePassesReleased: globalThis.fracturePedal?.rig.stats.probePassesReleased ?? 0 })";
+        const id during = evaluate (web, state);
+        const bool shot = snapshot (web, editor->getWidth(), juce::File (early));
+        const double t = juce::Time::getMillisecondCounterHiRes();
+        while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - t < 20000.0)
+            pump (0.02);
+        pump (1.0);
+        const id after = evaluate (web, state);
+        const juce::String d = [during isKindOfClass:[NSString class]] ? juce::String::fromUTF8 ([(NSString*) during UTF8String]) : juce::String ("null");
+        const juce::String a = [after isKindOfClass:[NSString class]] ? juce::String::fromUTF8 ([(NSString*) after UTF8String]) : juce::String ("null");
+        std::printf ("{\"during\": %s, \"after\": %s, \"snapshot\": %s}\n", d.toRawUTF8(), a.toRawUTF8(), shot ? "true" : "false");
+        window.reset();
+        pump (0.5);
+        return shot && d.contains ("\"loading\":true") && d.contains ("\"pedal\":false") && a.contains ("\"loading\":false") && a.contains ("\"pedal\":true") && ! a.contains ("\"probePassesReleased\":0") ? 0 : 1;
+    }
+
+    if (const auto lossDir = option (args, "--loss"); lossDir.isNotEmpty())
+    {
+        // WebGL context loss in the largest editor, with controls off their defaults (the page frees what three.js would
+        // re-upload from, so it recovers by reloading itself): a loss that is restored, one that is not (the page waits
+        // 10 s), a third, then a fourth inside the minute, which the page must refuse with its message. After each
+        // recovery the canvas must be the one before the loss, byte for byte. JSON lines; exit 0 if all of it holds.
+        const juce::File dir (lossDir);
+        dir.createDirectory();
+        FractureProcessor p;
+        p.setUserPresetLibrary (library);
+        p.setEditorSize (FractureProcessor::kNumEditorSizes - 1);
+        for (const auto& [id, v] : { std::pair { "pitch", 0.9f }, std::pair { "freeze", 1.0f }, std::pair { "quality", 0.667f }, std::pair { "mix", 0.1f } })
+            p.apvts.getParameter (id)->setValueNotifyingHost (v);
+        auto* editor = new FractureWebEditor (p);
+        auto window = std::make_unique<Window> ("FRACTURE loss", editor, [] {});
+        WKWebView* web = findWebView (*editor);
+        keepVisible (web);
+        const auto waitSync = [&] (int before, double seconds)
+        {
+            const double t = juce::Time::getMillisecondCounterHiRes();
+            while (editor->pageSyncCount() == before && juce::Time::getMillisecondCounterHiRes() - t < seconds * 1000.0)
+                pump (0.02);
+            return juce::Time::getMillisecondCounterHiRes() - t;
+        };
+        waitSync (0, 15.0);
+        pump (4.0);
+        const auto before = dir.getChildFile ("before.png");
+        bool ok = editor->pageSyncCount() > 0 && canvasTile (web, 1, 0, 0, before);
+        int n = 0;
+        for (const bool restore : { true, false, true })
+        {
+            const int count = editor->pageSyncCount();
+            evaluate (web, restore ? @"(() => { const x = fracturePedal.rig.renderer.getContext().getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 200); return 1; })()"
+                                   : @"(() => { fracturePedal.rig.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); return 1; })()");
+            const double ms = waitSync (count, 25.0);
+            const bool restarted = editor->pageSyncCount() > count;
+            pump (4.0);
+            const auto after = dir.getChildFile ("after_" + juce::String (++n) + ".png");
+            const bool same = restarted && canvasTile (web, 1, 0, 0, after) && after.hasIdenticalContentTo (before);
+            std::printf ("{\"loss\": %d, \"restored\": %s, \"pageRestarted\": %s, \"ms\": %.0f, \"canvasIdentical\": %s, \"pitch\": %.3f}\n", n, restore ? "true" : "false",
+                         restarted ? "true" : "false", ms, same ? "true" : "false", (double) p.apvts.getParameter ("pitch")->getValue());
+            std::fflush (stdout);
+            ok = ok && same;
+        }
+        const int count = editor->pageSyncCount();
+        evaluate (web, @"(() => { const x = fracturePedal.rig.renderer.getContext().getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 200); return 1; })()");
+        waitSync (count, 13.0);
+        const id message = evaluate (web, @"(() => { const e = document.getElementById('error'); return e.hidden ? '' : e.textContent; })()");
+        const juce::String text = [message isKindOfClass:[NSString class]] ? juce::String::fromUTF8 ([(NSString*) message UTF8String]) : juce::String();
+        const bool refused = editor->pageSyncCount() == count && text.isNotEmpty();
+        std::printf ("{\"loss\": 4, \"refusedWithinTheMinute\": %s, \"message\": \"%s\", \"footprintMB\": %.1f}\n", refused ? "true" : "false", text.toRawUTF8(), footprintMB());
+        window.reset();
+        pump (0.5);
+        return ok && refused ? 0 : 1;
+    }
+
+    if (args.contains ("--bench"))
+    {
+        // One editor (--size, default 1 = 720 px) in a real WKWebView, measured from inside the page and from the
+        // processor: frame cost with the GPU finished (a one-pixel read-back), frames while the page turns a knob at the
+        // display's pace, frames while the processor's parameter moves (the host-automation path: 30 Hz link), frames
+        // while nothing changes, and the renderer's object counts before and after. Prints JSON lines.
+        FractureProcessor p;
+        p.setUserPresetLibrary (library);
+        p.setEditorSize (option (args, "--size", "1").getIntValue());
+        auto* editor = new FractureWebEditor (p);
+        auto window = std::make_unique<Window> ("FRACTURE bench", editor, [] {});
+        WKWebView* web = findWebView (*editor);
+        const bool visible = keepVisible (web);
+        const double start = juce::Time::getMillisecondCounterHiRes();
+        while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
+            pump (0.02);
+        std::printf ("{\"pageStartedMs\": %.0f, \"mode\": \"%s\", \"occlusionOff\": %s}\n", juce::Time::getMillisecondCounterHiRes() - start,
+                     pageMode (web).toRawUTF8(), visible ? "true" : "false");
+        if (const auto forced = option (args, "--ratio"); forced.isNotEmpty())
+            overrideScale (web, forced.getDoubleValue());
+        if (const auto look = option (args, "--look"); look.isNotEmpty())
+        {
+            const double t = juce::Time::getMillisecondCounterHiRes();
+            const bool again = applyTestLook (*editor, web, look);
+            std::printf ("{\"look\": %s, \"restartedMs\": %.0f}\n", again ? "true" : "false", juce::Time::getMillisecondCounterHiRes() - t);
+        }
+        pump (3.0);
+        evaluate (web, @R"JS((async () => {
+  const p = globalThis.fracturePedal, r = p.rig.renderer, gl = r.getContext(), one = new Uint8Array(4);
+  const c = { kind: 'knob', node: 'CTRL_PITCH_ROTATE', range_deg: [-150, 150] };
+  const draw0 = r.render.bind(r); window.__frames = 0;
+  r.render = (s, cam) => { if (cam === p.camera) window.__frames++; draw0(s, cam); };
+  const q = (t, f) => +t[Math.min(t.length - 1, Math.floor(t.length * f))].toFixed(2);
+  const dist = (t) => { t.sort((a, b) => a - b); return { median: q(t, 0.5), p90: q(t, 0.9), max: q(t, 1), n: t.length }; };
+  const timed = (each) => { const t = []; for (let i = -10; i < 60; i++) { each(i); const t0 = performance.now(); p.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (i >= 0) t.push(performance.now() - t0); } return dist(t); };
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const out = { dpr: devicePixelRatio, buffer: p.canvas.width, visibility: document.visibilityState, gpu: gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    load: p.rig.stats, before: { ...r.info.memory, programs: r.info.programs.length } };
+  for (const k of ['drag0', 'drag1']) out[k] = await new Promise((res) => { const t0 = performance.now(), f0 = window.__frames, st = [];
+    const step = (now) => { st.push(now); p.visual(c, 0.5 + 0.4 * Math.sin(now / 300)); now - t0 < 3000 ? requestAnimationFrame(step)
+      : res({ ticks: st.length, frames: window.__frames - f0, fps: +((window.__frames - f0) / 3).toFixed(1), tickMs: dist(st.slice(1).map((t, i) => t - st[i])) }); };
+    requestAnimationFrame(step); });
+  out.still = timed(() => {});
+  out.turning = timed((i) => p.visual(c, 0.5 + 0.4 * Math.sin(i * 0.2)));
+  for (let i = 0; i < 300; i++) { p.visual(c, (i % 50) / 50); if (i % 10 === 0) p.draw(); }
+  p.visual(c, 0.5); p.draw();
+  out.after = { ...r.info.memory, programs: r.info.programs.length };
+  window.__bench = JSON.stringify(out);
+})().catch((e) => { window.__bench = JSON.stringify({ error: String(e) }); }))JS");
+        id result = nil;
+        for (int i = 0; i < 600 && ! [result isKindOfClass:[NSString class]]; ++i)
+        {
+            pump (0.1);
+            result = evaluate (web, @"window.__bench || null");
+        }
+        const bool ok = [result isKindOfClass:[NSString class]];
+        std::printf ("%s\n", ok ? [result UTF8String] : "{\"error\": \"the page's benchmark did not finish\"}");
+        const auto frames = [web] { const id v = evaluate (web, @"window.__frames"); return [v isKindOfClass:[NSNumber class]] ? [v intValue] : -1; };
+        pump (1.0);
+        const int idle0 = frames();
+        pump (3.0);
+        const int idle1 = frames();
+        // The processor's parameter moves as a host's automation moves it; the page follows over the 30 Hz link.
+        auto* pitch = p.apvts.getParameter ("pitch");
+        const double t0 = juce::Time::getMillisecondCounterHiRes();
+        int sets = 0;
+        for (double t = 0; t < 3000.0; t = juce::Time::getMillisecondCounterHiRes() - t0, ++sets)
+        {
+            pitch->setValueNotifyingHost ((float) (0.5 + 0.4 * std::sin (t / 300.0)));
+            pump (0.004);
+        }
+        pump (0.5);
+        const int auto1 = frames();
+        std::printf ("{\"idleFramesIn3s\": %d, \"automation\": {\"seconds\": 3, \"parameterSets\": %d, \"framesDrawn\": %d}, \"footprintMB\": %.1f}\n",
+                     idle1 - idle0, sets, auto1 - idle1, footprintMB());
+        if (args.contains ("--attribute"))
+        {
+            // Where the time and the memory go: load stages, a second (warm) probe bake and a redraw, then one class of
+            // GPU object freed at a time with a hold, for tests/webkit_footprint_series.sh to read each step.
+            struct Step { const char* name; NSString* js; };
+            const Step steps[] = {
+                { "stats", @"JSON.stringify(fracturePedal.rig.stats)" },
+                { "warmProbeBakeMs", @"(() => { const t = performance.now(); fracturePedal.rig.bakeProbes(); const g = fracturePedal.rig.renderer.getContext(); g.finish(); return Math.round(performance.now() - t); })()" },
+                { "warmDrawMs", @"(() => { const r = fracturePedal.rig, t = performance.now(); r.renderer.shadowMap.needsUpdate = true; r.renderer.render(r.scene, fracturePedal.camera); r.renderer.getContext().finish(); return Math.round(performance.now() - t); })()" },
+                { "info", @"JSON.stringify({ memory: fracturePedal.rig.renderer.info.memory, programs: fracturePedal.rig.renderer.info.programs.length, size: fracturePedal.rig.renderer.getDrawingBufferSize(new fracturePedal.rig.THREE.Vector2()).toArray() })" },
+                { "compressedFormats", @"(() => { const g = fracturePedal.rig.renderer.getContext(); return ['WEBGL_compressed_texture_astc', 'EXT_texture_compression_bptc', 'WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_etc'].filter((e) => g.getExtension(e)).join(' ') + ' | max ' + g.getParameter(g.MAX_TEXTURE_SIZE); })()" },
+                { "hold", @"0" },
+                { "drop:maps", @"(() => { const seen = new Set(); fracturePedal.rig.scene.traverse((o) => { for (const [k, v] of Object.entries(o.material || {})) if (v && v.isTexture && k !== 'envMap' && !seen.has(v)) { seen.add(v); v.dispose(); } }); return seen.size; })()" },
+                { "drop:probes", @"(() => { const r = fracturePedal.rig, n = r.stats.probes; r.look.probes = 0; r.bakeProbes(); return n; })()" },
+                { "drop:shadowMaps", @"(() => { let n = 0; fracturePedal.rig.scene.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; ++n; } }); return n; })()" },
+                { "drop:geometry", @"(() => { const seen = new Set(); fracturePedal.rig.scene.traverse((o) => { if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); } }); return seen.size; })()" },
+                { "drop:environments", @"(() => { const h = fracturePedal.rig.held(); h.environment?.dispose(); let n = 1; for (const e of h.keyless) if (e.target) { e.target.dispose(); ++n; } return n; })()" },
+                { "drop:hdriAndLightMaps", @"(() => { const h = fracturePedal.rig.held(); h.world.dispose(); h.plateLight?.dispose(); h.groundAO?.dispose(); return 3; })()" },
+                { "drop:materials", @"(() => { const r = fracturePedal.rig, seen = new Set(); r.scene.traverse((o) => { for (const m of [o.material, r.held().probeMaterials.get(o)]) if (m && !seen.has(m)) { seen.add(m); m.dispose(); } }); return seen.size + ' materials, programs left ' + r.renderer.info.programs.length; })()" },
+                { "drop:drawingBuffer", @"(() => { fracturePedal.rig.renderer.setSize(1, 1, false); return 1; })()" },
+                { "drop:programs", @"(() => { const ps = [...fracturePedal.rig.renderer.info.programs]; for (const p of ps) p.destroy(); return ps.length; })()" },
+                { "drop:rendererState", @"(() => { fracturePedal.rig.renderer.dispose(); return 1; })()" },
+                { "drop:context", @"(() => { fracturePedal.rig.renderer.forceContextLoss(); return 1; })()" },
+            };
+            for (const auto& step : steps)
+            {
+                if (juce::String (step.name).startsWith ("warm") && ! args.contains ("--warm"))
+                    continue;  // a second bake leaves more behind than the first (measured), so the plain run skips it
+                const id v = evaluate (web, step.js);
+                std::printf ("{\"step\": \"%s\", \"epochMs\": %lld, \"result\": %s}\n", step.name, (long long) juce::Time::currentTimeMillis(),
+                             v == nil ? "null" : [[NSString stringWithFormat:@"%@", v] UTF8String]);
+                std::fflush (stdout);
+                if (juce::String (step.name).startsWith ("drop") || juce::String (step.name) == "hold")
+                    pump (7.0);
+            }
+        }
+        window.reset();
+        pump (0.5);
+        return ok ? 0 : 1;
     }
 
     if (const auto shots = option (args, "--shots"); shots.isNotEmpty())
@@ -265,7 +499,7 @@ int main (int argc, char** argv)
             const double start = juce::Time::getMillisecondCounterHiRes();
             while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
                 pump (0.05);
-            const bool started = editor->pageSyncCount() > 0;
+            const bool started = editor->pageSyncCount() > 0 && applyTestLook (*editor, findWebView (*editor), option (args, "--look"));
             pump (settle);
             const int px = editor->getWidth();
             const double k = px / span;
@@ -286,6 +520,13 @@ int main (int argc, char** argv)
                 const double ratio = pageRatio (web);
                 const auto tag = juce::String (juce::roundToInt (ratio)) + "x";
                 ok = ok && ratio > 0 && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_" + tag + ".png"));
+                if (args.contains ("--tiles") && forced == 0.0 && size == FractureProcessor::kNumEditorSizes - 1)
+                {
+                    // The largest window's canvas itself, and the same view in 3 x 3 tiles at three times the scale.
+                    ok = ok && canvasTile (web, 1, 0, 0, dir.getChildFile ("canvas_" + juce::String (px) + "_" + tag + ".png"));
+                    for (int t = 0; t < 9; ++t)
+                        ok = ok && canvasTile (web, 3, t % 3, t / 3, dir.getChildFile ("tile_" + juce::String (t / 3) + juce::String (t % 3) + ".png"));
+                }
                 if (args.contains ("--names"))
                 {
                     const auto names = dir.getChildFile ("names");

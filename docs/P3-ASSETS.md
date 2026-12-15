@@ -1,5 +1,10 @@
 # P3: production pedal assets (private, built locally)
 
+> **On branch `p3/glb-editor` (candidate 0.4.1-p3-glb) this file is superseded.** The editor no longer shows Cycles
+> renders: it lights the PBR GLB in three.js. The asset, its pipeline and its checks are in
+> the P3 GLB recovery record (private, not in this repository) (sections 2, 14 and 15); `FRACTURE_RUNTIME_ASSETS` now names the folder
+> `p3_glb/reference_phaseC/export`. What follows describes candidate 0.4.0-p3 and is kept until 0.4.1 is accepted.
+
 The editor's pedal comes from the approved V03-final Blender master. The master and everything derived from it
 (renders, runtime GLB) are private: they never enter Git, CI or any external service. The public build works without
 them and draws a flat pedal (`docs/P3-INTEGRATION.md` §5).
