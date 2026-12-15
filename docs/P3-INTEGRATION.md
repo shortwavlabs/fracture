@@ -1,6 +1,7 @@
 # P3: production WebView editor (JUCE integration of the V03-final design)
 
-Status: **in progress** on branch `p3/webview-editor` (from `main` `bef88f6`). Not merged, not released, not installed.
+Status: **at the owner's acceptance gate** on branch `p3/webview-editor` (from `main` `bef88f6`). Not merged, not
+released; the candidate AU is installed for the owner's audition.
 The installed approved candidate (0.3.1-presets) stays in place until the owner authorizes another install.
 
 ## 1. Baseline and audit
@@ -136,6 +137,9 @@ margins (14 mm each, 72 px at 720), over the frame rather than over the pedal; n
    dash at 3:1 at ratio 1 (the owner's P2 instruction: widen minimally if needed). For the owner's visual acceptance.
 4. Version 0.4.0 (AU 0x400): the P3 candidate's version, chosen here; `outputTrim` is the only new parameter (version
    hint 3), so Logic keeps 0.3.1 automation.
+5. Rendering architecture: the pedal is pre-rendered by Cycles instead of shaded in real time from PBR materials, a
+   departure from the intended Blender → GLB → Three.js pipeline ([P3-RENDERING-ARCHITECTURE.md](P3-RENDERING-ARCHITECTURE.md)).
+   For the owner's review after the audition.
 
 ## 8. Qualification
 

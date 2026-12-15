@@ -4,8 +4,9 @@ What was verified for the P3 production editor, on what, and by which kind of ch
 [P3-INTEGRATION.md](P3-INTEGRATION.md); asset provenance in [P3-ASSETS.md](P3-ASSETS.md); what only the owner can
 judge in [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md).
 
-**Status: prepared for the owner's acceptance gate.** Nothing installed, merged or published. The approved
-0.3.1-presets AU stays installed.
+**Status: at the owner's acceptance gate.** The candidate AU is installed for the owner's audition on 2026-12-15 (owner's instruction); nothing merged or published. The
+approved 0.3.1-presets AU is preserved byte for byte in `auditions/p1-presets-r2-candidate-20261213/` (rollback in the
+checklist).
 
 ## Levels of verification
 
@@ -29,7 +30,7 @@ Every result below names its level. They are not interchangeable.
 | VST3 | binary sha256 `8b968fd36003be8aead9739d933fe120467295ca0458766e95d52d09f3e4ff1b`; tree `d464fc856b64…` |
 | Private assets | embedded in both: GLB sha256 `d5df43aa831a…` (42,394,824 bytes); private asset manifest sha256 `7dfbf48632b6…` ([P3-ASSETS.md](P3-ASSETS.md)) |
 | Release record | `ops/releases/0.4.0-p3/manifest.json` (class audition; sha256 `743d88b1fa49…`) |
-| Install and rollback | [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md). Nothing installed: the installed AU is 0.3.1 (tree `2b7b2ae81538…`, checked 2026-12-14) |
+| Install and rollback | [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md). Before the install the installed AU was 0.3.1 (tree `2b7b2ae81538…`), identical to the preserved copy (`diff -r`). Installed 2026-12-15: AU only (Logic does not use the VST3). The installed bundle's tree listing equals `au.tree.txt` (tree `4228c037846b…`) and its binary equals the manifest's `au` subject (`321f68b9…`) |
 
 ## Results
 
@@ -99,8 +100,9 @@ run below reports `page visible`.
 
 - **pluginval** 1.0.4, strictness 10, in process, on the candidate's VST3 (the same bytes as the bundle above): pass,
   editor tests included (`docs/evidence/pluginval-vst3-p3.txt`).
-- **auval**: not run on this candidate (Limitations, 2). The AU of the public build passes auval and pluginval in
-  macOS CI (below).
+- **auval** on the installed candidate AU, after the install: `AU VALIDATION SUCCEEDED`, Component Version 0.4.0
+  (0x400), on the first run (`docs/evidence/auval-p3.txt`). The AU of the public build also passes auval and pluginval
+  in macOS CI (below).
 
 ### Three platforms (CI, public build)
 
@@ -116,15 +118,17 @@ Later commits on the branch change documents and release records only.
 
 ## Limitations and what still needs the owner
 
+The rendering architecture (pre-rendered Cycles images, not real-time PBR) departs from the intended pipeline. It is
+recorded, with the reasons and a comparison with Prismatica, in [P3-RENDERING-ARCHITECTURE.md](P3-RENDERING-ARCHITECTURE.md),
+for the owner's review after the audition: the audition does not approve it.
+
 ### Not verified, or verified only partly
 
 1. **No DAW run.** Nothing here ran in Logic Pro (or any host). Automation from a host, Logic's preset menu, project
    save and reopen, two instances in one project, editor open and close during playback, CPU in a host: test-harness
    evidence only, until the owner's audition.
-2. **AU not validated by auval before the audition.** auval sees only installed components, and installing would
-   replace the approved 0.3.1 AU. The candidate's VST3 passed pluginval (above); the AU of the same commit passed auval
-   and pluginval in macOS CI, built without the private assets (flat editor). The first auval run on this candidate's
-   AU is part of the install step (checklist).
+2. **AU: auval only, no pluginval.** The candidate's AU passed auval once installed (above). pluginval was run on its
+   VST3, not on the AU: the AU of the same commit passed pluginval in macOS CI, built without the private assets.
 3. **The 3D pedal runs only on macOS here.** The private assets are never in CI, so the Windows and Linux builds are
    the public build: the same page and bridge, drawing the flat editor. The 3D editor was exercised in WKWebView only
    (harness and pluginval on this machine). WebView2 and WebKitGTK open and close the editor under pluginval in CI; the
