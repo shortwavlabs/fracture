@@ -28,7 +28,7 @@ Every result below names its level. They are not interchangeable.
 | AU | binary sha256 `321f68b9e8dc528d2e8093b3c90c48463fb7d3d884fb5fb097ae21685ca1870e`; tree `4228c037846b…` (`ops/releases/0.4.0-p3/au.tree.txt`) |
 | VST3 | binary sha256 `8b968fd36003be8aead9739d933fe120467295ca0458766e95d52d09f3e4ff1b`; tree `d464fc856b64…` |
 | Private assets | embedded in both: GLB sha256 `d5df43aa831a…` (42,394,824 bytes); private asset manifest sha256 `7dfbf48632b6…` ([P3-ASSETS.md](P3-ASSETS.md)) |
-| Release record | `ops/releases/0.4.0-p3/manifest.json` |
+| Release record | `ops/releases/0.4.0-p3/manifest.json` (class audition; sha256 `743d88b1fa49…`) |
 | Install and rollback | [P3-AUDITION-CHECKLIST.md](P3-AUDITION-CHECKLIST.md). Nothing installed: the installed AU is 0.3.1 (tree `2b7b2ae81538…`, checked 2026-12-14) |
 
 ## Results
@@ -64,9 +64,20 @@ run below reports `page visible`.
 - **Against the V03 render** (`render_compare.py`: the 720 px ratio-2 snapshot and `PLUGIN_FRONT_1440.png`, same
   camera, same pixel grid): mean absolute error 1.53 / 255 over the enclosure. Probes (editor / render): knob inserts
   200/195, 158/154, 124/122, 228/225, 177/173, 134/132, 245/244, 227/218; footswitch cap 105/105; toggle bat 133/138.
-  Side-by-side crops (knob and trim, MODE and legends, bypass LED and footswitch, toggles): no visible difference in
-  panel, print, LEDs, footswitch, toggles, knob skirts or trims, except that the spun inserts show finer spin marks than
-  the render (rendered at 28 px/mm, the reference at 10.3) and the trim index reads about 1 px narrower.
+  Side-by-side crops (knob and trim, MODE and legends, bypass LED and footswitch, toggles): panel, print, LEDs,
+  footswitch, toggles, knob skirts and trims match; the trim index reads about 1 px narrower.
+- **Spun inserts: a visible difference, for the owner.** The editor shows the inserts' spin rings sharply. The V03
+  1440 px render shows them almost smoothed away and the V03 2000 px front render shows them softer. The rings are
+  the master's material, not an editor artefact: the editor's insert differs by 0.31 / 255 from the 28 px/mm Cycles
+  render area-resampled to the editor's grid, and that resampled render still differs by 6.95 / 255 from the 1440 px
+  render. Resolution alone does not explain it; that the denoiser smooths the rings at the coarser render resolution
+  is an inference, not tested. No moiré at 620 and 720 px ratio 1.
+- **Turned knobs against an independent render.** Cycles rendered the original DENSITY knob (not the symmetric copy,
+  wear not pinned, pointer as modelled) at rest and at rest + 17° (between two frames); the editor was set to the same
+  values (`--set density=0.843333`). Mean difference over the knob disc, 1440 px grid: 2.03 / 255 at rest, 2.79 at
+  +17° (pointer sector 2.98, the rest 2.77); the same comparison with the knob left at rest gives 11.70, so the check
+  separates a correct turn from a wrong one. Across a frame boundary (θ 16.49° and 16.51°) the knob disc changes by
+  0.04 / 255 on average; the single larger pixel is the pointer mark's edge.
 - **Dash contrast** (`dash_contrast.py`, criterion 3): every mode-legend dash at every size and ratio, lowest 5.68:1
   (VINTAGE, 840 px ratio 1); threshold 3:1: pass.
 - **States** (`--set`): knobs and trims away from rest (DENSITY at 0.37, between two frames), AUTO GAIN and FREEZE on,
@@ -79,8 +90,8 @@ run below reports `page visible`.
   from 65.0 to 72.7 MB over the ten cycles.
 - **Deleted preset, deterministic** (`--doomed`, P3-INTEGRATION §8): run on `00e458e`. The preset menu, bridge,
   controls, plug-in and engine sources are identical in `b76102e` (`git diff 00e458e b76102e -- web/src/chrome.js
-  web/src/bridge.js web/src/controls.js web/index.html src/plugin src/engine` is empty); not re-run on this commit (it
-  needs a person at the menu, and the screen was locked).
+  web/src/bridge.js web/src/controls.js web/index.html src/plugin src/engine` is empty). Not re-run on the candidate
+  commit: it drives WebKit's native pop-up menu, which cannot be operated while the screen is locked.
 - **Real-time safety:** `fracture_plugin_tests` (in ctest, 5 of 5 on this build: `docs/evidence/ctest-p3.txt`), 0
   allocations on the audio thread with the web editor open while the host automates.
 
@@ -93,7 +104,15 @@ run below reports `page visible`.
 
 ### Three platforms (CI, public build)
 
-CI_RESULTS
+Run 49458656884 on `b76102e` (the candidate's source), the public build without the private assets:
+
+| Job | Build | Tests | Validators |
+|---|---|---|---|
+| macOS arm64 (AU, VST3) | pass | 5 of 5 | auval: AU VALIDATION SUCCEEDED; pluginval strictness 10, AU and VST3: pass |
+| Linux x86-64 (VST3) | pass | 5 of 5 | pluginval strictness 10: pass, with two WebKitGTK assertions (Limitations, 10) |
+| Windows x86-64 (VST3, MSVC) | pass | 4 of 4 | pluginval strictness 10: pass |
+
+Later commits on the branch change documents and release records only.
 
 ## Limitations and what still needs the owner
 
@@ -125,7 +144,15 @@ CI_RESULTS
 8. **Harness runs with the screen locked.** The rendering checks ran with WebKit's occlusion detection switched off
    (above). What a covered or minimized editor does in a host, and that it redraws when shown again, is for the
    audition.
-9. **The brief was truncated** at its last word ("Record"); everything before it is applied.
+9. **Spun inserts** read sharper than in the V03 renders (above): for the owner's judgement.
+10. **Linux: a WebKitGTK assertion in CI.** In run 49458656884 JUCE's WebKitGTK helper logged
+    `webkit_web_view_load_request: assertion 'WEBKIT_IS_WEB_VIEW(webView)' failed` once in each of pluginval's two short
+    editor tests (not in its 10 s editor test); pluginval passed. The previous run (`00e458e`) logged none, with the same
+    runner image, the same WebKitGTK (2.50.4) and the same plug-in C++ (only the version number changed). JUCE's
+    helper creates the view before it answers the window request that precedes the load, so the view may have failed
+    to be created. Cause and effect (possibly a blank page in that editor) not established; the Linux editor has
+    not been seen on a real Linux desktop.
+11. **The brief was truncated** at its last word ("Record"); everything before it is applied.
 
 ### What only the owner can judge
 

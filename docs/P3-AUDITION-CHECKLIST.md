@@ -101,7 +101,7 @@ your Blender workspace: `fracture/v03/final/renders/`, e.g. `PLUGIN_FRONT_1440.p
 | 3.9 | Bypass footswitch and LED | Press travels; LED lit while engaged | |
 | 3.10 | Display | Preset name on one line, fixed size; a long user name ends in "..."; hover shows the full name | |
 | 3.11 | Licence placeholder | "FREE": explains, collects nothing, gates nothing | |
-| 3.12 | Rendered pedal | The pedal is Cycles renders of the master for this one view (P3-ASSETS). Compare metals, LEDs, knobs, trims and the footswitch with the V03 render. Turn knobs: the pointer turns, wear and insert spin marks stay. Press MODE, BYPASS, SEED and the toggles: these states have no V03 reference image. Accept? | |
+| 3.12 | Rendered pedal | The pedal is Cycles renders of the master for this one view (P3-ASSETS). Compare metals, LEDs, knobs, trims and the footswitch with the V03 render. The spun inserts show their spin rings more sharply than the V03 renders do (P3-VERIFICATION): accept, or ask for them softer. Turn knobs: the pointer turns, wear and insert spin marks stay. Press MODE, BYPASS, SEED and the toggles: these states have no V03 reference image. Accept? | |
 | 3.13 | LEDs | Glass lenses over a lit die: MODE (white/colour per medium) and BYPASS (red). Compare with the render | |
 | 3.14 | **Decision 3**: dash outlines | The four mode-legend dashes' dark outline is 0.24 mm wide, twice the V03 master's 0.12 mm, the narrowest of the widths tried that keeps every dash at 3:1 or more at all sizes on a standard-resolution display (P3-INTEGRATION §10). On a Retina display 0.12 mm already passed. Keep 0.24 mm, or another width? | |
 

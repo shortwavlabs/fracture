@@ -182,6 +182,7 @@ Main `bef88f6`: green after the macOS re-run (§1). Branch runs:
 | `848bef5` | failed | passed | skipped | SIGPIPE in `fracture_plugin_tests` (below); Windows needs Linux's oracle renders |
 | `7fbbbae` | passed | passed | failed | `fracture_plugin_tests` exit `0xc0000409` at start: `setvbuf (stdout, nullptr, _IOLBF, 0)` is an invalid parameter to MSVC's CRT (size 0); now `_IONBF` |
 | `00e458e` | passed | passed | passed | run 49416615527; Windows 4 / 4 tests; the WebView2 package matched its pinned sha256 |
+| `b76102e` | passed | passed | passed | run 49458656884, the candidate's source; Linux pluginval logged two WebKitGTK assertions (P3-VERIFICATION, Limitations) |
 
 Linux SIGPIPE: for a plug-in, JUCE's WebKitGTK helper `dlopen()`s the plug-in's `.so`; in a test executable it was
 handed the executable, which glibc will not load, so the helper exited and JUCE's first write to it raised SIGPIPE. The
