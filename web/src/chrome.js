@@ -1,7 +1,8 @@
 // Plug-in chrome around the pedal: calibration, input meter, camera views and output trim above; presets and window
 // size below. None of it is part of the pedal. FRACTURE is unrestricted freeware: no activation, account or network.
 
-const SIZES = [620, 720, 840, 980];
+const SIZES = [620, 720, 840, 980];                   // PluginProcessor.h kEditorSizes; the index is what is saved
+const SIZE_NAMES = ['Small', 'Medium', 'Large', 'X-Large'];
 const h = (tag, props = {}, ...children) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...children);
@@ -290,7 +291,7 @@ export function buildFooter(footer, backend, onError) {
 
   const size = h('select', { id: 'size' });
   size.setAttribute('aria-label', 'Window size');
-  SIZES.forEach((s, i) => size.append(h('option', { value: String(i), textContent: `${s} px` })));
+  SIZES.forEach((_, i) => size.append(h('option', { value: String(i), textContent: SIZE_NAMES[i] })));
   size.addEventListener('change', () => backend.call.size(Number(size.value)));
   if (SIZES.includes(innerWidth)) size.value = String(SIZES.indexOf(innerWidth));  // until the state arrives
   save.disabled = rename.disabled = remove.disabled = true;                         // no preset to act on yet
