@@ -93,14 +93,14 @@ async function main() {
       showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
     }
   }
-  // The loading state ends with the pedal's first frame: relayout() below draws it; it reaches the screen with the next
-  // paint, and so do the LOADING mark's removal and the symbol's fade to black. Without a pedal, at once.
+  // The loading state ends when the pedal's first frame is drawn (relayout() below draws it): the frame, the LOADING
+  // mark's removal and the symbol's fade to black reach the screen with the same paint. Without a pedal, at once.
   const loaded = () => {
     loading?.remove();
     document.body.classList.remove('awaiting-pedal');
     if (pedal) pedal.rig.stats.revealedAt = performance.now();  // tests: against stats.firstFrameAt
   };
-  if (!pedal) loaded();
+  if (pedal) pedal.rendered.then(loaded); else loaded();
   const controls = buildControls(stage, mapping, layout, backend, texts, ui);
 
   const enclosure = Object.assign(document.createElement('div'), { className: 'enclosure' });
@@ -145,7 +145,6 @@ async function main() {
     .addEventListener('change', () => { relayout(); watchRatio(); }, { once: true });
   watchRatio();
   relayout();
-  if (pedal) requestAnimationFrame(loaded);
 
   const onStatus = (s) => {
     footer.status(s);

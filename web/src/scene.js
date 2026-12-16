@@ -36,7 +36,8 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
 
   // Coalesced drawing. The shadow maps are redrawn only when a part moved.
   const tweens = new Map();       // node -> { set(k), from, to, t0, ms, down, then }
-  let pending = 0, dirty = true, state = 'ready';
+  let pending = 0, dirty = true, state = 'ready', firstFrame;
+  const rendered = new Promise((resolve) => { firstFrame = resolve; });      // the first frame actually drawn (main.js)
   const draw = (now = performance.now()) => {
     pending = 0;
     if (state !== 'ready') return;
@@ -48,7 +49,7 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
     }
     if (moved) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
-    rig.stats.firstFrameAt ??= performance.now();      // tests: the loading state ends with this frame (main.js)
+    if (rig.stats.firstFrameAt === undefined) { rig.stats.firstFrameAt = performance.now(); firstFrame(); }
     if (tweens.size) pending ||= requestAnimationFrame(draw);
   };
   const invalidate = (moved = true) => { dirty ||= moved; if (state === 'ready') pending ||= requestAnimationFrame(draw); };
@@ -119,6 +120,7 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
 
   return {
     canvas, rig, camera, tweens, draw,      // rig, camera, tweens and draw: for the editor harness's measurements only
+    rendered,
     // Visual state for one control's normalised value (the binding's subscriber).
     visual(c, v) {
       const n = node(c);
