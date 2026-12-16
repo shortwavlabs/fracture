@@ -5,6 +5,7 @@
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
 //                                                                interactive: close every window to quit (or --quit-after)
+//       [--view <name>[,<name>...] [--view-at <s>]] [--drags <js> [--drags-at <s>]]   interactive, test inputs
 //       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...] [--tiles] [--look <json>]   one window per size; PNGs; exit
 //               [--cal <dBu>] [--tone <peak>] [--eval-file <js> [--eval-wait <ms>]]
 //       --cycles <n>                                                open, load and close an editor n times; then exit
@@ -113,6 +114,21 @@ id evaluate (WKWebView* web, NSString* script)
     for (int i = 0; i < 100 && ! done; ++i)
         pump (0.05);
     return [result autorelease];
+}
+
+// A real AppKit mouse event at (x, y) CSS px of the page (outside it too), sent through the window as a mouse would:
+// WebKit sees a trusted event, and a pointer it can capture. Moves (button up) go to the view, as its tracking area does.
+void sendMouse (WKWebView* web, NSEventType type, double x, double y, int clicks = 1)
+{
+    NSWindow* window = [web window];
+    const NSPoint p = [web convertPoint:NSMakePoint (x, [web isFlipped] ? y : [web bounds].size.height - y) toView:nil];
+    NSEvent* e = [NSEvent mouseEventWithType:type location:p modifierFlags:0 timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                windowNumber:[window windowNumber] context:nil eventNumber:0 clickCount:clicks
+                                    pressure:(type == NSEventTypeLeftMouseDown || type == NSEventTypeLeftMouseDragged) ? 1.0f : 0.0f];
+    if (type == NSEventTypeMouseMoved)
+        [web mouseMoved:e];
+    else
+        [window sendEvent:e];
 }
 
 // A test look (rig.js's `look` overrides, JSON) for this page only: stored in the page's session and the page reloaded,
@@ -650,6 +666,55 @@ int main (int argc, char** argv)
                 }
                 std::fflush (stdout);
             });
+        });
+    // Real mouse gestures in the first editor (P4.2), --drags-at seconds after opening. The script defines dragStep(i):
+    // {kind, path: [[x, y], ...]} in CSS px of the page, or null to end; kind "full" (press, drag, release), "down"
+    // (press, drag, held), "up" (drag, release: continues a held one), "move" (button up) or "dblclick"; and
+    // dragProbe(i), whose JSON is printed 400 ms after each step. Events are 16 ms apart.
+    if (const auto drags = option (args, "--drags"); drags.isNotEmpty())
+        juce::Timer::callAfterDelay (option (args, "--drags-at", "8").getIntValue() * 1000, [&windows, drags] {
+            WKWebView* web = findWebView (*windows.front()->getContentComponent());
+            [[web window] makeKeyAndOrderFront:nil];
+            evaluate (web, [NSString stringWithUTF8String:juce::File (drags).loadFileAsString().toRawUTF8()]);
+            auto run = std::make_shared<std::function<void (int)>>();  // ponytail: keeps itself alive; a test that quits
+            *run = [web, run] (int i) {
+                const auto step = juce::JSON::parse (juce::String::fromUTF8 ([[evaluate (web, [NSString stringWithFormat:@"JSON.stringify(dragStep(%d))", i]) description] UTF8String]));
+                const auto* path = step["path"].getArray();
+                if (path == nullptr || path->isEmpty())
+                {
+                    std::printf ("drags: done\n");
+                    std::fflush (stdout);
+                    return;
+                }
+                const auto kind = step["kind"].toString();
+                std::vector<std::tuple<NSEventType, double, double, int>> events;
+                const auto n = path->size();
+                for (int k = 0; k < n; ++k)
+                {
+                    const double x = (*path)[k][0], y = (*path)[k][1];
+                    if (kind == "move")
+                        events.emplace_back (NSEventTypeMouseMoved, x, y, 0);
+                    else if (kind == "dblclick")
+                        for (int c = 1; c <= 2; ++c)
+                        {
+                            events.emplace_back (NSEventTypeLeftMouseDown, x, y, c);
+                            events.emplace_back (NSEventTypeLeftMouseUp, x, y, c);
+                        }
+                    else
+                        events.emplace_back (k == 0 && kind != "up" ? NSEventTypeLeftMouseDown
+                                             : k == n - 1 && kind != "down" ? NSEventTypeLeftMouseUp
+                                                                            : NSEventTypeLeftMouseDragged, x, y, 1);
+                }
+                for (size_t k = 0; k < events.size(); ++k)
+                    juce::Timer::callAfterDelay ((int) k * 16, [web, e = events[k]] { sendMouse (web, std::get<0> (e), std::get<1> (e), std::get<2> (e), std::get<3> (e)); });
+                juce::Timer::callAfterDelay ((int) events.size() * 16 + 400, [web, run, i] {
+                    const id r = evaluate (web, [NSString stringWithFormat:@"JSON.stringify(dragProbe(%d))", i]);
+                    std::printf ("drag %d: %s\n", i, [[r description] UTF8String]);
+                    std::fflush (stdout);
+                    (*run) (i + 1);
+                });
+            };
+            (*run) (0);
         });
     if (const auto quit = option (args, "--quit-after"); quit.isNotEmpty())
         juce::Timer::callAfterDelay (juce::jmax (1, quit.getIntValue()) * 1000, [&windows] {
