@@ -1,0 +1,65 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "audition",
+  "product": "fracture",
+  "version_label": "0.5.0-p4",
+  "product_version": "0.5.0",
+  "created": "2026-12-16T06:09:35Z",
+  "subjects": [
+    {
+      "name": "au",
+      "path": "auditions/p4-candidate-0.5.0/AU/FRACTURE.component/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "e5e59031025d52649c3b1968241a0f68e4032de37df703434006ef2bbb782c26"
+    },
+    {
+      "name": "vst3",
+      "path": "auditions/p4-candidate-0.5.0/VST3/FRACTURE.vst3/Contents/MacOS/FRACTURE",
+      "type": "file",
+      "sha256": "2f3bf98fe9e6542e44fcfa5ef69ca59ae2ae803a20b7883050abb23bc92a70cf"
+    }
+  ],
+  "source": {
+    "commit": "6a263b4abd411ef8a2f06c3f72fb979d2032e97a",
+    "dirty": true,
+    "basis": "checkout",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "local: macOS 26.6.2 arm64 workstation (agent session); built from the tree committed as 6a263b4 (branch p4/editor-ux, PR #8); embeds the private V4 PBR GLB, HDRI and light maps of p3_glb/reference_phaseD1/export (GLB sha256 32d7539b3b70\u2026), not in this repository",
+    "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DFRACTURE_RUNTIME_ASSETS=<private>/p3_glb/reference_phaseD1/export && cmake --build build -j 12; then the VST3 bundle signed again ad hoc (codesign --force --sign -), because JUCE writes moduleinfo.json after its own signing step and the bundle did not verify (as for 0.4.2)",
+    "configuration": "Release; arm64; macOS deployment target 11.0; AU: ad-hoc linker signature; VST3: ad-hoc bundle signature",
+    "toolchain": [
+      "clang=Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "cmake=4.5.1"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "ops/releases/0.5.0-p4/au.tree.txt",
+        "sha256": "59e1ffd1e40217541266416b14be0dd4d04d7bbe09ccdee3be986238c7d08244"
+      },
+      {
+        "type": "file",
+        "id": "ops/releases/0.5.0-p4/vst3.tree.txt",
+        "sha256": "14b8a41180933200ac58b48df82e62389016052dc439eb8b4ab2433ccab7f548"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/pluginval-vst3-p4-0.5.0.txt",
+        "sha256": "6006173edade4ffaee43c0c3dfc9db0765ee4be2d81788bd6d3bad008aec0b5f"
+      },
+      {
+        "type": "file",
+        "id": "docs/evidence/ctest-p4-0.5.0.txt",
+        "sha256": "89513979fe81a430eabad3b0c146ae6c1a0dea44f649b940cc38caff808ba25d"
+      }
+    ]
+  },
+  "notes": "NOT INSTALLED: awaiting the owner's approval to install it for the audition in Logic Pro (docs/P4-AUDITION-CHECKLIST.md); the installed AU is still 0.4.2-p3-glb. Source: 'dirty' because the checkout held untracked documents when this record was made (this folder, the checklist, the evidence files); no tracked file differed from 6a263b4, and at build time only the checklist was untracked. Validated on the archived bytes: pluginval 1.0.4 strictness 10 on the VST3 (SUCCESS). The AU is not yet validated as a component (auval, Logic): that needs the install. ctest 5 of 5 on the same source. No DAW test has been run. CI run https://github.com/shortwavlabs/fracture/actions/runs/49721586512 (success on 6a263b4) builds and validates the public flat editor only: not these bytes, and not the GLB renderer. Rollback target: 0.4.2-p3-glb. Earlier candidates kept. An audition candidate, not a release decision: nothing is published. The detailed record is private."
+}

@@ -1,6 +1,19 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
 
+## Status (2026-12-16): P4 candidate 0.5.0-p4 awaits the owner's audition
+
+Candidate **0.5.0-p4** ([manifest](../ops/releases/0.5.0-p4/manifest.json), draft PR
+[#8](https://github.com/shortwavlabs/fracture/pull/8)) is the P4 production editor UX: the header (calibration, input
+meter with OVER, output trim), the preset footer, tooltips, the Shortwav Labs symbol, four camera views and free
+rotation, with no frames drawn while idle. The editor changes only: no file under `src/` differs from 0.4.2-p3-glb.
+It is **not installed**: the owner decides the install and auditions it in Logic Pro
+([P4-AUDITION-CHECKLIST.md](P4-AUDITION-CHECKLIST.md), with the rollback to 0.4.2-p3-glb).
+
+| Item | Owner audition | Automated verification |
+|---|---|---|
+| P4 editor UX (0.5.0-p4) | Pending | `ctest` 5 of 5; pluginval strictness 10 on the VST3 (macOS arm64, with the private asset); the editor in a WKWebView test harness, not a DAW. The AU awaits the install for auval. CI (run 49721586512) builds and validates the **public flat editor only** on macOS, Windows and Linux |
+
 ## Status (2026-12-15): P3 approved; P4, the production UX, is next
 
 The production interface is a JUCE WebView editor showing the pedal as a PBR GLB lit in real time (three.js).
