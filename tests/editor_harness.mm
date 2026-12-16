@@ -131,6 +131,31 @@ void sendMouse (WKWebView* web, NSEventType type, double x, double y, int clicks
         [window sendEvent:e];
 }
 
+// A real key press (down and up) through the window, to the web view: keyCode and the character it types.
+void sendKey (WKWebView* web, int keyCode, int character)
+{
+    NSWindow* window = [web window];
+    NSString* chars = [NSString stringWithFormat:@"%C", (unichar) character];
+    for (const auto type : { NSEventTypeKeyDown, NSEventTypeKeyUp })
+        if (NSEvent* e = [NSEvent keyEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                      windowNumber:[window windowNumber] context:nil characters:chars charactersIgnoringModifiers:chars
+                                         isARepeat:NO keyCode:(unsigned short) keyCode])
+            [window sendEvent:e];
+}
+
+// The host's view of parameter gestures (begin/end), printed as they happen.
+struct GesturePrinter : juce::AudioProcessorParameter::Listener
+{
+    juce::AudioProcessor* processor = nullptr;
+    void parameterValueChanged (int, float) override {}
+    void parameterGestureChanged (int index, bool starting) override
+    {
+        const auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*> (processor->getParameters()[index]);
+        std::printf ("gesture %s %s\n", p != nullptr ? p->paramID.toRawUTF8() : "?", starting ? "begin" : "end");
+        std::fflush (stdout);
+    }
+};
+
 // A test look (rig.js's `look` overrides, JSON) for this page only: stored in the page's session and the page reloaded,
 // as it reloads itself after a lost context. False if the reloaded page did not start.
 bool applyTestLook (FractureWebEditor& editor, WKWebView* web, const juce::String& json)
@@ -669,12 +694,19 @@ int main (int argc, char** argv)
         });
     // Real mouse gestures in the first editor (P4.2), --drags-at seconds after opening. The script defines dragStep(i):
     // {kind, path: [[x, y], ...]} in CSS px of the page, or null to end; kind "full" (press, drag, release), "down"
-    // (press, drag, held), "up" (drag, release: continues a held one), "move" (button up) or "dblclick"; and
-    // dragProbe(i), whose JSON is printed 400 ms after each step. Events are 16 ms apart.
+    // (press, drag, held), "up" (drag, release: continues a held one), "move" (button up), "dblclick", "key" (path:
+    // [[keyCode, character], ...]) or "snap" (a PNG of the page to step.file); and dragProbe(i), whose JSON is printed
+    // 400 ms after each step. Events are step.ms (default 16) apart. The host's parameter gestures are printed as they happen.
+    static GesturePrinter gestures;
     if (const auto drags = option (args, "--drags"); drags.isNotEmpty())
+    {
+        gestures.processor = processors.front().get();
+        for (auto* p : gestures.processor->getParameters())
+            p->addListener (&gestures);
         juce::Timer::callAfterDelay (option (args, "--drags-at", "8").getIntValue() * 1000, [&windows, drags] {
             WKWebView* web = findWebView (*windows.front()->getContentComponent());
             [[web window] makeKeyAndOrderFront:nil];
+            [[web window] makeFirstResponder:web];
             evaluate (web, [NSString stringWithUTF8String:juce::File (drags).loadFileAsString().toRawUTF8()]);
             auto run = std::make_shared<std::function<void (int)>>();  // ponytail: keeps itself alive; a test that quits
             *run = [web, run] (int i) {
@@ -687,12 +719,18 @@ int main (int argc, char** argv)
                     return;
                 }
                 const auto kind = step["kind"].toString();
+                if (kind == "snap")
+                    std::printf ("snap: %s\n", snapshot (web, [web bounds].size.width, juce::File (step["file"].toString())) ? "written" : "FAILED");
                 std::vector<std::tuple<NSEventType, double, double, int>> events;
                 const auto n = path->size();
                 for (int k = 0; k < n; ++k)
                 {
                     const double x = (*path)[k][0], y = (*path)[k][1];
-                    if (kind == "move")
+                    if (kind == "snap")
+                        break;
+                    if (kind == "key")
+                        events.emplace_back (NSEventTypeKeyDown, x, y, 0);  // keyCode, character
+                    else if (kind == "move")
                         events.emplace_back (NSEventTypeMouseMoved, x, y, 0);
                     else if (kind == "dblclick")
                         for (int c = 1; c <= 2; ++c)
@@ -705,9 +743,15 @@ int main (int argc, char** argv)
                                              : k == n - 1 && kind != "down" ? NSEventTypeLeftMouseUp
                                                                             : NSEventTypeLeftMouseDragged, x, y, 1);
                 }
+                const int ms = step.getProperty ("ms", 16);
                 for (size_t k = 0; k < events.size(); ++k)
-                    juce::Timer::callAfterDelay ((int) k * 16, [web, e = events[k]] { sendMouse (web, std::get<0> (e), std::get<1> (e), std::get<2> (e), std::get<3> (e)); });
-                juce::Timer::callAfterDelay ((int) events.size() * 16 + 400, [web, run, i] {
+                    juce::Timer::callAfterDelay ((int) k * ms, [web, e = events[k]] {
+                        if (std::get<0> (e) == NSEventTypeKeyDown)
+                            sendKey (web, (int) std::get<1> (e), (int) std::get<2> (e));
+                        else
+                            sendMouse (web, std::get<0> (e), std::get<1> (e), std::get<2> (e), std::get<3> (e));
+                    });
+                juce::Timer::callAfterDelay ((int) events.size() * ms + 400, [web, run, i] {
                     const id r = evaluate (web, [NSString stringWithFormat:@"JSON.stringify(dragProbe(%d))", i]);
                     std::printf ("drag %d: %s\n", i, [[r description] UTF8String]);
                     std::fflush (stdout);
@@ -716,6 +760,7 @@ int main (int argc, char** argv)
             };
             (*run) (0);
         });
+    }
     if (const auto quit = option (args, "--quit-after"); quit.isNotEmpty())
         juce::Timer::callAfterDelay (juce::jmax (1, quit.getIntValue()) * 1000, [&windows] {
             std::printf ("quit: footprint %.1f MB\n", footprintMB());

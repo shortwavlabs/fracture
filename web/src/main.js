@@ -74,9 +74,13 @@ async function main() {
     onPress(control, down) { pedal?.press(control, down); },
   };
 
+  // Pointer gestures (and their host gestures) end with the page, whatever ends it, and before the camera changes.
+  const endAll = () => ui.cleanups.forEach((f) => f());
+
   const tips = installTips();
   let setView = null;      // the camera's, once the 3D pedal is up (below)
   const header = buildHeader($('header'), backend, texts, (name) => setView?.(name));
+  ui.cleanups.push(header.endDrag);
   const footer = buildFooter($('footer'), backend, showError);
   // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
   if (FRACTURE_HAS_PEDAL) {
@@ -130,13 +134,16 @@ async function main() {
   // The pointer and focus targets: the design's boxes in the Front view; elsewhere each control's hit proxy as the camera
   // sees it, an outline clipped from its bounding box, nearer controls above farther ones (and the display's tooltip
   // target the same way). Each control keeps its own gestures, keys and tooltip in every view.
+  const rings = new Map();  // element -> its outline as polygon points, in projected views
   const placeTargets = () => {
     const front = !pedal || pedal.isFront();
+    rings.clear();
     const targets = [...controls.map((e, i) => [e, mapping.controls[i].hit]), [display, 'display']];
     if (front) {
       place(display, layout.display.window);
       for (const e of controls) place(e, JSON.parse(e.dataset.box));
       for (const [e] of targets) Object.assign(e.style, { clipPath: '', webkitClipPath: '', borderRadius: '', zIndex: '' });
+      drawRing();
       return;
     }
     const shapes = pedal.silhouettes();
@@ -147,8 +154,26 @@ async function main() {
       const clip = `polygon(${outline.map(([x, y]) => `${(x - x0).toFixed(1)}px ${(y - y0).toFixed(1)}px`).join(', ')})`;
       Object.assign(e.style, { left: `${x0}px`, top: `${y0}px`, width: `${Math.max(...xs) - x0}px`, height: `${Math.max(...ys) - y0}px`,
         clipPath: clip, webkitClipPath: clip, borderRadius: '0', zIndex: String(1 + order.indexOf(name)) });
+      rings.set(e, outline.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
     }
+    drawRing();
   };
+  // Keyboard focus in a projected view: the control's outline drawn over it (its own ring, a box-shadow, is clipped with
+  // it). Front keeps the CSS ring on the design's box.
+  const svg = (tag) => document.createElementNS('http://www.w3.org/2000/svg', tag);
+  const ring = svg('svg'), ringShape = svg('polygon');
+  ring.classList.add('focus-ring');
+  ring.append(ringShape);
+  stage.append(ring);
+  function drawRing() {
+    const e = document.activeElement, points = rings.get(e);
+    let shown = false;
+    try { shown = !!points && e.matches(':focus-visible'); } catch { /* WebKit without :focus-visible (macOS 11): no ring, as at Front */ }
+    ring.style.display = shown ? '' : 'none';
+    if (shown) ringShape.setAttribute('points', points);
+  }
+  document.addEventListener('focusin', drawRing);
+  document.addEventListener('focusout', () => { ring.style.display = 'none'; });
 
   const relayout = () => {
     view.scale = Math.min(window.innerWidth, window.innerHeight) / span;
@@ -176,7 +201,7 @@ async function main() {
   // when still.
   if (pedal) {
     const afterCamera = () => { placeTargets(); header.view(pedal.viewName, pedal.home); };
-    setView = (name) => { tips.hide(); pedal.view(name); afterCamera(); };
+    setView = (name) => { endAll(); tips.hide(); pedal.view(name); afterCamera(); };  // a held gesture ends first
     let orbiting = null;
     stage.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 || ev.target.closest('.control')) return;
@@ -212,8 +237,6 @@ async function main() {
   backend.on('fractureState', onStatus);
   backend.on('fractureMeter', (db) => header.meter(db));
 
-  // Pointer gestures end with the page, whatever ends it.
-  const endAll = () => ui.cleanups.forEach((f) => f());
   window.addEventListener('blur', endAll);
   window.addEventListener('pagehide', () => { endAll(); pedal?.dispose(); });
 

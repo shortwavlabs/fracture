@@ -233,6 +233,7 @@ export function buildHeader(header, backend, texts, onView = null) {
       show(last);
     },
     meter: show,
+    endDrag: stop,  // OUT's drag and its host gesture, ended from outside (main.js: a view change, a lost focus)
     // The camera's state (main.js): the view it is at or was rotated from, and whether it is exactly there.
     view(name, exact) {
       view.disabled = false;

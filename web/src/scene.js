@@ -23,9 +23,9 @@ const VIEWS = {
   'Left ¾': { fov: 20.90, at: [-0.23032, 0.44329, 0.14173], target: [-0.01178, 0.03089, 0.00517] },
   'Rear ¾': { fov: 20.90, at: [0.17963, 0.3917, -0.29062], target: [0.00733, 0.02872, -0.01494] },
 };
-// Rotation: the camera stays at least 22° above the plate. P4.0 proposed 70°; with the fit, Rear ¾ at 70° shows past
-// the 2 m ground in one corner, so 68° (a full turn of every view in 1° steps has no frame ray off the ground).
-const POLAR = [rad(0.6), rad(68)];
+// Rotation: at most 60° from vertical, the camera at least 30° above the plate (the owner's P4.2 review; P4.0 proposed
+// 70°, and with the fit Rear ¾ at 70° showed past the 2 m ground in one corner).
+const POLAR = [rad(0.6), rad(60)];
 // During a rotation the frame widens just enough to keep the whole pedal inside the window's sides and clear of the
 // header's and footer's bands (style.css: 1.4 + 9 mm of the 140 mm frame); never narrower than the view's own framing.
 const FIT = { side: 0.95, band: 1 - 10.4 / 70 };      // NDC
