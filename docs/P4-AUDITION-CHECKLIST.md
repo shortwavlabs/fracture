@@ -20,7 +20,15 @@ None of it was run in Logic or any other host: the audition is the first time th
   Choosing a view while a knob, OUT or a rotation is held ends that gesture first.
 - No frames are drawn while nothing moves, in any view.
 
-## Install (only when you decide to)
+## Install
+
+**Installed on 2026-12-16 at 13:47 UTC on the owner's approval** (the AU only; Logic was closed). The installed tree
+printed `59e1ffd1…`; auval passed at its first run and reported 0.5.0 (0x500), its output identical to 0.4.2's
+record apart from timings and the editor's generated view class name, so the 19 parameters are unchanged
+([auval record](evidence/auval-p4-0.5.0.txt)). The replaced 0.4.2 bundle was moved to the Trash
+(`FRACTURE-0.4.2-p3-glb-replaced-20261216.component`, tree `268f00a3…`) rather than deleted with the `rm -rf` below;
+the rollback uses the copy preserved in `auditions/`. No user preset existed to preserve: the plug-in's preset folder
+had not been created and Logic's FRACTURE preset folder was empty, before and after. The commands:
 
 From the checkout holding `auditions/`, with Logic closed. First check that the installed AU is 0.4.2-p3-glb; it prints
 `268f00a34bd2…`:
@@ -165,4 +173,5 @@ audition is the first.
 | ctest (plug-in validation) | 5 of 5 | 5 of 5 |
 | pluginval, VST3, strictness 10, on the archived bytes (plug-in validation) | SUCCESS | SUCCESS |
 | CI on Linux, macOS and Windows (public flat editor only) | success | success |
-| auval and Logic (the AU) | not run: they need the install | auval passed; approved in Logic |
+| auval on the installed AU (plug-in validation) | pass, 0.5.0 (0x500); parameters as 0.4.2 | pass, 0.4.2 (0x402) |
+| Logic (DAW) | this audition | approved |
