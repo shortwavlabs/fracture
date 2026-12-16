@@ -5,6 +5,7 @@ import { connect } from './bridge.js';
 import { buildControls, LED_MODE_COLOURS } from './controls.js';
 import { buildFooter, buildHeader } from './chrome.js';
 import { drawDisplay, fontReady } from './display.js';
+import { installTips } from './tip.js';
 
 const $ = (id) => document.getElementById(id);
 const PARAMETERS = [...new Set(mapping.controls.filter((c) => c.parameter_id).map((c) => c.parameter_id)), 'outputTrim'];
@@ -60,7 +61,6 @@ async function main() {
     mode: Object.assign(document.createElement('div'), { className: 'led mode' }),
     bypass: Object.assign(document.createElement('div'), { className: 'led bypass' }),
   };
-  const modeText = Object.assign(document.createElement('span'), { className: 'mode-text' });
   const ui = {
     cleanups: [],
     onVisual(control, v) {
@@ -69,11 +69,10 @@ async function main() {
       if (control.parameter_id === 'bypass') leds.bypass.dataset.on = String(v < 0.5);
     },
     onPress(control, down) { pedal?.press(control, down); },
-    onMode(name) { modeText.textContent = `MODE: ${name}`; },
   };
 
+  installTips();
   const header = buildHeader($('header'), backend, texts);
-  $('header').querySelector('.group').after(modeText);
   const footer = buildFooter($('footer'), backend, showError);
   // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
   if (FRACTURE_HAS_PEDAL) {
@@ -113,7 +112,7 @@ async function main() {
     if (pedal) pedal.display(presetName);   // the pedal lights the dots of its own display
     else drawDisplay(display, presetName, { area: layout.display.window, grid: layout.display.dot_grid, scale: view.scale,
                                             unlit: 'rgba(80, 92, 104, 0.35)' });
-    display.title = presetName;  // the full name, however it was truncated
+    display.dataset.tip = presetName;  // the full name, however it was truncated
     display.setAttribute('aria-label', `Preset display: ${presetName}`);
   };
 

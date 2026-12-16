@@ -6,6 +6,7 @@
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
 //                                                                interactive: close every window to quit (or --quit-after)
 //       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...] [--tiles] [--look <json>]   one window per size; PNGs; exit
+//               [--cal <dBu>] [--tone <peak>] [--eval-file <js> [--eval-wait <ms>]]
 //       --cycles <n>                                                open, load and close an editor n times; then exit
 //       --early <png> [--at <ms>]                                    the loading state, and that it ends; JSON; exit
 //       --loss <dir>                                                 context loss and recovery, four times; JSON lines; exit
@@ -16,7 +17,11 @@
 // out, draws its canvases and sizes its WebGL buffer for it). --name saves and selects a user preset of that name first
 // (a long name shows the display's truncation); --names adds names/<px>_<n>_<r>x.png, the display with each factory
 // preset; --set sets parameters first, as normalised values (0..1), e.g. autoGain=1,mix=0. The page's devicePixelRatio
-// is printed for every pass.
+// is printed for every pass. --cal sets the input calibration (0 dBFS = N dBu) first. --tone feeds the processor a
+// 1 kHz sine of that peak (1 = the host's full scale) through processBlock while the page settles, so the input meter
+// shows what the processor itself measured. --eval-file runs a script in the page after the settle of each pass and
+// waits --eval-wait ms (default 1000: hover delays, the meter's reading); if the script defines globalThis.fractureMeasure, its result is
+// printed as JSON after the snapshot.
 //
 // --churn: the preset list and status change every 1.5 s (see Churn). --doomed <s>: one scripted change, for a
 // deterministic test of a menu that offers a preset deleted while it is open: the last instance saves "Doomed Preset"
@@ -222,6 +227,26 @@ juce::String option (const juce::StringArray& args, const char* name, const juce
     return i >= 0 && i + 1 < args.size() ? args[i + 1] : fallback;
 }
 } // namespace
+
+// --tone: a 1 kHz sine of peak `amplitude` into the processor, a 10 ms block per timer tick, whenever the run loop
+// turns (snapshots included).
+struct Tone final : juce::Timer
+{
+    Tone (FractureProcessor& proc, float a) : p (proc), amplitude (a) { p.prepareToPlay (48000.0, 480); startTimer (10); }
+    ~Tone() override { stopTimer(); p.releaseResources(); }
+    void timerCallback() override
+    {
+        buffer.clear();
+        for (int i = 0; i < buffer.getNumSamples(); ++i, ++n)
+            buffer.setSample (0, i, amplitude * (float) std::sin (2.0 * juce::MathConstants<double>::pi * (double) (n % 48) / 48.0));
+        p.processBlock (buffer, midi);
+    }
+    FractureProcessor& p;
+    const float amplitude;
+    juce::AudioBuffer<float> buffer { 2, 480 };
+    juce::MidiBuffer midi;
+    long long n = 0;
+};
 
 int main (int argc, char** argv)
 {
@@ -472,6 +497,9 @@ int main (int argc, char** argv)
         const juce::File dir (shots);
         dir.createDirectory();
         const double settle = option (args, "--settle", "2000").getIntValue() / 1000.0;
+        const auto script = juce::File::getCurrentWorkingDirectory().getChildFile (option (args, "--eval-file"));
+        NSString* const setup = option (args, "--eval-file").isEmpty() ? nil
+                              : [NSString stringWithUTF8String:script.loadFileAsString().toRawUTF8()];
         // The display's bezel, mm on the panel -> points (the page's own mapping: p3-layout.json's camera).
         const auto layout = juce::JSON::parse (juce::File (FRACTURE_DESIGN_DIR).getChildFile ("p3-layout.json"));
         const auto* bezel = layout["display"]["bezel"].getArray();
@@ -492,6 +520,11 @@ int main (int argc, char** argv)
                     return std::printf ("--set: no parameter in %s\n", pair.toRawUTF8()), 1;
                 prm->setValueNotifyingHost (pair.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
             }
+            if (const auto cal = option (args, "--cal"); cal.isNotEmpty())
+                p.setInputCalibrationDbu (cal.getFloatValue());
+            std::unique_ptr<Tone> tone;
+            if (const auto a = option (args, "--tone"); a.isNotEmpty())
+                tone = std::make_unique<Tone> (p, a.getFloatValue());
             auto* editor = new FractureWebEditor (p);
             auto window = std::make_unique<Window> ("FRACTURE " + juce::String (size), editor, [] {});
             window->centreWithSize (window->getWidth(), window->getHeight());
@@ -517,8 +550,17 @@ int main (int argc, char** argv)
                     ok = overrideScale (web, forced);
                     pump (settle);
                 }
+                if (setup != nil)
+                {
+                    evaluate (web, setup);
+                    pump (option (args, "--eval-wait", "1000").getIntValue() / 1000.0);
+                }
                 const double ratio = pageRatio (web);
                 const auto tag = juce::String (juce::roundToInt (ratio)) + "x";
+                if (setup != nil)  // the page as the snapshot shows it
+                    if (const id m = evaluate (web, @"globalThis.fractureMeasure ? JSON.stringify(globalThis.fractureMeasure()) : ''");
+                        [m isKindOfClass:[NSString class]] && [m length] > 0)
+                        std::printf ("measure %d px %s: %s\n", px, tag.toRawUTF8(), [m UTF8String]);
                 ok = ok && ratio > 0 && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_" + tag + ".png"));
                 if (args.contains ("--tiles") && forced == 0.0 && size == FractureProcessor::kNumEditorSizes - 1)
                 {
