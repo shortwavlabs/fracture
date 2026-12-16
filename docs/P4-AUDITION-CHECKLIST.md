@@ -132,7 +132,7 @@ the plug-in and are not touched by either install. Rollback further (0.4.0-p3, 0
 | # | Check | Try | Result |
 |---|---|---|---|
 | 6.1 | Two and four instances | Each editor shows its own state and its own view | |
-| 6.2 | Memory | Activity Monitor with four editors open (4.81 GB measured outside a host; 0.4.2: 4.82 GB) | |
+| 6.2 | Memory | Activity Monitor with four editors open (4.83 GB measured outside a host; 0.4.2: 4.82 GB) | |
 | 6.3 | Memory returns | Close all editors: the WebKit processes go away | |
 
 ## 7. The sound (musical reference)
@@ -150,7 +150,7 @@ audition is the first.
 
 | Check | 0.5.0-p4 | 0.4.2 |
 |---|---|---|
-| Memory, 1 / 2 / 4 editors at Front (harness; WebKit physical footprint) | 1.29 / 2.46 / 4.81 GB | 1.28 / 2.45 / 4.82 GB |
+| Memory, 1 / 2 / 4 editors at Front (harness; WebKit physical footprint) | 1.29 / 2.46 / 4.83 GB | 1.28 / 2.45 / 4.82 GB |
 | A ¾ view instead of Front (harness) | at most 19 MB more | (no views) |
 | Frames drawn while idle, in every view and after a rotation (harness) | 0 | 0 |
 | Knob drag (harness benchmark) | 58 to 59 changes and frames a second | 57.7 to 59.7 |
