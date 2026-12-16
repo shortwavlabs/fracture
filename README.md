@@ -79,6 +79,7 @@ Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\
 - [RFC 0001](docs/RFC-0001-DSP-INTEGRATION.md) — DSP port, source audit, host architecture.
 - [Roadmap](docs/ROADMAP.md) — status, owner acceptance, outstanding items and the Christmas release gates.
 - [Licensing & provenance](docs/LICENSING.md) — upstream attribution and proposed outbound license.
+- [Branding](BRANDING.md) — the Shortwav Labs name and symbol, reserved separately from the software licence.
 - [Upstream modifications](docs/UPSTREAM-MODIFICATIONS.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 - [Agent entry point](AGENTS.md) — Shortwav Labs workflow and constraints.
 
