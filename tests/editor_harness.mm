@@ -7,7 +7,7 @@
 //                                                                interactive: close every window to quit (or --quit-after)
 //       [--view <name>[,<name>...] [--view-at <s>]] [--drags <js> [--drags-at <s>]]   interactive, test inputs
 //       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...] [--tiles] [--look <json>]   one window per size; PNGs; exit
-//               [--cal <dBu>] [--tone <peak>] [--eval-file <js> [--eval-wait <ms>]]
+//               [--cal <dBu>] [--tone <peak>] [--eval-file <js> [--eval-wait <ms>]] [--no-webgl]
 //       --cycles <n>                                                open, load and close an editor n times; then exit
 //       --early <png> [--at <ms>]                                    the loading state, and that it ends; JSON; exit
 //       --loss <dir>                                                 context loss and recovery, four times; JSON lines; exit
@@ -158,6 +158,23 @@ struct GesturePrinter : juce::AudioProcessorParameter::Listener
 
 // A test look (rig.js's `look` overrides, JSON) for this page only: stored in the page's session and the page reloaded,
 // as it reloads itself after a lost context. False if the reloaded page did not start.
+// --no-webgl (--shots): WebGL switched off in this web view (WebKit's _webGLEnabled preference, test only) and the page
+// reloaded, so the product's own fallback runs: the 3D pedal cannot start and the page shows the flat editor.
+bool withoutWebGL (FractureWebEditor& editor, WKWebView* web)
+{
+    WKPreferences* prefs = web.configuration.preferences;
+    const SEL set = NSSelectorFromString (@"_setWebGLEnabled:");
+    if (! [prefs respondsToSelector:set])
+        return false;
+    reinterpret_cast<void (*) (id, SEL, BOOL)> ([prefs methodForSelector:set]) (prefs, set, NO);
+    const int before = editor.pageSyncCount();
+    evaluate (web, @"location.reload(); 0");
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    while (editor.pageSyncCount() == before && juce::Time::getMillisecondCounterHiRes() - start < 20000.0)
+        pump (0.02);
+    return editor.pageSyncCount() > before;
+}
+
 bool applyTestLook (FractureWebEditor& editor, WKWebView* web, const juce::String& json)
 {
     if (json.isEmpty())
@@ -573,7 +590,8 @@ int main (int argc, char** argv)
             const double start = juce::Time::getMillisecondCounterHiRes();
             while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
                 pump (0.05);
-            const bool started = editor->pageSyncCount() > 0 && applyTestLook (*editor, findWebView (*editor), option (args, "--look"));
+            const bool started = editor->pageSyncCount() > 0 && applyTestLook (*editor, findWebView (*editor), option (args, "--look"))
+                              && (! args.contains ("--no-webgl") || withoutWebGL (*editor, findWebView (*editor)));
             pump (settle);
             const int px = editor->getWidth();
             const double k = px / span;
