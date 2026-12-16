@@ -58,7 +58,7 @@ const sized = (className, ...widest) => {
 };
 const vPeak = (dbu) => (0.7746 * Math.SQRT2 * 10 ** (dbu / 20)).toFixed(2);  // 0 dBu = 0.7746 V rms
 
-export function buildHeader(header, backend, texts) {
+export function buildHeader(header, backend, texts, onView = null) {
   // The maker's symbol, top left: the asset unchanged, drawn black over the backdrop (style.css .logo).
   const logo = new DOMParser().parseFromString(LOGO_SVG, 'image/svg+xml').documentElement;
   logo.removeAttribute('width');
@@ -153,12 +153,23 @@ export function buildHeader(header, backend, texts) {
   };
 
   // Camera views (P4.2): in place now so the header's layout is final; the 3D page enables them.
+  // The selection is drawn over the select, as the presets' is: after a rotation the select holds no value, so choosing
+  // the view it came from (Front included) takes the camera back to it.
   const view = h('select', { id: 'view', disabled: true });
-  for (const v of ['Front', 'Right ¾', 'Left ¾', 'Rear ¾']) view.append(h('option', { textContent: v }));
-  view.setAttribute('aria-label', 'Camera view');
+  for (const v of ['Front', 'Right ¾', 'Left ¾', 'Rear ¾']) view.append(h('option', { value: v, textContent: v }));
+  view.setAttribute('aria-label', 'Camera view: Front');
+  view.dataset.tip = 'Camera view. Drag the background to rotate the pedal; double-click it to return to Front.';
+  const viewShown = h('span', { textContent: 'Front' });
+  const viewPick = pick(view);
+  viewPick.append(h('span', { className: 'shown' }, viewShown));
   const viewReset = h('button', { type: 'button', className: 'reset view-reset', textContent: '↺', disabled: true });
   viewReset.setAttribute('aria-label', 'Reset the view to Front');
-  const views = h('div', { className: 'group views' }, pick(view), viewReset);
+  viewReset.dataset.tip = 'Back to the Front view (or double-click the background)';
+  if (onView) {
+    view.addEventListener('change', () => onView(view.value));
+    viewReset.addEventListener('click', () => onView('Front'));
+  }
+  const views = h('div', { className: 'group views' }, viewPick, viewReset);
 
   const trim = backend.parameters.get('outputTrim');
   const trimDefault = () => (0 - trim.properties.start) / (trim.properties.end - trim.properties.start);
@@ -222,6 +233,14 @@ export function buildHeader(header, backend, texts) {
       show(last);
     },
     meter: show,
+    // The camera's state (main.js): the view it is at or was rotated from, and whether it is exactly there.
+    view(name, exact) {
+      view.disabled = false;
+      viewShown.textContent = name;
+      view.value = exact ? name : '';
+      view.setAttribute('aria-label', `Camera view: ${name}${exact ? '' : ', rotated'}`);
+      viewReset.disabled = exact && name === 'Front';
+    },
   };
 }
 

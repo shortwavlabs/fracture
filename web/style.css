@@ -23,7 +23,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
              font: 12px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
              user-select: none; -webkit-user-select: none; }
 
-#stage { position: absolute; inset: 0; }
+#stage { position: absolute; inset: 0; isolation: isolate; }  /* the hit regions' depth order stays under the chrome */
+body:not(.flat) #stage { cursor: grab; }  /* the background rotates the pedal */
+body.orbiting * { cursor: grabbing !important; }
 
 /* Chrome sits in the frame's margins above and below the enclosure, on the backdrop itself: no bars. Each item is a
    dark field (labels dim, values light, numbers tabular), so it stays legible over any part of the backdrop. */
@@ -66,6 +68,9 @@ button:disabled, select:disabled { color: #626970; }
                border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); transform: rotate(45deg); }
 #presets { width: calc(38 * var(--mm)); min-width: 150px; max-width: 280px; color: transparent; }
 #presets option, #presets optgroup { color: var(--ink); }  /* the menu itself, as before */
+#view { color: transparent; }  /* its selection is drawn over it (chrome.js) */
+#view option { color: var(--ink); }
+#view:disabled + .shown { color: #626970; }  /* as a disabled select (until the 3D pedal is up) */
 /* The selection, drawn over the select so that a long name ends in an ellipsis (a select without its native look clips). */
 .pick .shown { position: absolute; left: 8px; right: 19px; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; }
 .pick .shown span { overflow: hidden; text-overflow: ellipsis; }

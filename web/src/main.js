@@ -74,8 +74,9 @@ async function main() {
     onPress(control, down) { pedal?.press(control, down); },
   };
 
-  installTips();
-  const header = buildHeader($('header'), backend, texts);
+  const tips = installTips();
+  let setView = null;      // the camera's, once the 3D pedal is up (below)
+  const header = buildHeader($('header'), backend, texts, (name) => setView?.(name));
   const footer = buildFooter($('footer'), backend, showError);
   // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
   if (FRACTURE_HAS_PEDAL) {
@@ -126,17 +127,39 @@ async function main() {
     display.setAttribute('aria-label', `Preset display: ${presetName}`);
   };
 
+  // The pointer and focus targets: the design's boxes in the Front view; elsewhere each control's hit proxy as the camera
+  // sees it, an outline clipped from its bounding box, nearer controls above farther ones (and the display's tooltip
+  // target the same way). Each control keeps its own gestures, keys and tooltip in every view.
+  const placeTargets = () => {
+    const front = !pedal || pedal.isFront();
+    const targets = [...controls.map((e, i) => [e, mapping.controls[i].hit]), [display, 'display']];
+    if (front) {
+      place(display, layout.display.window);
+      for (const e of controls) place(e, JSON.parse(e.dataset.box));
+      for (const [e] of targets) Object.assign(e.style, { clipPath: '', webkitClipPath: '', borderRadius: '', zIndex: '' });
+      return;
+    }
+    const shapes = pedal.silhouettes();
+    const order = [...shapes.keys()].sort((a, b) => shapes.get(b).depth - shapes.get(a).depth);      // far to near
+    for (const [e, name] of targets) {
+      const { outline } = shapes.get(name), xs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const clip = `polygon(${outline.map(([x, y]) => `${(x - x0).toFixed(1)}px ${(y - y0).toFixed(1)}px`).join(', ')})`;
+      Object.assign(e.style, { left: `${x0}px`, top: `${y0}px`, width: `${Math.max(...xs) - x0}px`, height: `${Math.max(...ys) - y0}px`,
+        clipPath: clip, webkitClipPath: clip, borderRadius: '0', zIndex: String(1 + order.indexOf(name)) });
+    }
+  };
+
   const relayout = () => {
     view.scale = Math.min(window.innerWidth, window.innerHeight) / span;
     place(enclosure, layout.enclosure);
-    place(display, layout.display.window);
-    for (const e of controls) place(e, JSON.parse(e.dataset.box));
     for (const [l, box] of labels) place(l, box);
     const led = (e, [x, y]) => place(e, [x - 1.6, y - 1.6, x + 1.6, y + 1.6]);
     led(leds.mode, layout.leds.LED_MODE);
     led(leds.bypass, layout.leds.LED_BYPASS);
     document.documentElement.style.setProperty('--mm', `${view.scale}px`);
     pedal?.resize(span * view.scale);
+    placeTargets();
     renderDisplay();
   };
   window.addEventListener('resize', relayout);
@@ -145,6 +168,40 @@ async function main() {
     .addEventListener('change', () => { relayout(); watchRatio(); }, { once: true });
   watchRatio();
   relayout();
+
+  // Camera (3D pedal only). A drag on the background (anything on the stage but a control; never the header or the
+  // footer) rotates the pedal; a control's own gesture never does, and a rotation never sets a parameter. A double-click
+  // on the background, the reset button or choosing Front returns to the exact Front view. The view and rotation are
+  // presentation state: kept across window sizes, never saved; the editor opens at Front. One frame per change, none
+  // when still.
+  if (pedal) {
+    const afterCamera = () => { placeTargets(); header.view(pedal.viewName, pedal.home); };
+    setView = (name) => { tips.hide(); pedal.view(name); afterCamera(); };
+    let orbiting = null;
+    stage.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || ev.target.closest('.control')) return;
+      ev.preventDefault();
+      orbiting = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+      try { stage.setPointerCapture(ev.pointerId); } catch { /* a synthetic event (tests): no pointer to capture */ }
+      tips.hide();
+      document.body.classList.add('orbiting');
+    });
+    stage.addEventListener('pointermove', (ev) => {
+      if (orbiting?.id !== ev.pointerId) return;
+      const k = 2 * Math.PI / stage.clientHeight;      // a full turn per window height, as OrbitControls
+      pedal.orbit(-(ev.clientX - orbiting.x) * k, -(ev.clientY - orbiting.y) * k);
+      orbiting.x = ev.clientX; orbiting.y = ev.clientY;
+      afterCamera();
+    });
+    const endOrbit = () => { orbiting = null; document.body.classList.remove('orbiting'); };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(t, endOrbit);
+    ui.cleanups.push(endOrbit);
+    stage.addEventListener('dblclick', (ev) => { if (!ev.target.closest('.control')) setView('Front'); });
+    afterCamera();
+    // Tests only (tests/editor_harness.mm): the same path as the picker and a drag.
+    globalThis.fractureCamera = { view: setView, orbit: (dTheta, dPhi) => { pedal.orbit(dTheta, dPhi); afterCamera(); },
+                                  targets: () => controls.map((e, i) => [mapping.controls[i].hit, e]) };
+  }
 
   const onStatus = (s) => {
     footer.status(s);
