@@ -43,12 +43,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
 }
 #footer > :last-child { margin-left: auto; }
 .group { display: flex; align-items: center; gap: 5px; min-width: 0; }
-/* The maker's symbol at its usual scale, 34 px wide, in its own proportions (898 x 844). Black over the 3D backdrop;
-   hidden until the backdrop is drawn (the page behind it is near-black); its own light colour on the flat page. */
-.logo { display: block; flex: none; width: 34px; height: 31.96px; margin-right: 5px; }
-.logo path { fill: #000; }
-body.awaiting-pedal .logo { visibility: hidden; }
-body.flat .logo path { fill: #eeeae1; }
+/* The maker's symbol, 26 px wide in its own proportions (898 x 844), centred on the fields. Its own light colour over
+   the dark page until the pedal's first frame, then black over the backdrop; light on the flat page. Only the colour
+   changes: no layout, no repaint of anything else. */
+.logo { display: block; flex: none; width: 26px; height: 24.44px; margin: 0 5px 0 1px; }
+.logo path { fill: #000; transition: fill 300ms ease; }
+body.awaiting-pedal .logo path, body.flat .logo path { fill: #eeeae1; }
+@media (prefers-reduced-motion: reduce) { .logo path { transition: none; } }
 body.flat .views { display: none; }  /* no camera on the flat page */
 
 select, button, input, .field { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge);

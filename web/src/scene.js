@@ -48,6 +48,7 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
     }
     if (moved) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
+    rig.stats.firstFrameAt ??= performance.now();      // tests: the loading state ends with this frame (main.js)
     if (tweens.size) pending ||= requestAnimationFrame(draw);
   };
   const invalidate = (moved = true) => { dirty ||= moved; if (state === 'ready') pending ||= requestAnimationFrame(draw); };

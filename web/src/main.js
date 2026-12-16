@@ -39,10 +39,13 @@ async function main() {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   const stage = $('stage');
   document.body.classList.toggle('flat', !FRACTURE_HAS_PEDAL);
+  // Until the pedal's first frame is on screen: the symbol light over the dark page (style.css .logo).
+  document.body.classList.toggle('awaiting-pedal', FRACTURE_HAS_PEDAL);
 
   const backend = await connect(PARAMETERS);
 
   let pedal = null;      // arrives after the header and footer (below); the hooks in `ui` tolerate its absence
+  let loading = null;
   const texts = textStore();
   backend.on('fractureText', (t) => texts.update(t));
 
@@ -77,10 +80,9 @@ async function main() {
   // The 3D pedal, when the build has the private asset; else (or if it fails) the flat page.
   if (FRACTURE_HAS_PEDAL) {
     // The header and footer are already on screen; the stage says what it is doing until the pedal's first frame.
-    const loading = Object.assign(document.createElement('div'), { className: 'loading', textContent: 'LOADING' });
+    loading = Object.assign(document.createElement('div'), { className: 'loading', textContent: 'LOADING' });
     loading.setAttribute('role', 'status');
     stage.append(loading);
-    document.body.classList.add('awaiting-pedal');  // style.css: the black symbol waits for the backdrop
     try {
       const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
       pedal = await createPedal(stage, mapping, layout);
@@ -90,9 +92,15 @@ async function main() {
       document.body.classList.add('flat');
       showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
     }
-    loading.remove();
-    document.body.classList.remove('awaiting-pedal');
   }
+  // The loading state ends with the pedal's first frame: relayout() below draws it; it reaches the screen with the next
+  // paint, and so do the LOADING mark's removal and the symbol's fade to black. Without a pedal, at once.
+  const loaded = () => {
+    loading?.remove();
+    document.body.classList.remove('awaiting-pedal');
+    if (pedal) pedal.rig.stats.revealedAt = performance.now();  // tests: against stats.firstFrameAt
+  };
+  if (!pedal) loaded();
   const controls = buildControls(stage, mapping, layout, backend, texts, ui);
 
   const enclosure = Object.assign(document.createElement('div'), { className: 'enclosure' });
@@ -137,6 +145,7 @@ async function main() {
     .addEventListener('change', () => { relayout(); watchRatio(); }, { once: true });
   watchRatio();
   relayout();
+  if (pedal) requestAnimationFrame(loaded);
 
   const onStatus = (s) => {
     footer.status(s);
