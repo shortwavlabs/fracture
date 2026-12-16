@@ -255,7 +255,7 @@ int main (int argc, char** argv)
     [NSApp activateIgnoringOtherApps:YES];
     juce::StringArray args;
     for (int i = 1; i < argc; ++i)
-        args.add (argv[i]);
+        args.add (juce::String::fromUTF8 (argv[i]));  // not String (const char*), which reads bytes as ASCII: "Right ¾"
 
     auto presets = juce::File (option (args, "--presets"));
     if (presets == juce::File())
@@ -626,6 +626,31 @@ int main (int argc, char** argv)
             std::fflush (stdout);
         });
     }
+    // Camera views for every editor (P4.2's memory check), --view-at seconds after opening (the 3D pedal must be up):
+    // "Right ¾" or a sequence "Right ¾,Front", each view drawn before the next.
+    if (const auto view = option (args, "--view"); view.isNotEmpty())
+        juce::Timer::callAfterDelay (option (args, "--view-at", "6").getIntValue() * 1000, [&windows, view] {
+            juce::Array<juce::var> names;
+            for (const auto& n : juce::StringArray::fromTokens (view, ",", ""))
+                names.add (n.trim());
+            const auto script = "(() => { if (!globalThis.fractureCamera) return 'no 3D pedal'; const names = " + juce::JSON::toString (juce::var (names), true)
+                              + "; const step = (i) => { fractureCamera.view(names[i]); if (i + 1 < names.length)"
+                                " requestAnimationFrame(() => requestAnimationFrame(() => step(i + 1))); }; step(0); return names.join(' > '); })()";
+            for (auto& w : windows)
+            {
+                const id r = evaluate (findWebView (*w->getContentComponent()), [NSString stringWithUTF8String:script.toRawUTF8()]);
+                std::printf ("view: %s\n", [[r description] UTF8String]);
+            }
+            std::fflush (stdout);
+            juce::Timer::callAfterDelay (2000, [&windows] {  // the view each editor shows once the sequence has run
+                for (auto& w : windows)
+                {
+                    const id r = evaluate (findWebView (*w->getContentComponent()), @"globalThis.fracturePedal ? fracturePedal.viewName : 'none'");
+                    std::printf ("view shown: %s\n", [[r description] UTF8String]);
+                }
+                std::fflush (stdout);
+            });
+        });
     if (const auto quit = option (args, "--quit-after"); quit.isNotEmpty())
         juce::Timer::callAfterDelay (juce::jmax (1, quit.getIntValue()) * 1000, [&windows] {
             std::printf ("quit: footprint %.1f MB\n", footprintMB());

@@ -5,7 +5,7 @@
 // camera is the master's front camera; the ¾ views and the rotation (P4.2) move the camera, never the pedal or the rig.
 // Every pose is absolute (the exported rest pose is the default; a value sets the angle), so automation cannot drift it.
 // Draws on demand: one frame per change, a loop only while a switch or a button travels, nothing while idle.
-import { OrthographicCamera, PerspectiveCamera, Spherical, Vector3, WebGLRenderTarget } from 'three';
+import { Box3, OrthographicCamera, PerspectiveCamera, Spherical, Vector3, WebGLRenderTarget } from 'three';
 import { createRig } from './rig.js';
 import { QUALITY } from './controls.js';
 import { drawDisplay, fontReady } from './display.js';
@@ -15,14 +15,20 @@ const ASSETS = { glb: 'fracture_pbr_opt.glb', hdri: 'studio_small_09_2k.hdr', pl
 const BYPASS_RED = [255, 20, 12], TOGGLE_MS = 70, PRESS_MS = 45;
 const TEXELS_PER_MM = 64, GLOW_MM = 0.6, LIFT = 1e-5;      // the preset display's texture
 const rad = (d) => d * Math.PI / 180;
-// The ¾ views: the master's ¾ cameras (tools/glb/harness/cameras.json) with a narrower lens, Left and Rear re-centred
-// (P4.0, approved for P4.2). Editor presets only: the GLB and the Blender cameras are untouched. glTF metres; up +Y.
+// The ¾ views: the master's ¾ cameras (tools/glb/harness/cameras.json) with a narrower lens (P4.0, approved for P4.2),
+// each moved across its view so the pedal sits centred in the frame. Editor presets only: the GLB and the Blender
+// cameras are untouched. glTF metres; up +Y.
 const VIEWS = {
-  'Right ¾': { fov: 21.09, at: [0.21683, 0.44164, 0.18194], target: [0.0062, 0.034, 0.0052] },
+  'Right ¾': { fov: 21.09, at: [0.22071, 0.43874, 0.184], target: [0.01008, 0.0311, 0.00726] },
   'Left ¾': { fov: 20.90, at: [-0.23032, 0.44329, 0.14173], target: [-0.01178, 0.03089, 0.00517] },
-  'Rear ¾': { fov: 20.90, at: [0.17566, 0.39818, -0.28457], target: [0.00336, 0.0352, -0.00889] },
+  'Rear ¾': { fov: 20.90, at: [0.17963, 0.3917, -0.29062], target: [0.00733, 0.02872, -0.01494] },
 };
-const POLAR = [rad(0.6), rad(70)];      // rotation: the camera stays 20° above the plate (P4.0: no void, no underside)
+// Rotation: the camera stays at least 22° above the plate. P4.0 proposed 70°; with the fit, Rear ¾ at 70° shows past
+// the 2 m ground in one corner, so 68° (a full turn of every view in 1° steps has no frame ray off the ground).
+const POLAR = [rad(0.6), rad(68)];
+// During a rotation the frame widens just enough to keep the whole pedal inside the window's sides and clear of the
+// header's and footer's bands (style.css: 1.4 + 9 mm of the 140 mm frame); never narrower than the view's own framing.
+const FIT = { side: 0.95, band: 1 - 10.4 / 70 };      // NDC
 
 // Convex hull of 2D points (monotone chain), counter-clockwise in screen space.
 function hull(p) {
@@ -132,6 +138,19 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
   hits.set('display', lit);
   const p = new Vector3(), sph = new Spherical(), offset = new Vector3();
 
+  // The pedal's extent for the frame's fit: the corners of each visible part's box (a little generous on round parts).
+  const corners = [], box = new Box3();
+  pedal.traverse((o) => { if (o.isMesh && o.visible && !o.name.startsWith('HIT_')) { box.setFromObject(o);
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new Vector3(x, y, z)); } });
+  const extent = () => {      // NDC at zoom 1: the widest x, the highest and the lowest y
+    active.updateMatrixWorld();
+    let x = 0, top = 0, bottom = 0;
+    for (const c of corners) { p.copy(c).project(active); x = Math.max(x, Math.abs(p.x)); top = Math.max(top, p.y); bottom = Math.max(bottom, -p.y); }
+    return { x: x / active.zoom, top: top / active.zoom, bottom: bottom / active.zoom };
+  };
+  const limitsOf = (e) => ({ x: Math.max(FIT.side, e.x), top: Math.max(FIT.band, e.top), bottom: Math.max(FIT.band, e.bottom) });
+  let limits = limitsOf(extent());      // the view's: its own framing where it already reaches further than FIT
+
   const tLook = performance.now();
   rig.lookdev();      // the studio, the key lights and the reflection probes
   rig.stats.lookdevMs = Math.round(performance.now() - tLook);      // of which rig.stats.probeMs is the probes
@@ -167,22 +186,27 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
       if (v) {
         persp.fov = v.fov; persp.position.fromArray(v.at); target.fromArray(v.target);
         const d = persp.position.distanceTo(target);
-        persp.near = Math.max(0.05, d - 0.25); persp.far = d + 2.5; persp.updateProjectionMatrix();
+        persp.near = Math.max(0.05, d - 0.25); persp.far = d + 2.5; persp.zoom = 1; persp.updateProjectionMatrix();
         persp.up.set(0, 1, 0); persp.lookAt(target);
       } else {
         camera.position.copy(FRONT.position); camera.up.copy(FRONT.up); target.copy(FRONT.target); camera.lookAt(target);
+        camera.zoom = 1; camera.updateProjectionMatrix();
       }
       if (next !== active) { passes.get(active)?.dispose(); active = next; }      // three.js allocates it again if used
+      limits = limitsOf(extent());
       viewName = v ? name : 'Front'; home = true;
       invalidate(false);
     },
     // Rotation about the view's target, by angles in radians (OrbitControls' convention); from Front the camera stays
-    // orthographic, so a rotation starts without a change of projection. The distance and the lens never change.
+    // orthographic, so a rotation starts without a change of projection. The distance never changes; the frame widens
+    // only as the fit needs (FIT), and the view's own framing returns with the view.
     orbit(dTheta, dPhi) {
       sph.setFromVector3(offset.subVectors(active.position, target));
       sph.theta += dTheta; sph.phi = Math.min(POLAR[1], Math.max(POLAR[0], sph.phi + dPhi));
       active.position.copy(target).add(offset.setFromSpherical(sph));
       active.up.set(0, 1, 0); active.lookAt(target);
+      const e = extent();
+      active.zoom = Math.min(1, limits.x / e.x, limits.top / e.top, limits.bottom / e.bottom); active.updateProjectionMatrix();
       home = false;
       invalidate(false);
     },
