@@ -80,6 +80,7 @@ async function main() {
     const loading = Object.assign(document.createElement('div'), { className: 'loading', textContent: 'LOADING' });
     loading.setAttribute('role', 'status');
     stage.append(loading);
+    document.body.classList.add('awaiting-pedal');  // style.css: the black symbol waits for the backdrop
     try {
       const { createPedal } = await import('./scene.js');  // only the asset build carries three.js
       pedal = await createPedal(stage, mapping, layout);
@@ -90,6 +91,7 @@ async function main() {
       showError(`The 3D pedal could not load (${e.message}): showing the flat editor.`);
     }
     loading.remove();
+    document.body.classList.remove('awaiting-pedal');
   }
   const controls = buildControls(stage, mapping, layout, backend, texts, ui);
 

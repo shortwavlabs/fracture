@@ -43,9 +43,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
 }
 #footer > :last-child { margin-left: auto; }
 .group { display: flex; align-items: center; gap: 5px; min-width: 0; }
-/* Yellow Punch's scale (34 px wide), without its horizontal stretch: the symbol keeps its proportions (898 x 844). */
+/* The maker's symbol at its usual scale, 34 px wide, in its own proportions (898 x 844). Black over the 3D backdrop;
+   hidden until the backdrop is drawn (the page behind it is near-black); its own light colour on the flat page. */
 .logo { display: block; flex: none; width: 34px; height: 31.96px; margin-right: 5px; }
 .logo path { fill: #000; }
+body.awaiting-pedal .logo { visibility: hidden; }
+body.flat .logo path { fill: #eeeae1; }
 body.flat .views { display: none; }  /* no camera on the flat page */
 
 select, button, input, .field { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge);

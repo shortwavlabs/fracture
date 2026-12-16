@@ -1,7 +1,7 @@
 // Plug-in chrome around the pedal: calibration, input meter, camera views and output trim above; presets and window
 // size below. None of it is part of the pedal. FRACTURE is unrestricted freeware: no activation, account or network.
 
-import LOGO_SVG from '../assets/shortwav-labs-logo.svg';  // the Shortwav Labs symbol, as Yellow Punch ships it
+import LOGO_SVG from '../assets/shortwav-labs-logo.svg';  // the Shortwav Labs symbol, the maker's own asset
 
 const SIZES = [620, 720, 840, 980];                   // PluginProcessor.h kEditorSizes; the index is what is saved
 const SIZE_NAMES = ['Small', 'Medium', 'Large', 'X-Large'];
@@ -59,7 +59,7 @@ const sized = (className, ...widest) => {
 const vPeak = (dbu) => (0.7746 * Math.SQRT2 * 10 ** (dbu / 20)).toFixed(2);  // 0 dBu = 0.7746 V rms
 
 export function buildHeader(header, backend, texts) {
-  // The maker's symbol, top left as in Yellow Punch: the asset unchanged, drawn black (style.css .logo).
+  // The maker's symbol, top left: the asset unchanged, drawn black over the backdrop (style.css .logo).
   const logo = new DOMParser().parseFromString(LOGO_SVG, 'image/svg+xml').documentElement;
   logo.removeAttribute('width');
   logo.removeAttribute('height');
