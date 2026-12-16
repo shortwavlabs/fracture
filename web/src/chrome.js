@@ -1,6 +1,8 @@
 // Plug-in chrome around the pedal: calibration, input meter, camera views and output trim above; presets and window
 // size below. None of it is part of the pedal. FRACTURE is unrestricted freeware: no activation, account or network.
 
+import LOGO_SVG from '../assets/shortwav-labs-logo.svg';  // the Shortwav Labs symbol, as Yellow Punch ships it
+
 const SIZES = [620, 720, 840, 980];                   // PluginProcessor.h kEditorSizes; the index is what is saved
 const SIZE_NAMES = ['Small', 'Medium', 'Large', 'X-Large'];
 const h = (tag, props = {}, ...children) => {
@@ -57,6 +59,12 @@ const sized = (className, ...widest) => {
 const vPeak = (dbu) => (0.7746 * Math.SQRT2 * 10 ** (dbu / 20)).toFixed(2);  // 0 dBu = 0.7746 V rms
 
 export function buildHeader(header, backend, texts) {
+  // The maker's symbol, top left as in Yellow Punch: the asset unchanged, drawn black (style.css .logo).
+  const logo = new DOMParser().parseFromString(LOGO_SVG, 'image/svg+xml').documentElement;
+  logo.removeAttribute('width');
+  logo.removeAttribute('height');
+  logo.classList.add('logo');
+
   // Calibration: what the interface's 0 dBFS is in dBu. Session state, not a parameter.
   const calibration = h('select', { id: 'calibration' });
   for (let v = -10; v <= 24; v += 0.5)
@@ -193,7 +201,7 @@ export function buildHeader(header, backend, texts) {
     out.dataset.tip = `Output trim ${t} (${trimRange}, the wet signal only).\nDrag or arrow keys (Shift: fine); double-click: 0 dB.`;
   });
 
-  header.append(h('div', { className: 'group' }, calField, meter), views, out);
+  header.append(h('div', { className: 'group' }, logo, calField, meter), views, out);
   describe();
   show(METER_FLOOR_DB);
 

@@ -43,6 +43,7 @@ await build({
   minify: true,
   legalComments: 'eof',
   define: { FRACTURE_HAS_PEDAL: assets ? 'true' : 'false' },
+  loader: { '.svg': 'text' },  // inlined: no extra file to embed, nothing for the CSP to allow
   outfile: join(out, 'main.js'),
   logLevel: 'warning',
 });

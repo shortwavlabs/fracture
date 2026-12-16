@@ -232,6 +232,7 @@ if(FRACTURE_BUILD_PLUGIN)
             COMMAND ${FRACTURE_NODE} ${FRACTURE_WEB}/build.mjs --out ${FRACTURE_WEB_DIST} ${FRACTURE_WEB_ARGS}
             DEPENDS ${FRACTURE_WEB}/build.mjs ${FRACTURE_WEB}/index.html ${FRACTURE_WEB}/style.css
                     ${FRACTURE_WEB}/fonts/Doto-Medium.ttf ${FRACTURE_WEB}/fonts/Doto-OFL.txt ${FRACTURE_WEB_SOURCES}
+                    ${FRACTURE_WEB}/assets/shortwav-labs-logo.svg
                     ${FRACTURE_WEB}/node_modules/.package-lock.json
                     ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p2-mapping-v03.json
                     ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p3-layout.json

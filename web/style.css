@@ -31,11 +31,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
                    padding: 0 calc(2.5 * var(--mm)); z-index: 2; white-space: nowrap; }
 #header { top: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
 #footer { bottom: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
-/* Header: input | views | output, nothing ever shrinking. Narrow windows: the views halfway between the input and the
-   output. From 840 px: the views on the pedal's centre line. */
-#header > * { flex: none; }
+/* Header: logo and input | views | output, nothing ever shrinking. Up to 840 px: the views halfway between the input
+   and the output. At 980 px: the views on the pedal's centre line (840 px has no room for that beside the logo). */
+#header > *, #header .group > * { flex: none; }
 #header > .views, #header > :last-child { margin-left: auto; }
-@media (min-width: 800px) {
+@media (min-width: 900px) {
   #header { display: grid; grid-template-columns: 1fr auto 1fr; }
   #header > :first-child { justify-self: start; }
   #header > .views { justify-self: center; margin-left: 0; }
@@ -43,6 +43,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
 }
 #footer > :last-child { margin-left: auto; }
 .group { display: flex; align-items: center; gap: 5px; min-width: 0; }
+/* Yellow Punch's scale (34 px wide), without its horizontal stretch: the symbol keeps its proportions (898 x 844). */
+.logo { display: block; flex: none; width: 34px; height: 31.96px; margin-right: 5px; }
+.logo path { fill: #000; }
 body.flat .views { display: none; }  /* no camera on the flat page */
 
 select, button, input, .field { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge);
