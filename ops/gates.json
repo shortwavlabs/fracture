@@ -4,11 +4,11 @@
   "product": "fracture",
   "gates": [
     {"id": "ci-source", "kind": "technical", "required": true, "waivable": false,
-     "criterion": "ci.yml passed on the candidate's source commit on macOS arm64, Linux x86-64 and Windows x86-64: the engine against the upstream oracle, input stage, P0 reference, plug-in state, allocations and the public page, plus the unsigned packaging rehearsal"},
+     "criterion": "ci.yml passed on the candidate's source commit on macOS arm64, Linux x86-64 and Windows x86-64, building the production editor from assets/pedal: the engine against the upstream oracle, input stage, P0 reference, plug-in state, allocations, the editor page in each platform's WebView with the 3D pedal revealed, the flat fallback, and the unsigned packaging rehearsal"},
     {"id": "release-tests", "kind": "technical", "required": true, "waivable": false,
      "criterion": "In each release job, ctest passes on the production build (Windows: all but the oracle comparison, covered by ci-source), and the editor page test reports the 3D pedal revealed, not the flat fallback"},
     {"id": "production-asset", "kind": "technical", "required": true, "waivable": false,
-     "criterion": "Every package's plug-in binary contains the four files pinned in packaging/production-assets.sha256 byte for byte (scripts/check-release-bundle.py on the built, signed and installed copies)"},
+     "criterion": "Every package's plug-in binary contains the four files of assets/pedal, at the hashes pinned in packaging/production-assets.sha256, byte for byte (scripts/check-release-bundle.py on the built, signed and installed copies)"},
     {"id": "pluginval", "kind": "technical", "required": true, "waivable": false,
      "criterion": "pluginval 1.0.4 (sha256-pinned) at strictness 10 passes on the installed copies: macOS AU and VST3, Windows VST3, Linux VST3"},
     {"id": "mac-auval", "kind": "technical", "required": true, "waivable": false, "subjects": ["mac"],
@@ -34,7 +34,9 @@
     {"id": "linux-host", "kind": "technical", "required": true, "waivable": true, "subjects": ["linux"],
      "criterion": "In a real VST3 host on Linux: the editor renders the 3D pedal in WebKitGTK, controls, automation, presets and state recall work, audio passes"},
     {"id": "licensing", "kind": "licensing", "required": true, "waivable": false,
-     "criterion": "The owner-approved LICENSE is in the source and in every package with THIRD-PARTY-NOTICES.txt; the corresponding source (tagged commit, and the pedal asset as the owner decided) is published with the binaries; no activation, key, account or DRM"},
+     "criterion": "LICENSE (AGPL-3.0-only, the owner's decision) is in the source and in every package with THIRD-PARTY-NOTICES.txt naming the release tag; the corresponding source (the tagged commit with its submodule, lockfile, assets/pedal and build scripts) is public when the binaries are; no activation, key, account or DRM"},
+    {"id": "editable-source", "kind": "licensing", "required": true, "waivable": true,
+     "criterion": "The owner has approved the sanitized, self-contained editable Blender source of the pedal and it is published with the corresponding source before any binary is distributed (waivable only by the owner's recorded decision that it is not needed)"},
     {"id": "documentation", "kind": "documentation", "required": true, "waivable": false,
      "criterion": "README and docs/RELEASE.md match the packages: platforms, requirements, installation, upgrade, removal, verification, known limitations; nothing claims a check that was not run"}
   ]

@@ -2,7 +2,7 @@
 
 An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP (MIT). Original pedal presentation and JUCE host integration; no Eurorack CV connections.
 
-**Status (2026-12-17): P0 to P4 approved by the owner; P5, release engineering, in progress. Not a release yet.** The owner auditioned each stage with a guitar in Logic Pro (AU): the DSP, AUTO GAIN, the four quality modes and the ten factory presets (the musical reference, 0.3.1-presets), the production editor showing the pedal as a real-time 3D model (P3, 0.4.2-p3-glb) and its production UX (P4, 0.5.0-p4, approved 2026-12-17). Owner listening and automated verification are recorded separately ([roadmap](docs/ROADMAP.md)). CI builds and tests macOS (Apple Silicon), Linux and Windows (x86-64) with the public flat editor; the production 3D editor needs the pedal's asset, which is not in this repository, and has been built and played on macOS only. Only the macOS AU has been played in a DAW. FRACTURE's own code is not yet licensed (see below).
+**Status (2026-12-17): P0 to P4 approved by the owner; P5, release engineering for version 1.0.0, in progress. Not a release yet.** The owner auditioned each stage with a guitar in Logic Pro (AU): the DSP, AUTO GAIN, the four quality modes and the ten factory presets (the musical reference, 0.3.1-presets), the production editor showing the pedal as a real-time 3D model (P3, 0.4.2-p3-glb) and its production UX (P4, 0.5.0-p4, approved 2026-12-17). Owner listening and automated verification are recorded separately ([roadmap](docs/ROADMAP.md)). CI builds and tests macOS (Apple Silicon), Linux and Windows (x86-64); the 3D editor has been played in a DAW on macOS only ([release](docs/RELEASE.md)). FRACTURE is free software under AGPL-3.0-only (see below).
 
 | Platform | Formats |
 |---|---|
@@ -20,7 +20,7 @@ Get JUCE first (the upstream DSP is vendored):
 git submodule update --init --depth 1 third_party/JUCE
 ```
 
-The editor page is built with Node.js and npm (Node 24 in CI; CMake runs `npm ci` in `web/` with the pinned lockfile). Without them, configure with `-DFRACTURE_WEB_EDITOR=OFF` for the plain native editor. A build from this repository shows the flat public editor; the 3D pedal needs its asset (`-DFRACTURE_RUNTIME_ASSETS=<folder>`, the four files pinned in `packaging/production-assets.sha256`; see [docs/RELEASE.md](docs/RELEASE.md#production-assets)).
+The editor page is built with Node.js and npm (Node 24 in CI; CMake runs `npm ci` in `web/` with the pinned lockfile). A build shows the production editor, the pedal as a real-time 3D model, from the four files in [`assets/pedal`](assets/pedal/README.md), which CMake checks against their pinned SHA-256s. **Until those files are committed (held for the owner's provenance review), configure with `-DFRACTURE_FLAT_EDITOR=ON`.** That option builds the flat editor without the 3D pedal, a diagnostic and recovery fallback; `-DFRACTURE_WEB_EDITOR=OFF` builds the plain native editor (no Node.js needed).
 
 ### macOS (Apple Silicon)
 
@@ -94,4 +94,4 @@ AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo
 
 The upstream project is [pichenettes/eurorack](https://github.com/pichenettes/eurorack/tree/master/beads). FRACTURE is an independent adaptation and is not affiliated with or endorsed by the original manufacturer.
 
-Free and open source is the release intent. AGPL-3.0-only is the proposed licence for FRACTURE's own code, awaiting the owner's confirmation; until then the code is not licensed for reuse. The upstream components keep their MIT and other notices ([third-party notices](THIRD_PARTY_NOTICES.md), [licensing](docs/LICENSING.md)).
+FRACTURE is free and open source: AGPL-3.0-only for its code and pedal artwork ([LICENSE](LICENSE), [licensing](docs/LICENSING.md)), with no activation, licence key, account, DRM or feature restriction. The upstream components keep their MIT and other notices ([third-party notices](THIRD_PARTY_NOTICES.md)); the Shortwav Labs name and symbol are reserved separately ([branding](BRANDING.md)).

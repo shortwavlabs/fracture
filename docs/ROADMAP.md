@@ -1,5 +1,5 @@
 # FRACTURE — delivery plan
-December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
+December 13–24, 2026 (Chicago local time); dates are goals, not guarantees.
 
 ## Status (2026-12-17): P4 approved; P5, release engineering, in progress
 
@@ -13,7 +13,7 @@ no software licence was adopted.
 | Milestone | State |
 |---|---|
 | P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
-| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): the release workflow (production editor, signing and notarization, packaging, install checks, a draft release), an unsigned packaging rehearsal in CI, release gates (`ops/gates.json`), the licensing review ([LICENSING.md](LICENSING.md)). No candidate yet: it waits for the owner's licence, asset-source, credential and version decisions, and stops before publication |
+| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place. No candidate yet: it waits for the pedal asset's provenance confirmation and commit, the editable source's review, the signing set-up and Windows and Linux host checks, and stops before publication |
 | P6, product launch | Not started |
 | P7, postmortem and standardization | Not started |
 
@@ -109,7 +109,7 @@ timebox.
 
 1. Seed tap tempo: why fewer than four presses set a wrong delay. First timebox
    30 minutes ([PRESETS.md](PRESETS.md#seed-taps-outstanding-observation)).
-2. Manual input calibration in the Yellow Punch style, coexisting with AUTO GAIN in a
+2. Manual input calibration, as in earlier Shortwav Labs designs, coexisting with AUTO GAIN in a
    defined order ([PRD.md](PRD.md)).
 3. Gain staging and bypass level consistency, including the +2.5 dB bypass step at
    Mix 0.

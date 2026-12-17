@@ -4,9 +4,10 @@ How a FRACTURE release is built, signed, packaged, qualified and published, and 
 engineering only: no DSP, preset or editor change. Owner listening, automated checks and DAW results are kept apart;
 a check is reported only for the bytes it ran on.
 
-**Status (2026-12-17): no release candidate exists yet.** The workflows below are written and linted; `ci.yml`
-rehearses the packaging and installation unsigned on every pull request. `release.yml` has never run: it needs the
-owner's decisions and credentials first ([Before the first run](#before-the-first-run)).
+**Status (2026-12-17): no release candidate exists yet.** Version **1.0.0** (tag `v1.0.0`) and the licence
+(AGPL-3.0-only, [LICENSING.md](LICENSING.md)) are decided. The pedal's runtime files are to be published in
+[`assets/pedal`](../assets/pedal/README.md); they are held until the owner confirms the provenance review, so CI
+builds the flat editor until then. `release.yml` has never run ([Before the first run](#before-the-first-run)).
 
 ## Targets and packages
 
@@ -22,53 +23,66 @@ no other architecture without the owner's approval. Every package carries `LICEN
 (assembled from the pinned sources by `packaging/assemble-notices.py`), also inside each bundle's
 `Contents/Resources`.
 
-**Version and tag (proposed, owner to confirm):** the first public release is **1.0.0**, tag `v1.0.0`. The version
-lives in `CMakeLists.txt` alone; the release workflow refuses an input that differs. There is no house tagging
-convention yet; `vX.Y.Z` is GitHub's common form. Audition
-candidates keep their labels (`0.5.0-p4`) and are never published.
+**Version and tag (the owner's decision, 2026-12-17):** the first public release is **1.0.0**, tag `v1.0.0`, created
+only when the owner publishes the draft. The version lives in `CMakeLists.txt` alone (`project(FRACTURE VERSION
+1.0.0)`); the release workflow refuses an input that differs. Audition candidates keep their labels (`0.5.0-p4`) and
+are never published.
 
 ## Two workflows, kept apart
 
 | | `ci.yml` | `release.yml` |
 |---|---|---|
 | Runs on | pushes to main and release branches, every pull request | `workflow_dispatch` from `main` only |
-| Editor | the public flat editor (no private asset) | the production editor: the pinned pedal asset |
+| Editor | the production editor from `assets/pedal` (the flat editor until those files are committed) | the production editor from `assets/pedal` |
 | Secrets | none | only in the protected `release` environment (required reviewer: the owner; deployments from `main` only) |
 | Tests | build, ctest (engine against the upstream oracle, P0 reference, state, allocations, the page in the platform's real WebView: flat), auval, pluginval 10, unsigned packaging and installation rehearsal | ctest on the production build (the page must reveal the 3D pedal), signing, notarization, install twice, auval, pluginval 10 on the installed copies, embedded-asset checks |
 | Output | logs and test renders only | packages, checksums, provenance in a **draft** GitHub release; logs |
 
 Nothing either workflow builds is ever an Actions artifact: artifacts and logs of a public repository are readable
-by anyone, and a production binary carries the pedal asset. The draft release is visible only to people with write
+by anyone, and nothing is distributed before the owner's decision. The draft release is visible only to people with write
 access and creates no tag; **publishing it is a separate, explicit owner decision** (release-governance:
 `release.py check`, `decide`, `review`, `authorize`). Every action in `release.yml` is pinned to a commit SHA;
 `.github/dependabot.yml` proposes updates. A run that fails leaves an incomplete draft: delete it and run again (a
 rebuild is a new candidate with new digests).
 
 The release jobs fail closed: not on `main`; version not `X.Y.Z` or not `CMakeLists.txt`'s; no `LICENSE`; `ci.yml`
-not passed on the commit; a release or tag for the version already present; a credential, variable or the asset
-source missing; an asset file whose SHA-256 differs from `packaging/production-assets.sha256` (CMake refuses it); the
-page falling back to the flat editor; any signature, notarization, installation or validation check.
+not passed on the commit; a credential or variable missing; an asset file missing or with a SHA-256 other than
+`packaging/production-assets.sha256`'s (CMake refuses it); the page falling back to the flat editor; any signature,
+notarization, installation or validation check. `scripts/release_checks.py` (self-tested in CI and in the
+preflight) decides three things the earlier draft of this workflow decided loosely:
+
+- **The tag:** `git ls-remote --exit-code` answers *exists* (0), *confirmed absent* (2, the remote answered with no
+  such ref) or *unknown* (anything else: network, authentication, a wrong URL). Only *confirmed absent* lets the run
+  go on; a failed query never counts as absent.
+- **An existing release:** every page of the releases list is read (drafts included), not only the first 100.
+- **The upload destination:** before every file, the release must exist, still be a draft, belong to this
+  repository, be a FRACTURE release, and carry this run's tag and source commit; anything else refuses the upload.
+  The same check runs again before `SHA256SUMS.txt` is attached. Nothing in either workflow publishes a release or
+  creates a tag.
 
 ## Production assets
 
 The approved editor shows the pedal as a real-time PBR model: four files embedded in the plug-in binary (JUCE binary
 data, byte for byte): `fracture_pbr_opt.glb` (38,253,112 bytes), `studio_small_09_2k.hdr`, `plate_light.png`,
 `ground_ao.png`, pinned by SHA-256 in [packaging/production-assets.sha256](../packaging/production-assets.sha256)
-(the bytes of 0.4.2-p3-glb and 0.5.0-p4). They are not in this repository.
+(the bytes of 0.4.2-p3-glb and 0.5.0-p4). By the owner's decision they are published with the source, in
+[`assets/pedal`](../assets/pedal/README.md), under AGPL-3.0-only (the HDRI stays CC0): about 46 MB, under GitHub's
+file limits, so plain Git rather than Git LFS (whose bandwidth quota would meter every CI checkout). Anyone can then
+build the production editor with no private infrastructure, and CI can test it on every platform. **They are added
+once the owner confirms the provenance review** (model built on Shortwav Labs' own earlier designs; development
+notes carried in the GLB's metadata; [LICENSING.md](LICENSING.md), open questions).
 
 | File | Origin | Redistribution |
 |---|---|---|
-| `fracture_pbr_opt.glb` | Shortwav Labs' own Blender master (V03), exported and optimized by `tools/glb` | the owner's decision (below) |
-| `plate_light.png`, `ground_ao.png` | baked from the same master by `tools/glb` | the owner's decision |
+| `fracture_pbr_opt.glb` | Shortwav Labs' own Blender master (V03), exported and optimized by `tools/glb` | AGPL-3.0-only |
+| `plate_light.png`, `ground_ao.png` | baked from the same master by `tools/glb` | AGPL-3.0-only |
 | `studio_small_09_2k.hdr` | Poly Haven, *Studio Small 09* by Sergej Majboroda; byte-identical to Poly Haven's published 2k file (size and MD5 checked against its API, 2026-12-17) | CC0: free to redistribute |
 
-How a release build obtains them: `release.yml` checks out a pinned commit of an asset source named in the `release`
-environment, and CMake verifies every hash before the build; nothing else is accepted. **Which source, and whether
-the GLB and its maps are published, is the owner's decision**, because every distributed production binary contains
-them in extractable form, and under JUCE's AGPLv3 the files compiled into the binary plausibly belong to the
-corresponding source its recipients must be able to obtain ([LICENSING.md](LICENSING.md), P5 review). The release
-workflow is ready for either answer; it has no source configured until then. The public build and `ci.yml` never
-see the asset; the flat editor remains the public, diagnostic and recovery path.
+Every build, `release.yml` included, takes them from the checkout; CMake verifies every hash, and
+`scripts/check-release-bundle.py` checks that the built, signed and installed binaries embed them byte for byte. No
+private repository, deploy key or secret is involved. The flat editor (`-DFRACTURE_FLAT_EDITOR=ON`) remains the
+diagnostic and recovery fallback. The editable Blender source (a sanitized, self-contained copy of the master) is held
+for the owner's review and published with the source once approved (gate `editable-source`).
 
 ## Verification matrix
 
@@ -82,7 +96,7 @@ no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend 
 |---|---|---|---|
 | Plug-in discovery and loading | DAW: Logic, 0.5.0-p4 AU (approved); CI: auval, pluginval 10 (flat) | CI: pluginval 10 (flat) | CI: pluginval 10 (flat) |
 | Native WebView backend available, WebGL2 | CI page test: page started in 1.1 s, WebGL2 yes | CI page test: started in 8.8 s, WebGL2 yes | CI page test (Ubuntu 22.04, Xvfb): started in 0.25 s, WebGL2 yes |
-| Production GLB rendering | harness and DAW (0.5.0-p4); local page test with the asset (0.5.0-p4 page): 3D pedal revealed | release page test: not yet run; **DAW: —** | release page test: not yet run; **DAW: —** |
+| Production GLB rendering | harness and DAW (0.5.0-p4); local page test with the asset (0.5.0-p4 page): 3D pedal revealed | CI page test with the asset: pending its commit; release page test: not yet run; **DAW: NOT CHECKED** | CI page test with the asset: pending its commit; release page test: not yet run; **DAW: NOT CHECKED** |
 | Camera views, rotation, reset | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
 | Controls, hit testing, automation gestures | harness (198/200, 2 correctly occluded); DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
 | Metering, input calibration, output trim | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
@@ -106,18 +120,33 @@ editor has never been seen in a host on Windows or Linux:** the release page tes
 the pedal in the platform's WebView on a CI runner, not that it renders correctly or performs in a DAW. Those rows
 need a person on each platform (or the owner's decision to waive or drop a platform).
 
+## Proposed supported platforms for 1.0.0
+
+| Platform | Formats | Proposal | Condition |
+|---|---|---|---|
+| macOS 11 or later, Apple Silicon | AU, VST3 | **Release** | The release gates on the signed, notarized package, including the owner's Logic check of those bytes (`mac-host`) |
+| Windows 10/11 x86-64 | VST3 | **Release only if qualified** | The 3D editor seen working in a real host on Windows (`win-host`, `win-installer`), not only in CI |
+| Linux x86-64, glibc 2.35+ | VST3 | **Release only if qualified** | The same in a real host on Linux (`linux-host`, `linux-installer`) |
+
+If Windows or Linux is not qualified when macOS is, the recommendation is a **staggered release**: publish macOS
+1.0.0 and list the other platforms as coming, rather than claim support that was not shown. Waiving `win-host` or
+`linux-host` is the owner's explicit decision only. No standalone application, Intel Mac or other architecture.
+
 ## Before the first run
 
-Owner decisions and actions, in order (details for the credentials are in the owner's private checklist):
+Owner decisions and actions, in order (the credential steps are in the owner's private checklist):
 
-1. **Licence:** adopt FRACTURE's outbound licence (`LICENSE`), and decide the pedal asset's licence and publication
-   ([LICENSING.md](LICENSING.md)).
-2. **Asset source:** where the release workflow fetches the four pinned files.
+1. **Provenance review:** confirm that the pedal's runtime files may be published as they are (or authorize a
+   metadata-only change to the GLB); they are then committed to `assets/pedal` and CI builds the production editor.
+2. **Editable source:** review the sanitized Blender master held for approval (gate `editable-source`), and settle
+   the bake script's terms ([LICENSING.md](LICENSING.md), open 4).
 3. **GitHub:** create the `release` environment (required reviewer, `main` only) with the Apple and Azure secrets and
    the variables the workflow names; add the Azure federated credential for this repository's `release` environment.
-4. **Version:** set it in `CMakeLists.txt` (proposed 1.0.0), merge to `main`, let `ci.yml` pass.
-5. **Run** `release` from `main`, approve the deployment, then qualify the draft's packages on each platform against
-   `ops/gates.json`, record the results and decide; publication is a further explicit confirmation.
+4. **Merge** the release-engineering PR; `ci.yml` must pass on `main` with the production editor on all three
+   platforms.
+5. **Run** `release` from `main` with version `1.0.0`, approve the deployment, then qualify the draft's packages on
+   each platform against `ops/gates.json`, record the results and decide; publishing the draft (which creates the
+   tag) is a further explicit confirmation.
 
 ## Rollback
 

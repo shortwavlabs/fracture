@@ -52,7 +52,7 @@ needs a dated amendment in this file, giving the reason; earlier verdicts stand.
    - **Toggling ON** restarts the learning phase, as the firmware's long press does.
 4. **AUTO GAIN parameter:** `autoGain`, boolean, default off, automatable, and appended
    after the existing parameters. A P0 state restores with AUTO GAIN off.
-5. **Manual input calibration** (a "Yellow Punch"-style level set-up) is roadmap only.
+5. **Manual input calibration** (a level set-up as in earlier Shortwav Labs designs) is roadmap only.
 
 ## Acceptance criteria
 
