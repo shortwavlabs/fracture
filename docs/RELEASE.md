@@ -75,24 +75,27 @@ see the asset; the flat editor remains the public, diagnostic and recovery path.
 Kinds of evidence, never merged: **harness** (the real processor and editor in a test app, macOS WKWebView, not a
 DAW); **CI page test** (the editor page in the platform's WebView inside `plugin_tests`, no host); **plug-in
 validation** (pluginval, auval); **install** (a package on a runner); **DAW** (a person in a real host, on the
-candidate's own bytes). **release.yml has not run yet: every check it would make is "not yet run".** `—` means no
-evidence at all. CI results below are run 50161298640 (PR #9, `e30a90c`, the public flat build).
+candidate's own bytes). **release.yml has not run yet: every check it would make is "not yet run".** NOT CHECKED means
+no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend recorded separately). CI results below are run 50161298640 (PR #9, `e30a90c`, the public flat build).
 
 | Check | macOS WKWebView | Windows WebView2 | Linux WebKitGTK |
 |---|---|---|---|
 | Plug-in discovery and loading | DAW: Logic, 0.5.0-p4 AU (approved); CI: auval, pluginval 10 (flat) | CI: pluginval 10 (flat) | CI: pluginval 10 (flat) |
 | Native WebView backend available, WebGL2 | CI page test: page started in 1.1 s, WebGL2 yes | CI page test: started in 8.8 s, WebGL2 yes | CI page test (Ubuntu 22.04, Xvfb): started in 0.25 s, WebGL2 yes |
 | Production GLB rendering | harness and DAW (0.5.0-p4); local page test with the asset (0.5.0-p4 page): 3D pedal revealed | release page test: not yet run; **DAW: —** | release page test: not yet run; **DAW: —** |
-| Camera views, rotation, reset | harness; DAW (0.5.0-p4) | **—** | **—** |
-| Controls, hit testing, automation gestures | harness (198/200, 2 correctly occluded); DAW (0.5.0-p4) | **—** | **—** |
-| Metering, input calibration, output trim | harness; DAW (0.5.0-p4) | **—** | **—** |
+| Camera views, rotation, reset | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
+| Controls, hit testing, automation gestures | harness (198/200, 2 correctly occluded); DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
+| Metering, input calibration, output trim | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
 | Factory and user presets | harness; `plugin_tests`; DAW (0.5.0-p4) | `plugin_tests` (CI) | `plugin_tests` (CI) |
 | State restoration | `plugin_tests`; DAW (0.5.0-p4) | `plugin_tests` (CI) | `plugin_tests` (CI) |
-| Window sizes and display scaling | harness (four sizes; Retina) | **—** | **—** |
+| Window sizes and display scaling | harness (four sizes; Retina) | **NOT CHECKED** | **NOT CHECKED** |
 | Editor open and close | harness (10 cycles); pluginval (CI) | pluginval (CI) | pluginval (CI) |
-| Idle rendering (no frames when idle) | harness | **—** | **—** |
-| Memory and lifecycle | harness (1/2/4 editors: 1.29/2.46/4.83 GB) | **—** | **—** |
-| Context-loss recovery | harness | **—** | **—** |
+| Idle rendering (no frames when idle) | harness | **NOT CHECKED** | **NOT CHECKED** |
+| Memory and lifecycle | harness (1/2/4 editors: 1.29/2.46/4.83 GB) | **NOT CHECKED** | **NOT CHECKED** |
+| Context-loss recovery | harness | **NOT CHECKED** | **NOT CHECKED** |
+| Keyboard focus and assistive access | harness (focus ring in projected views) | **NOT CHECKED** | **NOT CHECKED** |
+| Instance ladder (1, 2, 4 editors), instance isolation | harness (memory 1/2/4); DAW: four instances (0.4.2), 0.5.0-p4 checklist 6.1 | **NOT CHECKED** | **NOT CHECKED** |
+| Embedded build with networking off (no dev server) | DAW and harness use the embedded page only (nothing is fetched) | **NOT CHECKED** | **NOT CHECKED** |
 | Audio correctness and regression | CI: oracle, P0 reference; DAW (0.5.0-p4) | CI: against Linux's oracle renders | CI: oracle, P0 reference |
 | Installation, upgrade, removal | CI rehearsal: unsigned `.pkg` installed twice, auval on the installed AU; release: not yet run | CI rehearsal: `.zip` into the per-user folder twice; release: not yet run | CI rehearsal: `install.sh` twice, `--system`, bad option refused; release: not yet run |
 | Signature validity | release (codesign, notarization, stapler, spctl): not yet run | release (Authenticode on the installed DLL): not yet run | n/a (checksums) |
