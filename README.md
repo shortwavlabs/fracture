@@ -2,7 +2,7 @@
 
 An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP (MIT). Original pedal presentation and JUCE host integration; no Eurorack CV connections.
 
-**Status (2026-12-13): P0, P1 and the ten factory presets approved by the owner; next, the production interface (P2).** The owner auditioned each stage with a guitar in Logic Pro (AU): the P0 DSP, AUTO GAIN, all four quality modes (Dirty Tape's saturation to be preserved) and all ten presets are approved. Freeze was investigated and found consistent with upstream Beads. The approved musical reference is candidate 0.3.1-presets. Owner listening and automated verification are recorded separately ([roadmap](docs/ROADMAP.md#status-2026-12-13-p0-p1-and-the-factory-presets-approved)). The macOS (Apple Silicon), Linux and Windows (x86-64) builds pass their tests and pluginval in CI; only the macOS AU has been played in a DAW. Not a release, and FRACTURE's own code is not yet licensed (see below).
+**Status (2026-12-17): P0 to P4 approved by the owner; P5, release engineering, in progress. Not a release yet.** The owner auditioned each stage with a guitar in Logic Pro (AU): the DSP, AUTO GAIN, the four quality modes and the ten factory presets (the musical reference, 0.3.1-presets), the production editor showing the pedal as a real-time 3D model (P3, 0.4.2-p3-glb) and its production UX (P4, 0.5.0-p4, approved 2026-12-17). Owner listening and automated verification are recorded separately ([roadmap](docs/ROADMAP.md)). CI builds and tests macOS (Apple Silicon), Linux and Windows (x86-64) with the public flat editor; the production 3D editor needs the pedal's asset, which is not in this repository, and has been built and played on macOS only. Only the macOS AU has been played in a DAW. FRACTURE's own code is not yet licensed (see below).
 
 | Platform | Formats |
 |---|---|
@@ -77,14 +77,15 @@ Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\
 - [Factory presets](docs/PRESETS.md) and [DSP behaviour](docs/DSP-BEHAVIOR.md) — the approved bank, and what is established about the engine.
 - Verification: [P0](docs/evidence/P0-verification.md), [P1](docs/evidence/P1-verification.md), [Freeze investigation](docs/evidence/P1-freeze-investigation.md).
 - [RFC 0001](docs/RFC-0001-DSP-INTEGRATION.md) — DSP port, source audit, host architecture.
-- [Roadmap](docs/ROADMAP.md) — status, owner acceptance, outstanding items and the Christmas release gates.
+- [Roadmap](docs/ROADMAP.md) — status, owner acceptance, outstanding items and the release milestones (P5 to P7).
 - [Licensing & provenance](docs/LICENSING.md) — upstream attribution and proposed outbound license.
+- [Branding](BRANDING.md) — the Shortwav Labs name and symbol, reserved separately from the software licence.
 - [Upstream modifications](docs/UPSTREAM-MODIFICATIONS.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 - [Agent entry point](AGENTS.md) — Shortwav Labs workflow and constraints.
 
 ## Project direction
 
-AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality, AUTO GAIN, bypass and ten factory presets. The plain native JUCE editor is a test path; the Blender-modelled production interface (P2) comes next.
+AU and VST3 on macOS (Apple Silicon), VST3 on Windows and Linux (x86-64); stereo textures from guitar or other audio sources. Twelve physical-style knobs, Freeze, Seed/Tap, quality, AUTO GAIN, bypass and ten factory presets. The production editor is a WebView showing the Blender-modelled pedal lit in real time (three.js), with input calibration, an input meter, output trim, user presets and camera views. A build without the pedal's asset shows the flat public editor; the plain native JUCE editor remains a diagnostic path.
 
 The upstream project is [pichenettes/eurorack](https://github.com/pichenettes/eurorack/tree/master/beads). FRACTURE is an independent adaptation and is not affiliated with or endorsed by the original manufacturer.
 

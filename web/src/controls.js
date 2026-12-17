@@ -74,7 +74,7 @@ function continuous(control, binding, texts, ui) {
   });
   texts.subscribe(control.parameter_id, (t) => {
     e.setAttribute('aria-valuetext', t);
-    e.title = `${control.label}: ${t}`;
+    e.dataset.tip = `${control.label}: ${t}`;
   });
   return e;
 }
@@ -92,7 +92,7 @@ function toggle(control, binding, texts, ui) {
     e.dataset.on = String(isOn(v));
     ui.onVisual(control, v);
   });
-  texts.subscribe(control.parameter_id, (t) => { e.title = `${control.label}: ${isOn(binding.value) ? 'ON' : 'OFF'} (${t})`; });
+  texts.subscribe(control.parameter_id, (t) => { e.dataset.tip = `${control.label}: ${isOn(binding.value) ? 'ON' : 'OFF'} (${t})`; });
   return e;
 }
 
@@ -112,16 +112,16 @@ function modeButton(control, binding, ui) {
   binding.subscribe((v) => {
     const name = QUALITY[index(v)];
     e.setAttribute('aria-label', `Mode: ${name}`);
-    e.title = `MODE: ${name} (press for the next)`;
+    e.dataset.tip = `MODE: ${name}`;  // the mode in words, not only the LED's colour
     ui.onVisual(control, v);
-    ui.onMode(name, index(v));
   });
   return e;
 }
 
 function seedButton(control, binding, call, ui) {
   const e = element(control, 'button', 'Seed / Tap');
-  e.title = 'SEED / TAP: hold to re-seed; hold 4 s to lock continuous mode';
+  e.dataset.tip = 'SEED / TAP: hold to re-seed';
+  e.setAttribute('aria-description', 'Hold to re-seed; hold 4 seconds to lock continuous mode.');
   let held = false;
   const press = (down) => {
     if (held === down) return;
@@ -149,7 +149,7 @@ function bypassSwitch(control, binding, ui) {
   binding.subscribe((v) => {
     const bypassed = v > 0.5;
     e.setAttribute('aria-pressed', String(bypassed));
-    e.title = bypassed ? 'BYPASS: bypassed (press to engage)' : 'BYPASS: engaged (press to bypass)';
+    e.dataset.tip = bypassed ? 'BYPASS: bypassed (press to engage)' : 'BYPASS: engaged (press to bypass)';
     ui.onVisual(control, v);
   });
   return e;
@@ -158,7 +158,7 @@ function bypassSwitch(control, binding, ui) {
 function action(control, call, ui) {
   const step = control.action === 'preset_prev' ? -1 : 1;
   const e = element(control, 'button', step < 0 ? 'Previous preset' : 'Next preset');
-  e.title = step < 0 ? 'Previous preset' : 'Next preset';
+  e.dataset.tip = step < 0 ? 'Previous preset' : 'Next preset';
   const go = () => { ui.onPress(control, true); call.preset('step', step).finally(() => ui.onPress(control, false)); };
   e.addEventListener('click', go);
   e.addEventListener('keydown', (ev) => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); go(); } });

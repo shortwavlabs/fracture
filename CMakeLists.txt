@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the build runs on")
 
-project(FRACTURE VERSION 0.4.2 LANGUAGES C CXX)
+project(FRACTURE VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -232,6 +232,7 @@ if(FRACTURE_BUILD_PLUGIN)
             COMMAND ${FRACTURE_NODE} ${FRACTURE_WEB}/build.mjs --out ${FRACTURE_WEB_DIST} ${FRACTURE_WEB_ARGS}
             DEPENDS ${FRACTURE_WEB}/build.mjs ${FRACTURE_WEB}/index.html ${FRACTURE_WEB}/style.css
                     ${FRACTURE_WEB}/fonts/Doto-Medium.ttf ${FRACTURE_WEB}/fonts/Doto-OFL.txt ${FRACTURE_WEB_SOURCES}
+                    ${FRACTURE_WEB}/assets/shortwav-labs-logo.svg
                     ${FRACTURE_WEB}/node_modules/.package-lock.json
                     ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p2-mapping-v03.json
                     ${CMAKE_CURRENT_SOURCE_DIR}/docs/design/p3-layout.json

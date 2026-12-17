@@ -1,6 +1,39 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
 
+## Status (2026-12-17): P4 approved; P5, release engineering, in progress
+
+The owner auditioned candidate **0.5.0-p4** in Logic Pro and approved it on 2026-12-17: "I have auditioned and
+approved FRACTURE 0.5.0 in Logic Pro." ([P4-AUDITION-CHECKLIST.md](P4-AUDITION-CHECKLIST.md), Outcome). P4 is
+consolidated in `main` through PR [#8](https://github.com/shortwavlabs/fracture/pull/8); the candidate was not rebuilt
+for it, and its archived bytes (AU tree `59e1ffd1…`, VST3 tree `14b8a411…`) stay the rollback reference
+([approval record](../ops/releases/0.5.0-p4/APPROVAL.md)). The branding wording is final ([BRANDING.md](../BRANDING.md));
+no software licence was adopted.
+
+| Milestone | State |
+|---|---|
+| P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
+| **P5, release engineering** | **In progress:** cross-platform release builds with the production editor, signing and notarization, packaging, qualification on each platform, the licensing review; it stops before publication for the owner's approval |
+| P6, product launch | Not started |
+| P7, postmortem and standardization | Not started |
+
+## Status (2026-12-16): P4 candidate 0.5.0-p4 installed for the owner's audition (approved 2026-12-17)
+
+Candidate **0.5.0-p4** ([manifest](../ops/releases/0.5.0-p4/manifest.json), draft PR
+[#8](https://github.com/shortwavlabs/fracture/pull/8)) is the P4 production editor UX: the header (calibration, input
+meter with OVER, output trim), the preset footer, tooltips, the Shortwav Labs symbol, four camera views and free
+rotation, with no frames drawn while idle. The editor changes only: no file under `src/` differs from 0.4.2-p3-glb.
+On the owner's approval it was **installed on 2026-12-16** (the AU only, the archived bytes, tree `59e1ffd1…`;
+auval passed, version 0.5.0, the 19 parameters as in 0.4.2: [auval record](evidence/auval-p4-0.5.0.txt)) for the
+owner's audition in Logic Pro ([P4-AUDITION-CHECKLIST.md](P4-AUDITION-CHECKLIST.md), with the rollback to
+0.4.2-p3-glb). On that date it was not yet approved for merging or release. The branding wording ([BRANDING.md](../BRANDING.md) and its
+sentence in [LICENSING.md](LICENSING.md)) is accepted in principle: its draft marker is removed at the final P4
+consolidation, and no software licence is changed or adopted in this milestone.
+
+| Item | Owner audition | Automated verification |
+|---|---|---|
+| P4 editor UX (0.5.0-p4) | Approved, 2026-12-17 | `ctest` 5 of 5; pluginval strictness 10 on the VST3 (macOS arm64, with the private asset); the editor in a WKWebView test harness, not a DAW. auval on the installed AU. CI (run 49721586512) builds and validates the **public flat editor only** on macOS, Windows and Linux |
+
 ## Status (2026-12-15): P3 approved; P4, the production UX, is next
 
 The production interface is a JUCE WebView editor showing the pedal as a PBR GLB lit in real time (three.js).
@@ -50,6 +83,25 @@ outbound licence (AGPL-3.0-only proposed, [LICENSING.md](LICENSING.md)), and an
 independent off-device backup (the local archive is on the same disk, a risk the owner
 accepted for this milestone).
 
+## Next milestones (recorded 2026-12-16)
+
+Recorded on the owner's instruction; none is implemented before its own authorization. P5 was authorized and
+started on 2026-12-17.
+
+- **P5, release engineering:** cross-platform production builds in GitHub Actions; signing, notarization and
+  distribution packaging; validation of the actual GLB editor on the supported platforms (CI validates only the public
+  flat editor today); a software and asset licensing review; documentation and repository hygiene; a verified
+  production backup.
+- **P6, product launch:** FRACTURE stays free, with no activation, DRM or minimum payment, and the same functionality
+  for everyone. Distribution, the product's pages, demonstrations and an announcement; final distribution and download
+  verification.
+- **P7, postmortem and standardization:** this project's methods made reusable (agent skills, Blender components, a
+  plug-in repository template, release automation) and a technical write-up.
+
+The Blender master and the private production assets are not published separately without the owner's explicit
+authorization; the P5 licensing review takes up [LICENSING.md](LICENSING.md)'s plan to publish the Blender master
+under that condition.
+
 ## Outstanding items, for later milestones
 
 Recorded, not being worked on. Each needs its own authorization and, where noted, a
@@ -67,8 +119,8 @@ timebox.
 7. The narrow feedback step at short delays.
 8. The remaining arm64 / x86-64 render differences.
 9. Host preset management: the host program list and user presets.
-10. The Blender/JUCE production interface: P2 and P3 done (see the status above); P4 is its production UX.
-11. Release packaging, signing and distribution (P4–P5). Today's bundles carry only the
+10. The Blender/JUCE production interface: P2, P3 and its production UX, P4, done (see the status above).
+11. Release packaging, signing and distribution (P5). Today's bundles carry only the
     linker's ad-hoc signature and fail `codesign --verify --strict`
     ([consolidation record](evidence/consolidation-main.md)).
 
@@ -76,6 +128,8 @@ The technical background for items 3–8 is in
 [DSP-BEHAVIOR.md](DSP-BEHAVIOR.md#unresolved-questions-together).
 
 ## Christmas release
+The plan as written on 2026-12-13; its P4 and P5 release steps are now P5 and P6 (above).
+
 | Dates | Gate |
 |---|---|
 | Dec 14–16 | **Done 2026-12-13, approved.** P1: cross-platform builds and CI (macOS AU/VST3, Windows VST3, Linux VST3; no Standalone), AUTO GAIN and upstream input conditioning, all quality modes and rates 44.1–192 kHz, RT and host findings, tap/delay, full controls/state; a new macOS audition candidate; tests before UI |

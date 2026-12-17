@@ -1,11 +1,11 @@
 // The 3D pedal: the private PBR GLB (docs/P3-ASSETS.md) lit and drawn in three.js behind the page's controls.
 // The DOM controls stay the pointer and focus targets, placed by p3-layout.json; this module only draws.
 //
-// Genuine geometry and materials, lit by rig.js as the V03-final master is lit: nothing is pre-rendered. The camera is
-// the master's front camera and never moves here (orbit and the other cameras are the QA harness's, tools/glb/harness).
+// Genuine geometry and materials, lit by rig.js as the V03-final master is lit: nothing is pre-rendered. The default
+// camera is the master's front camera; the ¾ views and the rotation (P4.2) move the camera, never the pedal or the rig.
 // Every pose is absolute (the exported rest pose is the default; a value sets the angle), so automation cannot drift it.
 // Draws on demand: one frame per change, a loop only while a switch or a button travels, nothing while idle.
-import { OrthographicCamera } from 'three';
+import { Box3, OrthographicCamera, PerspectiveCamera, Spherical, Vector3, WebGLRenderTarget } from 'three';
 import { createRig } from './rig.js';
 import { QUALITY } from './controls.js';
 import { drawDisplay, fontReady } from './display.js';
@@ -15,6 +15,28 @@ const ASSETS = { glb: 'fracture_pbr_opt.glb', hdri: 'studio_small_09_2k.hdr', pl
 const BYPASS_RED = [255, 20, 12], TOGGLE_MS = 70, PRESS_MS = 45;
 const TEXELS_PER_MM = 64, GLOW_MM = 0.6, LIFT = 1e-5;      // the preset display's texture
 const rad = (d) => d * Math.PI / 180;
+// The ¾ views: the master's ¾ cameras (tools/glb/harness/cameras.json) with a narrower lens (P4.0, approved for P4.2),
+// each moved across its view so the pedal sits centred in the frame. Editor presets only: the GLB and the Blender
+// cameras are untouched. glTF metres; up +Y.
+const VIEWS = {
+  'Right ¾': { fov: 21.09, at: [0.22071, 0.43874, 0.184], target: [0.01008, 0.0311, 0.00726] },
+  'Left ¾': { fov: 20.90, at: [-0.23032, 0.44329, 0.14173], target: [-0.01178, 0.03089, 0.00517] },
+  'Rear ¾': { fov: 20.90, at: [0.17963, 0.3917, -0.29062], target: [0.00733, 0.02872, -0.01494] },
+};
+// Rotation: at most 60° from vertical, the camera at least 30° above the plate (the owner's P4.2 review; P4.0 proposed
+// 70°, and with the fit Rear ¾ at 70° showed past the 2 m ground in one corner).
+const POLAR = [rad(0.6), rad(60)];
+// During a rotation the frame widens just enough to keep the whole pedal inside the window's sides and clear of the
+// header's and footer's bands (style.css: 1.4 + 9 mm of the 140 mm frame); never narrower than the view's own framing.
+const FIT = { side: 0.95, band: 1 - 10.4 / 70 };      // NDC
+
+// Convex hull of 2D points (monotone chain), counter-clockwise in screen space.
+function hull(p) {
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts) => { const h = []; for (const q of pts) { while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  return [...half(p), ...half(p.slice().reverse())];
+}
 
 export async function createPedal(stage, mapping, layout, urls = ASSETS) {
   const canvas = Object.assign(document.createElement('canvas'), { className: 'pedal' });
@@ -34,9 +56,25 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
   camera.up.set(0, 0, -1);
   camera.lookAt(cx, 0.034, -cy);
 
+  // Views. Choosing Front puts this camera back exactly as above. One perspective camera serves every ¾ view and its
+  // rotation: three.js keeps a transmission target (the glass) per camera, the size of the canvas, so the inactive
+  // camera's is released (passes) and the editor never holds two.
+  const FRONT = { position: camera.position.clone(), up: camera.up.clone(), target: new Vector3(cx, 0.034, -cy) };
+  const persp = new PerspectiveCamera(21, 1, 0.05, 3);
+  const target = FRONT.target.clone(), passes = new Map(), setSize = WebGLRenderTarget.prototype.setSize;
+  let active = camera, viewName = 'Front', home = true, size = 1;
+  const render = () => {
+    if (passes.has(active)) { renderer.render(scene, active); return; }
+    const cam = active;      // three.js sizes the camera's transmission target at each frame: note it, once
+    WebGLRenderTarget.prototype.setSize = function (...a) { if (this.samples > 0 && this.texture.generateMipmaps) passes.set(cam, this); return setSize.apply(this, a); };
+    try { renderer.render(scene, cam); } finally { WebGLRenderTarget.prototype.setSize = setSize; }
+    if (!passes.has(cam)) passes.set(cam, null);
+  };
+
   // Coalesced drawing. The shadow maps are redrawn only when a part moved.
   const tweens = new Map();       // node -> { set(k), from, to, t0, ms, down, then }
-  let pending = 0, dirty = true, state = 'ready';
+  let pending = 0, dirty = true, state = 'ready', firstFrame;
+  const rendered = new Promise((resolve) => { firstFrame = resolve; });      // the first frame actually drawn (main.js)
   const draw = (now = performance.now()) => {
     pending = 0;
     if (state !== 'ready') return;
@@ -47,7 +85,8 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
       if (k === 1) { tweens.delete(node); t.then?.(); }
     }
     if (moved) renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
+    render();
+    if (rig.stats.firstFrameAt === undefined) { rig.stats.firstFrameAt = performance.now(); firstFrame(); }
     if (tweens.size) pending ||= requestAnimationFrame(draw);
   };
   const invalidate = (moved = true) => { dirty ||= moved; if (state === 'ready') pending ||= requestAnimationFrame(draw); };
@@ -92,6 +131,26 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
   lit.renderOrder = 1; lit.castShadow = lit.receiveShadow = false;
   lattice.add(lit);
 
+  // Hit regions follow the camera: each control's GLB hit proxy (HIT_*, hidden), projected; and the display's lit plane,
+  // for its tooltip.
+  const hits = new Map(mapping.controls.map((c) => [c.hit, pedal.getObjectByName(c.hit)]));
+  for (const [name, mesh] of hits) if (!mesh?.geometry) throw new Error(`the pedal asset has no hit proxy ${name}`);
+  hits.set('display', lit);
+  const p = new Vector3(), sph = new Spherical(), offset = new Vector3();
+
+  // The pedal's extent for the frame's fit: the corners of each visible part's box (a little generous on round parts).
+  const corners = [], box = new Box3();
+  pedal.traverse((o) => { if (o.isMesh && o.visible && !o.name.startsWith('HIT_')) { box.setFromObject(o);
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new Vector3(x, y, z)); } });
+  const extent = () => {      // NDC at zoom 1: the widest x, the highest and the lowest y
+    active.updateMatrixWorld();
+    let x = 0, top = 0, bottom = 0;
+    for (const c of corners) { p.copy(c).project(active); x = Math.max(x, Math.abs(p.x)); top = Math.max(top, p.y); bottom = Math.max(bottom, -p.y); }
+    return { x: x / active.zoom, top: top / active.zoom, bottom: bottom / active.zoom };
+  };
+  const limitsOf = (e) => ({ x: Math.max(FIT.side, e.x), top: Math.max(FIT.band, e.top), bottom: Math.max(FIT.band, e.bottom) });
+  let limits = limitsOf(extent());      // the view's: its own framing where it already reaches further than FIT
+
   const tLook = performance.now();
   rig.lookdev();      // the studio, the key lights and the reflection probes
   rig.stats.lookdevMs = Math.round(performance.now() - tLook);      // of which rig.stats.probeMs is the probes
@@ -117,7 +176,59 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
   };
 
   return {
-    canvas, rig, camera, tweens, draw,      // rig, camera, tweens and draw: for the editor harness's measurements only
+    canvas, rig, camera, persp, tweens, draw,      // rig, the cameras, tweens and draw: for the editor harness's measurements only
+    rendered,
+    get active() { return active; },
+    get target() { return target; },
+    // The camera: at a named view exactly (home), or rotated from it.
+    view(name) {
+      const v = VIEWS[name], next = v ? persp : camera;
+      if (v) {
+        persp.fov = v.fov; persp.position.fromArray(v.at); target.fromArray(v.target);
+        const d = persp.position.distanceTo(target);
+        persp.near = Math.max(0.05, d - 0.25); persp.far = d + 2.5; persp.zoom = 1; persp.updateProjectionMatrix();
+        persp.up.set(0, 1, 0); persp.lookAt(target);
+      } else {
+        camera.position.copy(FRONT.position); camera.up.copy(FRONT.up); target.copy(FRONT.target); camera.lookAt(target);
+        camera.zoom = 1; camera.updateProjectionMatrix();
+      }
+      if (next !== active) { passes.get(active)?.dispose(); active = next; }      // three.js allocates it again if used
+      limits = limitsOf(extent());
+      viewName = v ? name : 'Front'; home = true;
+      invalidate(false);
+    },
+    // Rotation about the view's target, by angles in radians (OrbitControls' convention); from Front the camera stays
+    // orthographic, so a rotation starts without a change of projection. The distance never changes; the frame widens
+    // only as the fit needs (FIT), and the view's own framing returns with the view.
+    orbit(dTheta, dPhi) {
+      sph.setFromVector3(offset.subVectors(active.position, target));
+      sph.theta += dTheta; sph.phi = Math.min(POLAR[1], Math.max(POLAR[0], sph.phi + dPhi));
+      active.position.copy(target).add(offset.setFromSpherical(sph));
+      active.up.set(0, 1, 0); active.lookAt(target);
+      const e = extent();
+      active.zoom = Math.min(1, limits.x / e.x, limits.top / e.top, limits.bottom / e.bottom); active.updateProjectionMatrix();
+      home = false;
+      invalidate(false);
+    },
+    get viewName() { return viewName; },
+    get home() { return home; },
+    isFront() { return home && viewName === 'Front'; },
+    // Each hit region on the canvas (CSS px): its convex outline, and its mean depth (NDC z, larger = farther).
+    silhouettes() {
+      active.updateMatrixWorld();      // project() uses the camera's inverse, which three.js otherwise updates only when it draws
+      const out = new Map();
+      for (const [name, mesh] of hits) {
+        mesh.updateWorldMatrix(true, false);
+        const pos = mesh.geometry.attributes.position, pts = [];
+        let z = 0;
+        for (let i = 0; i < pos.count; i++) {
+          p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).project(active);
+          pts.push([(p.x + 1) / 2 * size, (1 - p.y) / 2 * size]); z += p.z;
+        }
+        out.set(name, { outline: hull(pts), depth: z / pos.count });
+      }
+      return out;
+    },
     // Visual state for one control's normalised value (the binding's subscriber).
     visual(c, v) {
       const n = node(c);
@@ -136,6 +247,7 @@ export async function createPedal(stage, mapping, layout, urls = ASSETS) {
     // The preset name, lit on the display (display.js truncates a long one).
     display(name) { drawDots(name); dotsMap.needsUpdate = true; invalidate(false); },
     resize(px) {
+      size = px;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(px, px);
       if (pending) cancelAnimationFrame(pending);

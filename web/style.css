@@ -11,6 +11,10 @@
   --dim: #8a929a;
   --chrome: rgba(14, 15, 17, 0.86);
   --accent: #e8b04a;
+  --field: #1b1d21;
+  --edge: #3d424b;
+  --ok: #6fbf73;
+  --hot: #e05a47;
   color-scheme: dark;
 }
 
@@ -19,32 +23,97 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0f11; col
              font: 12px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
              user-select: none; -webkit-user-select: none; }
 
-#stage { position: absolute; inset: 0; }
+#stage { position: absolute; inset: 0; isolation: isolate; }  /* the hit regions' depth order stays under the chrome */
+body:not(.flat) #stage { cursor: grab; }  /* the background rotates the pedal */
+body.orbiting * { cursor: grabbing !important; }
 
-/* Chrome sits in the frame's margins above and below the enclosure. */
-#header, #footer { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
-                   gap: 8px; padding: 0 calc(2.5 * var(--mm)); z-index: 2; }
+/* Chrome sits in the frame's margins above and below the enclosure, on the backdrop itself: no bars. Each item is a
+   dark field (labels dim, values light, numbers tabular), so it stays legible over any part of the backdrop. */
+#header, #footer { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 5px;
+                   padding: 0 calc(2.5 * var(--mm)); z-index: 2; white-space: nowrap; }
 #header { top: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
 #footer { bottom: calc(1.4 * var(--mm)); height: calc(9 * var(--mm)); }
-.group { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.mode-text { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Header: logo and input | views | output, nothing ever shrinking. Up to 840 px: the views halfway between the input
+   and the output. At 980 px: the views on the pedal's centre line (840 px has no room for that beside the logo). */
+#header > *, #header .group > * { flex: none; }
+#header > .views, #header > :last-child { margin-left: auto; }
+@media (min-width: 900px) {
+  #header { display: grid; grid-template-columns: 1fr auto 1fr; }
+  #header > :first-child { justify-self: start; }
+  #header > .views { justify-self: center; margin-left: 0; }
+  #header > :last-child { grid-column: 3; justify-self: end; margin-left: 0; }  /* also on the flat page: no views */
+}
+#footer > :last-child { margin-left: auto; }
+.group { display: flex; align-items: center; gap: 5px; min-width: 0; }
+/* The maker's symbol, 26 px wide in its own proportions (898 x 844), centred on the fields. Its own light colour over
+   the dark page until the pedal's first frame, then black over the backdrop; light on the flat page. Only the colour
+   changes: no layout, no repaint of anything else. */
+.logo { display: block; flex: none; width: 26px; height: 24.44px; margin: 0 5px 0 1px; }
+.logo path { fill: #000; transition: fill 300ms ease; }
+body.awaiting-pedal .logo path, body.flat .logo path { fill: #eeeae1; }
+@media (prefers-reduced-motion: reduce) { .logo path { transition: none; } }
+body.flat .views { display: none; }  /* no camera on the flat page */
 
-select, button, input { font: inherit; color: var(--ink); background: #1b1d21; border: 1px solid #353941; border-radius: 4px;
-                        height: 24px; padding: 0 8px; }
-button:disabled { color: #555b62; }
-#presets { width: calc(38 * var(--mm)); min-width: 150px; max-width: 280px; }
-label { color: var(--dim); }
+select, button, input, .field { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge);
+                                border-radius: 4px; height: 24px; padding: 0 7px; }
+button:disabled, select:disabled { color: #626970; }
+.field { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.lab, label { color: var(--dim); }
+#header :focus-visible, #footer :focus-visible, .dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.meter { width: calc(18 * var(--mm)); height: 6px; background: #22252a; border-radius: 3px; overflow: hidden; }
-.meter .fill { height: 100%; background: #6fbf73; transform-origin: left; transform: scaleX(0); }
-.meter.hot .fill { background: #e05a47; }
-#header .trim { padding: 4px 8px; border: 1px solid #353941; border-radius: 4px; cursor: ns-resize; white-space: nowrap; }
-.licence { color: var(--accent); }
+/* Selects: the native control without its own chevron, a CSS one in its place (as in the companion products). */
+.pick { position: relative; display: inline-flex; }
+.pick select { appearance: none; -webkit-appearance: none; padding-right: 19px; }
+.pick::after { content: ''; position: absolute; right: 8px; top: calc(50% - 5px); width: 5px; height: 5px; pointer-events: none;
+               border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); transform: rotate(45deg); }
+#presets { width: calc(38 * var(--mm)); min-width: 150px; max-width: 280px; color: transparent; }
+#presets option, #presets optgroup { color: var(--ink); }  /* the menu itself, as before */
+#view { color: transparent; }  /* its selection is drawn over it (chrome.js) */
+#view option { color: var(--ink); }
+#view:disabled + .shown { color: #626970; }  /* as a disabled select (until the 3D pedal is up) */
+/* The selection, drawn over the select so that a long name ends in an ellipsis (a select without its native look clips). */
+.pick .shown { position: absolute; left: 8px; right: 19px; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; }
+.pick .shown span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Calibration: the select inside the field; the reset keeps its place while hidden (at +12.0 dBu). */
+.field.cal { gap: 3px; padding-right: 1px; }
+.field.cal select { height: 22px; padding-left: 0; border: 0; background: transparent; }
+.field.cal label { cursor: default; }
+.reset { width: 22px; padding: 0; font-size: 14px; line-height: 1; }
+.reset:not(:disabled) { color: var(--accent); }
+.field .reset { width: 16px; height: 20px; border: 0; background: transparent; }
+.field .reset:not(.away) { visibility: hidden; }
+.view-reset { width: 24px; }
+
+/* Input meter: a bar from -48 dBu to the interface's full scale, the module's full scale marked; the peak in dBu. */
+.meter .track { position: relative; width: clamp(40px, calc(9 * var(--mm)), 64px); height: 4px; border-radius: 2px; background: #3b4047; overflow: hidden; }
+.meter .fill { position: absolute; inset: 0; background: var(--ok); transform-origin: left; transform: scaleX(0); will-change: transform; }
+.meter .mark { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -1px; background: var(--ink); }
+.meter.over { border-color: var(--hot); }
+.meter.over .fill { background: var(--hot); }
+.meter.over .reading { color: var(--hot); font-weight: 600; }
+
+/* Output trim: one field to drag; the value keeps its width. */
+.field.out { cursor: ns-resize; touch-action: none; }
+.field.out .glyph { color: var(--dim); font-size: 11px; }
+
+/* A value as wide as its widest text (data-w1, data-w2: zero-height rows of one grid column), right-aligned. */
+.sized { display: inline-grid; justify-items: end; }
+.sized::before, .sized::after { content: attr(data-w1); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }  /* bold: OVER */
+.sized::after { content: attr(data-w2); }
+
+/* Value labels and tooltips (tip.js): one at a time, never outside the window, never a target. */
+.tip { position: fixed; left: 0; top: 0; z-index: 30; max-width: min(360px, calc(100vw - 8px)); padding: 4px 7px; pointer-events: none;
+       background: rgba(20, 22, 25, 0.96); border: 1px solid var(--edge); border-radius: 4px; line-height: 1.35; white-space: pre-line; }
+.tip.value { padding: 2px 8px; border-color: var(--accent); border-radius: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Controls: clear over the 3D pedal; drawn on the flat page. */
 .control { position: absolute; z-index: 1; border-radius: 50%; outline: none; cursor: ns-resize; touch-action: none; }
 .control.toggle, .control.momentary, .control.footswitch, .control.action { cursor: pointer; }
 .control:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+/* The same ring in projected views (main.js): the control's outline, over the hit regions, under the tooltips. */
+.focus-ring { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 25; pointer-events: none; }
+.focus-ring polygon { fill: none; stroke: var(--accent); stroke-width: 2px; stroke-linejoin: round; }
 
 .enclosure, .display, .led, .legend { position: absolute; }
 .pedal { position: absolute; left: 0; top: 0; }  /* the 3D pedal: under the controls (z-index 1) */

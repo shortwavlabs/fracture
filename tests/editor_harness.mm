@@ -5,7 +5,9 @@
 //   fracture_editor_harness.app/Contents/MacOS/fracture_editor_harness
 //       [--instances K] [--size 0..3] [--presets <dir>] [--churn | --doomed <s>] [--quit-after <s>]
 //                                                                interactive: close every window to quit (or --quit-after)
+//       [--view <name>[,<name>...] [--view-at <s>]] [--drags <js> [--drags-at <s>]]   interactive, test inputs
 //       --shots <dir> [--settle <ms>] [--name <preset>] [--names] [--set id=v,...] [--tiles] [--look <json>]   one window per size; PNGs; exit
+//               [--cal <dBu>] [--tone <peak>] [--eval-file <js> [--eval-wait <ms>]] [--no-webgl]
 //       --cycles <n>                                                open, load and close an editor n times; then exit
 //       --early <png> [--at <ms>]                                    the loading state, and that it ends; JSON; exit
 //       --loss <dir>                                                 context loss and recovery, four times; JSON lines; exit
@@ -16,7 +18,11 @@
 // out, draws its canvases and sizes its WebGL buffer for it). --name saves and selects a user preset of that name first
 // (a long name shows the display's truncation); --names adds names/<px>_<n>_<r>x.png, the display with each factory
 // preset; --set sets parameters first, as normalised values (0..1), e.g. autoGain=1,mix=0. The page's devicePixelRatio
-// is printed for every pass.
+// is printed for every pass. --cal sets the input calibration (0 dBFS = N dBu) first. --tone feeds the processor a
+// 1 kHz sine of that peak (1 = the host's full scale) through processBlock while the page settles, so the input meter
+// shows what the processor itself measured. --eval-file runs a script in the page after the settle of each pass and
+// waits --eval-wait ms (default 1000: hover delays, the meter's reading); if the script defines globalThis.fractureMeasure, its result is
+// printed as JSON after the snapshot.
 //
 // --churn: the preset list and status change every 1.5 s (see Churn). --doomed <s>: one scripted change, for a
 // deterministic test of a menu that offers a preset deleted while it is open: the last instance saves "Doomed Preset"
@@ -110,8 +116,65 @@ id evaluate (WKWebView* web, NSString* script)
     return [result autorelease];
 }
 
+// A real AppKit mouse event at (x, y) CSS px of the page (outside it too), sent through the window as a mouse would:
+// WebKit sees a trusted event, and a pointer it can capture. Moves (button up) go to the view, as its tracking area does.
+void sendMouse (WKWebView* web, NSEventType type, double x, double y, int clicks = 1)
+{
+    NSWindow* window = [web window];
+    const NSPoint p = [web convertPoint:NSMakePoint (x, [web isFlipped] ? y : [web bounds].size.height - y) toView:nil];
+    NSEvent* e = [NSEvent mouseEventWithType:type location:p modifierFlags:0 timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                windowNumber:[window windowNumber] context:nil eventNumber:0 clickCount:clicks
+                                    pressure:(type == NSEventTypeLeftMouseDown || type == NSEventTypeLeftMouseDragged) ? 1.0f : 0.0f];
+    if (type == NSEventTypeMouseMoved)
+        [web mouseMoved:e];
+    else
+        [window sendEvent:e];
+}
+
+// A real key press (down and up) through the window, to the web view: keyCode and the character it types.
+void sendKey (WKWebView* web, int keyCode, int character)
+{
+    NSWindow* window = [web window];
+    NSString* chars = [NSString stringWithFormat:@"%C", (unichar) character];
+    for (const auto type : { NSEventTypeKeyDown, NSEventTypeKeyUp })
+        if (NSEvent* e = [NSEvent keyEventWithType:type location:NSZeroPoint modifierFlags:0 timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                      windowNumber:[window windowNumber] context:nil characters:chars charactersIgnoringModifiers:chars
+                                         isARepeat:NO keyCode:(unsigned short) keyCode])
+            [window sendEvent:e];
+}
+
+// The host's view of parameter gestures (begin/end), printed as they happen.
+struct GesturePrinter : juce::AudioProcessorParameter::Listener
+{
+    juce::AudioProcessor* processor = nullptr;
+    void parameterValueChanged (int, float) override {}
+    void parameterGestureChanged (int index, bool starting) override
+    {
+        const auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*> (processor->getParameters()[index]);
+        std::printf ("gesture %s %s\n", p != nullptr ? p->paramID.toRawUTF8() : "?", starting ? "begin" : "end");
+        std::fflush (stdout);
+    }
+};
+
 // A test look (rig.js's `look` overrides, JSON) for this page only: stored in the page's session and the page reloaded,
 // as it reloads itself after a lost context. False if the reloaded page did not start.
+// --no-webgl (--shots): WebGL switched off in this web view (WebKit's _webGLEnabled preference, test only) and the page
+// reloaded, so the product's own fallback runs: the 3D pedal cannot start and the page shows the flat editor.
+bool withoutWebGL (FractureWebEditor& editor, WKWebView* web)
+{
+    WKPreferences* prefs = web.configuration.preferences;
+    const SEL set = NSSelectorFromString (@"_setWebGLEnabled:");
+    if (! [prefs respondsToSelector:set])
+        return false;
+    reinterpret_cast<void (*) (id, SEL, BOOL)> ([prefs methodForSelector:set]) (prefs, set, NO);
+    const int before = editor.pageSyncCount();
+    evaluate (web, @"location.reload(); 0");
+    const double start = juce::Time::getMillisecondCounterHiRes();
+    while (editor.pageSyncCount() == before && juce::Time::getMillisecondCounterHiRes() - start < 20000.0)
+        pump (0.02);
+    return editor.pageSyncCount() > before;
+}
+
 bool applyTestLook (FractureWebEditor& editor, WKWebView* web, const juce::String& json)
 {
     if (json.isEmpty())
@@ -223,6 +286,26 @@ juce::String option (const juce::StringArray& args, const char* name, const juce
 }
 } // namespace
 
+// --tone: a 1 kHz sine of peak `amplitude` into the processor, a 10 ms block per timer tick, whenever the run loop
+// turns (snapshots included).
+struct Tone final : juce::Timer
+{
+    Tone (FractureProcessor& proc, float a) : p (proc), amplitude (a) { p.prepareToPlay (48000.0, 480); startTimer (10); }
+    ~Tone() override { stopTimer(); p.releaseResources(); }
+    void timerCallback() override
+    {
+        buffer.clear();
+        for (int i = 0; i < buffer.getNumSamples(); ++i, ++n)
+            buffer.setSample (0, i, amplitude * (float) std::sin (2.0 * juce::MathConstants<double>::pi * (double) (n % 48) / 48.0));
+        p.processBlock (buffer, midi);
+    }
+    FractureProcessor& p;
+    const float amplitude;
+    juce::AudioBuffer<float> buffer { 2, 480 };
+    juce::MidiBuffer midi;
+    long long n = 0;
+};
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -230,7 +313,7 @@ int main (int argc, char** argv)
     [NSApp activateIgnoringOtherApps:YES];
     juce::StringArray args;
     for (int i = 1; i < argc; ++i)
-        args.add (argv[i]);
+        args.add (juce::String::fromUTF8 (argv[i]));  // not String (const char*), which reads bytes as ASCII: "Right ¾"
 
     auto presets = juce::File (option (args, "--presets"));
     if (presets == juce::File())
@@ -472,6 +555,9 @@ int main (int argc, char** argv)
         const juce::File dir (shots);
         dir.createDirectory();
         const double settle = option (args, "--settle", "2000").getIntValue() / 1000.0;
+        const auto script = juce::File::getCurrentWorkingDirectory().getChildFile (option (args, "--eval-file"));
+        NSString* const setup = option (args, "--eval-file").isEmpty() ? nil
+                              : [NSString stringWithUTF8String:script.loadFileAsString().toRawUTF8()];
         // The display's bezel, mm on the panel -> points (the page's own mapping: p3-layout.json's camera).
         const auto layout = juce::JSON::parse (juce::File (FRACTURE_DESIGN_DIR).getChildFile ("p3-layout.json"));
         const auto* bezel = layout["display"]["bezel"].getArray();
@@ -492,6 +578,11 @@ int main (int argc, char** argv)
                     return std::printf ("--set: no parameter in %s\n", pair.toRawUTF8()), 1;
                 prm->setValueNotifyingHost (pair.fromFirstOccurrenceOf ("=", false, false).getFloatValue());
             }
+            if (const auto cal = option (args, "--cal"); cal.isNotEmpty())
+                p.setInputCalibrationDbu (cal.getFloatValue());
+            std::unique_ptr<Tone> tone;
+            if (const auto a = option (args, "--tone"); a.isNotEmpty())
+                tone = std::make_unique<Tone> (p, a.getFloatValue());
             auto* editor = new FractureWebEditor (p);
             auto window = std::make_unique<Window> ("FRACTURE " + juce::String (size), editor, [] {});
             window->centreWithSize (window->getWidth(), window->getHeight());
@@ -499,7 +590,8 @@ int main (int argc, char** argv)
             const double start = juce::Time::getMillisecondCounterHiRes();
             while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
                 pump (0.05);
-            const bool started = editor->pageSyncCount() > 0 && applyTestLook (*editor, findWebView (*editor), option (args, "--look"));
+            const bool started = editor->pageSyncCount() > 0 && applyTestLook (*editor, findWebView (*editor), option (args, "--look"))
+                              && (! args.contains ("--no-webgl") || withoutWebGL (*editor, findWebView (*editor)));
             pump (settle);
             const int px = editor->getWidth();
             const double k = px / span;
@@ -517,8 +609,17 @@ int main (int argc, char** argv)
                     ok = overrideScale (web, forced);
                     pump (settle);
                 }
+                if (setup != nil)
+                {
+                    evaluate (web, setup);
+                    pump (option (args, "--eval-wait", "1000").getIntValue() / 1000.0);
+                }
                 const double ratio = pageRatio (web);
                 const auto tag = juce::String (juce::roundToInt (ratio)) + "x";
+                if (setup != nil)  // the page as the snapshot shows it
+                    if (const id m = evaluate (web, @"globalThis.fractureMeasure ? JSON.stringify(globalThis.fractureMeasure()) : ''");
+                        [m isKindOfClass:[NSString class]] && [m length] > 0)
+                        std::printf ("measure %d px %s: %s\n", px, tag.toRawUTF8(), [m UTF8String]);
                 ok = ok && ratio > 0 && snapshot (web, px, dir.getChildFile ("editor_" + juce::String (px) + "_" + tag + ".png"));
                 if (args.contains ("--tiles") && forced == 0.0 && size == FractureProcessor::kNumEditorSizes - 1)
                 {
@@ -582,6 +683,100 @@ int main (int argc, char** argv)
             const auto o = processors.back()->deleteUserPreset ("Doomed Preset");
             std::printf ("DELETED \"Doomed Preset\": %s\n", o.ok() ? "yes" : o.error.toRawUTF8());
             std::fflush (stdout);
+        });
+    }
+    // Camera views for every editor (P4.2's memory check), --view-at seconds after opening (the 3D pedal must be up):
+    // "Right ¾" or a sequence "Right ¾,Front", each view drawn before the next.
+    if (const auto view = option (args, "--view"); view.isNotEmpty())
+        juce::Timer::callAfterDelay (option (args, "--view-at", "6").getIntValue() * 1000, [&windows, view] {
+            juce::Array<juce::var> names;
+            for (const auto& n : juce::StringArray::fromTokens (view, ",", ""))
+                names.add (n.trim());
+            const auto script = "(() => { if (!globalThis.fractureCamera) return 'no 3D pedal'; const names = " + juce::JSON::toString (juce::var (names), true)
+                              + "; const step = (i) => { fractureCamera.view(names[i]); if (i + 1 < names.length)"
+                                " requestAnimationFrame(() => requestAnimationFrame(() => step(i + 1))); }; step(0); return names.join(' > '); })()";
+            for (auto& w : windows)
+            {
+                const id r = evaluate (findWebView (*w->getContentComponent()), [NSString stringWithUTF8String:script.toRawUTF8()]);
+                std::printf ("view: %s\n", [[r description] UTF8String]);
+            }
+            std::fflush (stdout);
+            juce::Timer::callAfterDelay (2000, [&windows] {  // the view each editor shows once the sequence has run
+                for (auto& w : windows)
+                {
+                    const id r = evaluate (findWebView (*w->getContentComponent()), @"globalThis.fracturePedal ? fracturePedal.viewName : 'none'");
+                    std::printf ("view shown: %s\n", [[r description] UTF8String]);
+                }
+                std::fflush (stdout);
+            });
+        });
+    // Real mouse gestures in the first editor (P4.2), --drags-at seconds after opening. The script defines dragStep(i):
+    // {kind, path: [[x, y], ...]} in CSS px of the page, or null to end; kind "full" (press, drag, release), "down"
+    // (press, drag, held), "up" (drag, release: continues a held one), "move" (button up), "dblclick", "key" (path:
+    // [[keyCode, character], ...]) or "snap" (a PNG of the page to step.file); and dragProbe(i), whose JSON is printed
+    // 400 ms after each step. Events are step.ms (default 16) apart. The host's parameter gestures are printed as they happen.
+    static GesturePrinter gestures;
+    if (const auto drags = option (args, "--drags"); drags.isNotEmpty())
+    {
+        gestures.processor = processors.front().get();
+        for (auto* p : gestures.processor->getParameters())
+            p->addListener (&gestures);
+        juce::Timer::callAfterDelay (option (args, "--drags-at", "8").getIntValue() * 1000, [&windows, drags] {
+            WKWebView* web = findWebView (*windows.front()->getContentComponent());
+            [[web window] makeKeyAndOrderFront:nil];
+            [[web window] makeFirstResponder:web];
+            evaluate (web, [NSString stringWithUTF8String:juce::File (drags).loadFileAsString().toRawUTF8()]);
+            auto run = std::make_shared<std::function<void (int)>>();  // ponytail: keeps itself alive; a test that quits
+            *run = [web, run] (int i) {
+                const auto step = juce::JSON::parse (juce::String::fromUTF8 ([[evaluate (web, [NSString stringWithFormat:@"JSON.stringify(dragStep(%d))", i]) description] UTF8String]));
+                const auto* path = step["path"].getArray();
+                if (path == nullptr || path->isEmpty())
+                {
+                    std::printf ("drags: done\n");
+                    std::fflush (stdout);
+                    return;
+                }
+                const auto kind = step["kind"].toString();
+                if (kind == "snap")
+                    std::printf ("snap: %s\n", snapshot (web, [web bounds].size.width, juce::File (step["file"].toString())) ? "written" : "FAILED");
+                std::vector<std::tuple<NSEventType, double, double, int>> events;
+                const auto n = path->size();
+                for (int k = 0; k < n; ++k)
+                {
+                    const double x = (*path)[k][0], y = (*path)[k][1];
+                    if (kind == "snap")
+                        break;
+                    if (kind == "key")
+                        events.emplace_back (NSEventTypeKeyDown, x, y, 0);  // keyCode, character
+                    else if (kind == "move")
+                        events.emplace_back (NSEventTypeMouseMoved, x, y, 0);
+                    else if (kind == "dblclick")
+                        for (int c = 1; c <= 2; ++c)
+                        {
+                            events.emplace_back (NSEventTypeLeftMouseDown, x, y, c);
+                            events.emplace_back (NSEventTypeLeftMouseUp, x, y, c);
+                        }
+                    else
+                        events.emplace_back (k == 0 && kind != "up" ? NSEventTypeLeftMouseDown
+                                             : k == n - 1 && kind != "down" ? NSEventTypeLeftMouseUp
+                                                                            : NSEventTypeLeftMouseDragged, x, y, 1);
+                }
+                const int ms = step.getProperty ("ms", 16);
+                for (size_t k = 0; k < events.size(); ++k)
+                    juce::Timer::callAfterDelay ((int) k * ms, [web, e = events[k]] {
+                        if (std::get<0> (e) == NSEventTypeKeyDown)
+                            sendKey (web, (int) std::get<1> (e), (int) std::get<2> (e));
+                        else
+                            sendMouse (web, std::get<0> (e), std::get<1> (e), std::get<2> (e), std::get<3> (e));
+                    });
+                juce::Timer::callAfterDelay ((int) events.size() * ms + 400, [web, run, i] {
+                    const id r = evaluate (web, [NSString stringWithFormat:@"JSON.stringify(dragProbe(%d))", i]);
+                    std::printf ("drag %d: %s\n", i, [[r description] UTF8String]);
+                    std::fflush (stdout);
+                    (*run) (i + 1);
+                });
+            };
+            (*run) (0);
         });
     }
     if (const auto quit = option (args, "--quit-after"); quit.isNotEmpty())
