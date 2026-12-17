@@ -8,6 +8,18 @@ The pedal is the approved V4 GLB, unchanged. Write a verdict in each Result cell
 What was measured before you, and on what, is summarised at the end ([Measured before the audition](#measured-before-the-audition)).
 None of it was run in Logic or any other host: the audition is the first time the editor runs in a DAW.
 
+## Outcome: approved by the owner, 2026-12-17
+
+The owner auditioned the installed 0.5.0-p4 AU (tree `59e1ffd1…`) in Logic Pro and approved it. Verbatim:
+
+> I have auditioned and approved FRACTURE 0.5.0 in Logic Pro.
+
+Approved: the P4 production editor UX as built from `6a263b4`. The owner gave one verdict for the candidate; the
+Result cells below were not filled one by one. The archived bytes are unchanged (AU tree `59e1ffd1…`, VST3 tree
+`14b8a411…`, checked again on 2026-12-17) and stay the rollback reference; the AU is still installed. Proper signing
+and notarization, packaging, and the production editor on Windows and Linux are P5, release engineering
+([roadmap](ROADMAP.md)). The sections below are kept as written for the audition.
+
 **What is new since 0.4.2:**
 
 - **Header:** the Shortwav Labs symbol; the input calibration ("0 dBFS =") with a reset; an input meter in dBu with
