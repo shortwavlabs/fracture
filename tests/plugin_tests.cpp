@@ -873,23 +873,80 @@ static void testWebEditor()
 }
 #endif
 
-#if FRACTURE_WEB_EDITOR && defined(__APPLE__)
-// The real page in a real WKWebView, in a window: it calls fractureSync only once it
-// has loaded under its CSP, imported JUCE's interop library and found every relay.
+#if FRACTURE_WEB_EDITOR
+// The real page in the platform's real WebView (WKWebView, WebView2, WebKitGTK), in a window: it calls fractureSync
+// only once it has loaded under its CSP, imported JUCE's interop library and found every relay. Then what it shows:
+// a build with the production asset (FRACTURE_EXPECT_PEDAL) must reveal the 3D pedal's first frame, never the flat
+// fallback, so a release build cannot pass with a page that gave up on the pedal; the public build shows the flat page.
 static void testWebPageStarts()
 {
-    std::printf ("web editor page in a window (WKWebView)\n");
+   #if FRACTURE_EXPECT_PEDAL
+    const bool expectPedal = true;
+   #else
+    const bool expectPedal = false;
+   #endif
+    std::printf ("web editor page in a window (the platform's WebView; %s build)\n", expectPedal ? "production" : "public");
+    CHECK (FractureWebEditor::webViewAvailable(), "no WebView on this machine (Windows: the WebView2 runtime)");
+    if (! FractureWebEditor::webViewAvailable())
+        return;
     FractureProcessor p;
     auto editor = std::make_unique<FractureWebEditor> (p);
     editor->setOpaque (true);
     editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar);
     editor->setVisible (true);
-    const double start = juce::Time::getMillisecondCounterHiRes();
-    while (editor->pageSyncCount() == 0 && juce::Time::getMillisecondCounterHiRes() - start < 15000.0)
+    const auto now = [] { return juce::Time::getMillisecondCounterHiRes(); };
+    const double start = now();
+    while (editor->pageSyncCount() == 0 && now() - start < 30000.0)
         pumpMessages (0.05);
-    CHECK (editor->pageSyncCount() > 0, "the page did not start within 15 s (no fractureSync)");
-    std::printf ("  page started: %s, after %.0f ms\n", editor->pageSyncCount() > 0 ? "yes" : "NO",
-                 juce::Time::getMillisecondCounterHiRes() - start);
+    CHECK (editor->pageSyncCount() > 0, "the page did not start within 30 s (no fractureSync)");
+    std::printf ("  page started: %s, after %.0f ms\n", editor->pageSyncCount() > 0 ? "yes" : "NO", now() - start);
+    if (editor->pageSyncCount() == 0)
+        return;
+
+    juce::WebBrowserComponent* browser = nullptr;
+    for (auto* child : editor->getChildren())
+        if ((browser = dynamic_cast<juce::WebBrowserComponent*> (child)) != nullptr)
+            break;
+    CHECK (browser != nullptr, "the editor has no WebBrowserComponent");
+    if (browser == nullptr)
+        return;
+
+    // The page's own state: main.js sets body.flat for the flat page or after a failed pedal, and
+    // fracturePedal.rig.stats.revealedAt when the pedal's first frame is on screen.
+    const juce::String probe = "JSON.stringify({ flat: document.body.classList.contains('flat'),"
+        " revealed: !!(globalThis.fracturePedal && globalThis.fracturePedal.rig.stats.revealedAt),"
+        " webgl2: !!document.createElement('canvas').getContext('webgl2'),"
+        " error: document.getElementById('error').hidden ? '' : document.getElementById('error').textContent })";
+    auto state = std::make_shared<juce::var>();
+    auto pending = std::make_shared<bool> (false);
+    const auto settled = [&] {
+        return state->isObject() && (expectPedal ? (bool) (*state)["revealed"] || (bool) (*state)["flat"] : true);
+    };
+    const double probeStart = now();
+    while (! settled() && now() - probeStart < 90000.0)
+    {
+        if (! *pending)
+        {
+            *pending = true;
+            browser->evaluateJavascript (probe, [state, pending] (juce::WebBrowserComponent::EvaluationResult r) {
+                if (auto* v = r.getResult(); v != nullptr && v->isString())
+                    *state = juce::JSON::parse (v->toString());
+                *pending = false;
+            });
+        }
+        pumpMessages (0.1);
+    }
+    const bool flat = (*state)["flat"], revealed = (*state)["revealed"], webgl2 = (*state)["webgl2"];
+    std::printf ("  WebGL2: %s; page: %s after %.0f ms%s%s\n", state->isObject() ? (webgl2 ? "yes" : "no") : "unknown",
+                 ! state->isObject() ? "NO ANSWER" : revealed ? "3D pedal revealed" : flat ? "flat" : "neither",
+                 now() - probeStart, (*state)["error"].toString().isNotEmpty() ? "; error: " : "",
+                 (*state)["error"].toString().toRawUTF8());
+    if (expectPedal)
+        CHECK (revealed && ! flat, "production build: the 3D pedal was not revealed (%s)", (*state)["error"].toString().toRawUTF8());
+    else
+        CHECK (flat && ! revealed, "public build: the page is not the flat editor");
+    editor = nullptr;
+    pumpMessages (0.2);  // let a late evaluation callback land while its state is still alive
 }
 #endif
 
@@ -1205,7 +1262,7 @@ int main (int argc, char** argv)
 #if FRACTURE_WEB_EDITOR
     testWebEditor();
 #endif
-#if FRACTURE_WEB_EDITOR && defined(__APPLE__)
+#if FRACTURE_WEB_EDITOR
     testWebPageStarts();
 #endif
     testCalibrationAndTrimState();

@@ -1,0 +1,11 @@
+# Weekly updates of the actions pinned by commit SHA in the workflows (release.yml pins every one; the SHA and its
+# tag comment are updated together). Review each like any change to the release workflow.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

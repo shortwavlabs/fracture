@@ -1,0 +1,542 @@
+# FRACTURE release candidates (docs/RELEASE.md). Builds the production editor (the pinned pedal asset) for macOS
+# arm64 (AU, VST3), Windows x86-64 (VST3) and Linux x86-64 (VST3); signs and notarizes on macOS, signs on Windows;
+# packages, installs and validates each package on its runner; and puts the packages, checksums and provenance in a
+# DRAFT GitHub release, visible only to people with write access. It never publishes: publishing the draft (which
+# creates the tag) is the owner's separate decision.
+#
+# Never uploads a package or binary as an Actions artifact: artifacts and logs of this public repository are
+# readable by anyone, and the packages carry the pedal asset. Signing credentials, the asset source and their
+# variables live only in the protected `release` environment (required reviewer, `main` only); `ci.yml`, which runs
+# on pull requests, uses none of them. Every action is pinned to a full commit SHA.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version X.Y.Z, equal to CMakeLists.txt's (no v)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  TAG: v${{ inputs.version }}
+  NODE_VERSION: 24.22.1
+  WEBVIEW2_VERSION: 1.0.3485.44
+  WEBVIEW2_SHA256: bc09150b179246ac90189649b13be8e6b11b3ac200e817e18df106e1f3cf489e
+  PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
+  PLUGINVAL_SHA256_LINUX: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
+  PLUGINVAL_SHA256_MACOS: 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f
+  PLUGINVAL_SHA256_WINDOWS: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab
+
+jobs:
+  preflight:
+    name: Preflight and draft release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # creates the draft release
+      actions: read     # reads ci.yml's result on this commit
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Guards (main, version, licence, CI on this commit, no existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main ]] || fail "release runs only from main (this run: $GITHUB_REF)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version must be X.Y.Z: $VERSION"
+          project="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
+          [[ "$project" == "$VERSION" ]] || fail "CMakeLists.txt says $project, not $VERSION"
+          [[ -f LICENSE ]] || fail "no LICENSE file: FRACTURE's outbound licence is not adopted (docs/LICENSING.md)"
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)"
+          [[ "$passed" -ge 1 ]] || fail "ci.yml has not passed on $GITHUB_SHA"
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")] | length")"
+          [[ "$existing" == 0 ]] || fail "a release or draft for $TAG exists: delete the draft first (a rebuild is a new candidate)"
+          ! git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null || fail "tag $TAG exists"
+      - name: Draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+            -f name="FRACTURE $VERSION (candidate, not published)" -F draft=true \
+            -f body="Release candidate built by $run_url from $GITHUB_SHA. Not published: it waits for the owner's qualification, decision and confirmation (docs/RELEASE.md)." \
+            --jq .id)"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+          echo "Draft release $id for $TAG at $GITHUB_SHA"
+
+  macos:
+    name: macOS arm64 (AU, VST3)
+    needs: preflight
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 120
+    permissions:
+      contents: write   # uploads to the draft release, in the last step
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Credentials and asset source present
+        env:
+          A1: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_BASE64 }}
+          A2: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_PASSWORD }}
+          A3: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_CERT_BASE64 }}
+          A4: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_CERT_PASSWORD }}
+          A5: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          A6: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          A7: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          V1: ${{ vars.APPLE_TEAM_ID }}
+          V2: ${{ vars.MACOS_APPLICATION_SIGNING_IDENTITY }}
+          V3: ${{ vars.MACOS_INSTALLER_SIGNING_IDENTITY }}
+          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V5: ${{ vars.FRACTURE_ASSETS_REF }}
+        run: |
+          missing=0
+          for n in A1 A2 A3 A4 A5 A6 A7 V1 V2 V3 V4 V5; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
+          [[ "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REF must be a full commit SHA"; missing=1; }
+          exit "$missing"
+      - name: Production asset
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          ref: ${{ vars.FRACTURE_ASSETS_REF }}
+          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
+          path: _production-assets
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Build (Release, arm64, macOS 11.0, production asset; CMake refuses unpinned files)
+        run: |
+          set -euo pipefail
+          echo "ASSETS=$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}" >> "$GITHUB_ENV"
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          cmake --build build-release --parallel 4
+          sw_vers; xcodebuild -version; cmake --version | head -1
+      - name: Tests (engine, oracle, P0 reference, state, allocations, the page with the 3D pedal)
+        run: ctest --test-dir build-release --output-on-failure
+      - name: Built bundles (version, identity, arm64, embedded asset)
+        run: |
+          set -euo pipefail
+          for b in AU/FRACTURE.component VST3/FRACTURE.vst3; do
+            python3 scripts/check-release-bundle.py "build-release/Fracture_artefacts/Release/$b" --version "$VERSION" --assets "$ASSETS"
+          done
+      - name: Temporary signing keychain
+        env:
+          APP_P12: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_BASE64 }}
+          APP_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_PASSWORD }}
+          INSTALLER_P12: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_CERT_BASE64 }}
+          INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_INSTALLER_CERT_PASSWORD }}
+          APP_ID: ${{ vars.MACOS_APPLICATION_SIGNING_IDENTITY }}
+          INSTALLER_ID: ${{ vars.MACOS_INSTALLER_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          KC="$RUNNER_TEMP/fracture-signing.keychain-db"; KC_PW="$(openssl rand -hex 24)"
+          printf '%s' "$APP_P12" | base64 --decode -o "$RUNNER_TEMP/app.p12"
+          printf '%s' "$INSTALLER_P12" | base64 --decode -o "$RUNNER_TEMP/installer.p12"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          # No -A (any application could use the keys): tool ACLs, then the partition list non-interactive signing needs.
+          TOOLS=(); for t in codesign security pkgbuild productbuild productsign; do TOOLS+=(-T "/usr/bin/$t"); done
+          security import "$RUNNER_TEMP/app.p12" -k "$KC" -f pkcs12 -P "$APP_P12_PASSWORD" "${TOOLS[@]}"
+          security import "$RUNNER_TEMP/installer.p12" -k "$KC" -f pkcs12 -P "$INSTALLER_P12_PASSWORD" "${TOOLS[@]}"
+          rm -f "$RUNNER_TEMP/app.p12" "$RUNNER_TEMP/installer.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user | xargs security list-keychains -d user -s "$KC"
+          ids="$(security find-identity -v "$KC")"
+          if ! grep -Fq "\"$APP_ID\"" <<< "$ids" || ! grep -Fq "\"$INSTALLER_ID\"" <<< "$ids"; then echo "::error::signing identities not found"; exit 1; fi
+          echo "KEYCHAIN=$KC" >> "$GITHUB_ENV"
+      - name: Sign the bundles and build the signed installer
+        env:
+          APP_ID: ${{ vars.MACOS_APPLICATION_SIGNING_IDENTITY }}
+          INSTALLER_ID: ${{ vars.MACOS_INSTALLER_SIGNING_IDENTITY }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          pkg="$(packaging/macos/package.sh build-release/Fracture_artefacts/Release "$VERSION" dist "$APP_ID" "$INSTALLER_ID" "$KEYCHAIN" | tail -1)"
+          for b in dist/pkgwork/root/Components/FRACTURE.component dist/pkgwork/root/VST3/FRACTURE.vst3; do
+            test "$(codesign --display --verbose=4 "$b" 2>&1 | sed -n 's/^TeamIdentifier=//p')" = "$TEAM_ID"
+            python3 scripts/check-release-bundle.py "$b" --version "$VERSION" --assets "$ASSETS"
+          done
+          echo "PKG=$pkg" >> "$GITHUB_ENV"
+      - name: Notarize, staple, Gatekeeper
+        env:
+          NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$NOTARY_KEY" | base64 --decode -o "$key"; chmod 600 "$key"
+          result="$(xcrun notarytool submit "$PKG" --key "$key" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" --wait --output-format json)"
+          echo "$result"
+          field() { python3 -c 'import json, sys; print(json.loads(sys.argv[1])[sys.argv[2]])' "$result" "$1"; }
+          status="$(field status)"
+          if [[ "$status" != Accepted ]]; then
+            xcrun notarytool log "$(field id)" --key "$key" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER" || true
+            rm -f "$key"; echo "::error::notarization: $status"; exit 1
+          fi
+          rm -f "$key"
+          xcrun stapler staple "$PKG"
+          xcrun stapler validate "$PKG"
+          spctl --assess --type install --verbose "$PKG" 2>&1 | tee dist/spctl.txt
+          grep -q 'source=Notarized Developer ID' dist/spctl.txt
+      - name: Install twice, auval, pluginval (the installed copies)
+        run: |
+          set -euo pipefail
+          presets="$HOME/Library/Application Support/Shortwav Labs/FRACTURE/Presets"
+          mkdir -p "$presets"; echo "release sentinel" > "$presets/release-sentinel.txt"
+          sentinel="$(shasum -a 256 "$presets/release-sentinel.txt")"
+          for pass in install reinstall; do
+            sudo installer -pkg "$PKG" -target /
+            for b in Components/FRACTURE.component VST3/FRACTURE.vst3; do
+              cmp "dist/pkgwork/root/$b/Contents/MacOS/FRACTURE" "/Library/Audio/Plug-Ins/$b/Contents/MacOS/FRACTURE"
+              codesign --verify --strict "/Library/Audio/Plug-Ins/$b"
+            done
+            test "$(shasum -a 256 "$presets/release-sentinel.txt")" = "$sentinel"
+            echo "$pass: installed binaries equal the signed ones; signatures valid; user presets untouched"
+          done
+          receipts="$(pkgutil --pkgs)"
+          for id in com.shortwavlabs.fracture.au.pkg com.shortwavlabs.fracture.vst3.pkg; do grep -Fxq "$id" <<< "$receipts"; done
+          rm -rf "$HOME/Library/Caches/AudioUnitCache"; sudo rm -rf /Library/Caches/AudioUnitCache
+          killall -9 AudioComponentRegistrar 2> /dev/null || true
+          sleep 2
+          auval -v aufx Frct SwLb | tee dist/auval.txt
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_macOS.zip"
+          echo "$PLUGINVAL_SHA256_MACOS  pv.zip" | shasum -a 256 -c -
+          unzip -q pv.zip -d pv
+          for b in VST3/FRACTURE.vst3 Components/FRACTURE.component; do
+            pv/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process \
+              --output-dir dist/pluginval-logs --validate "/Library/Audio/Plug-Ins/$b"
+          done
+      - name: Checksums and provenance
+        run: |
+          python3 scripts/release-provenance.py "$PKG" --platform macOS --build build-release --production \
+            --ran "ctest (page: 3D pedal revealed);bundle identity, arm64 and embedded asset (built and signed);codesign --verify --strict and Team ID;package payloads and choices;notarization Accepted, stapled, spctl Notarized Developer ID;install and reinstall (installed = signed; user presets kept);auval aufx Frct SwLb (installed);pluginval strictness 10 (installed AU and VST3)"
+      - name: Upload to the draft release (never an Actions artifact)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$PKG" dist/SHA256SUMS-macOS.txt dist/provenance-macOS.json
+      - name: Logs (no binary, no package)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-logs-macos
+          path: |
+            build-release/Testing/Temporary/LastTest.log
+            dist/auval.txt
+            dist/spctl.txt
+            dist/pluginval-logs
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Remove the keychain, credentials and the asset
+        if: always()
+        run: |
+          if [[ -n "${KEYCHAIN:-}" && -f "$KEYCHAIN" ]]; then security delete-keychain "$KEYCHAIN"; fi
+          rm -rf "$RUNNER_TEMP/app.p12" "$RUNNER_TEMP/installer.p12" "$RUNNER_TEMP/AuthKey.p8" _production-assets
+
+  windows:
+    name: Windows x86-64 (VST3)
+    needs: preflight
+    runs-on: windows-2025
+    # The federated credential trusts this environment's OIDC subject:
+    # repo:<owner>@<id>/<repo>@<id>:environment:release (docs/RELEASE.md).
+    environment: release
+    timeout-minutes: 120
+    permissions:
+      contents: write   # uploads to the draft release, in the last step
+      id-token: write   # OIDC login to Azure for Artifact Signing: no stored password
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      # Step-scoped: as job-level variables they would also feed the signing action's EnvironmentCredential.
+      - name: Credentials and asset source present
+        env:
+          A1: ${{ secrets.AZURE_CLIENT_ID }}
+          A2: ${{ secrets.AZURE_TENANT_ID }}
+          A3: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          V1: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          V2: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          V3: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V5: ${{ vars.FRACTURE_ASSETS_REF }}
+        run: |
+          missing=0
+          for n in A1 A2 A3 V1 V2 V3 V4 V5; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
+          [[ "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REF must be a full commit SHA"; missing=1; }
+          exit "$missing"
+      - name: Production asset
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          ref: ${{ vars.FRACTURE_ASSETS_REF }}
+          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
+          path: _production-assets
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: WebView2 SDK
+        run: |
+          set -euo pipefail
+          nuget install Microsoft.Web.WebView2 -Version "$WEBVIEW2_VERSION" -OutputDirectory "$RUNNER_TEMP/webview2" -NonInteractive
+          # shellcheck disable=SC1003  # tr deletes the backslash sha256sum prints before a Windows path
+          got=$(sha256sum "$RUNNER_TEMP"/webview2/*/*.nupkg | cut -d' ' -f1 | tr -d '\\')
+          test "$got" = "$WEBVIEW2_SHA256"
+          lic="$(find "$RUNNER_TEMP/webview2" -maxdepth 2 -iname 'LICENSE*' | head -1)"
+          test -n "$lic" || { echo "::error::no licence file in the WebView2 package"; exit 1; }
+          echo "WEBVIEW2_LICENSE=$lic" >> "$GITHUB_ENV"
+      - name: Build (Release, production asset; CMake refuses unpinned files)
+        run: |
+          set -euo pipefail
+          assets="$(cygpath -m "$GITHUB_WORKSPACE")/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          echo "ASSETS=$assets" >> "$GITHUB_ENV"
+          cmake -S . -B build-release -DFRACTURE_RUNTIME_ASSETS="$assets" \
+            -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
+          cmake --build build-release --config Release --parallel
+          cmake --version | head -1
+      # The oracle comparison needs renders MSVC cannot build; it ran in ci.yml on this commit (preflight checked).
+      - name: Tests (state, allocations, P0 reference, the page with the 3D pedal)
+        run: ctest --test-dir build-release -C Release --output-on-failure -E '^engine_tests$'
+      - name: Built bundle (version, embedded asset)
+        run: python scripts/check-release-bundle.py build-release/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$VERSION" --assets "$ASSETS"
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # The DLL inside the bundle; Authenticode covers that file only, so packaging afterwards leaves it intact.
+      - name: Sign the plug-in with Artifact Signing (timestamped)
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\build-release\Fracture_artefacts\Release\VST3\FRACTURE.vst3\Contents\x86_64-win\FRACTURE.vst3
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify the signature
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature -LiteralPath "build-release\Fracture_artefacts\Release\VST3\FRACTURE.vst3\Contents\x86_64-win\FRACTURE.vst3"
+          $sig | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
+          if ($sig.Status -ne 'Valid') { throw "Signature status: $($sig.Status)" }
+          if ($null -eq $sig.TimeStamperCertificate) { throw "The signature has no timestamp" }
+      - name: Package
+        run: |
+          set -euo pipefail
+          zip="$(packaging/windows/package.sh build-release/Fracture_artefacts/Release "$VERSION" dist "$WEBVIEW2_LICENSE" --require-license | tail -1)"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+      - name: Install twice from the zip (per-user VST3 folder), pluginval on the installed copy
+        run: |
+          set -euo pipefail
+          dest="$LOCALAPPDATA/Programs/Common/VST3"
+          presets="$APPDATA/Shortwav Labs/FRACTURE/Presets"
+          mkdir -p "$dest" "$presets"; echo "release sentinel" > "$presets/release-sentinel.txt"
+          sentinel="$(sha256sum "$presets/release-sentinel.txt" | cut -d' ' -f1)"
+          signed=build-release/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-win/FRACTURE.vst3
+          for pass in install reinstall; do
+            rm -rf "$RUNNER_TEMP/unzipped" "$dest/FRACTURE.vst3"
+            7z x -y -o"$RUNNER_TEMP/unzipped" "$ZIP" > /dev/null
+            cp -R "$RUNNER_TEMP/unzipped/FRACTURE.vst3" "$dest/"
+            cmp "$signed" "$dest/FRACTURE.vst3/Contents/x86_64-win/FRACTURE.vst3"
+            test "$(sha256sum "$presets/release-sentinel.txt" | cut -d' ' -f1)" = "$sentinel"
+            echo "$pass: installed DLL equals the signed one; user presets untouched"
+          done
+          pwsh -NoProfile -Command "\$s = Get-AuthenticodeSignature -LiteralPath '$(cygpath -w "$dest/FRACTURE.vst3/Contents/x86_64-win/FRACTURE.vst3")'; if (\$s.Status -ne 'Valid' -or \$null -eq \$s.TimeStamperCertificate) { throw 'installed copy: ' + \$s.Status }"
+          python scripts/check-release-bundle.py "$dest/FRACTURE.vst3" --version "$VERSION" --assets "$ASSETS"
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_Windows.zip"
+          echo "$PLUGINVAL_SHA256_WINDOWS  pv.zip" | sha256sum -c -
+          7z x -y -opv pv.zip > /dev/null
+          pv/pluginval.exe --strictness-level 10 --validate-in-process --output-dir dist/pluginval-logs \
+            --validate "$(cygpath -m "$dest/FRACTURE.vst3")"
+      - name: Checksums and provenance
+        run: |
+          python scripts/release-provenance.py "$ZIP" --platform Windows --build build-release --production \
+            --ran "ctest except the oracle comparison (page: 3D pedal revealed);bundle version and embedded asset (built and installed);Authenticode Valid and timestamped (signed and installed);install and reinstall from the zip (installed = signed; user presets kept);pluginval strictness 10 (installed)"
+      - name: Upload to the draft release (never an Actions artifact)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$ZIP" dist/SHA256SUMS-Windows.txt dist/provenance-Windows.json
+      - name: Logs (no binary, no package)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-logs-windows
+          path: |
+            build-release/Testing/Temporary/LastTest.log
+            dist/pluginval-logs
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Remove the asset
+        if: always()
+        run: rm -rf _production-assets
+
+  linux:
+    name: Linux x86-64 (VST3)
+    needs: preflight
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04   # glibc 2.35 baseline
+    environment: release
+    timeout-minutes: 120
+    permissions:
+      contents: write   # uploads to the draft release, in the last step
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: 1   # the CI container has no user namespaces; never the product
+    steps:
+      - name: Packages
+        run: |
+          echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git openssh-client unzip xvfb xauth python3 file \
+            cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libxi-dev fonts-dejavu-core xz-utils
+          apt-get install -y libwebkit2gtk-4.1-dev   # with recommends: Mesa software GL and fonts for WebKitGTK under Xvfb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Asset source present
+        env:
+          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V5: ${{ vars.FRACTURE_ASSETS_REF }}
+        shell: bash
+        run: |
+          [[ -n "$V4" && "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REPOSITORY / FRACTURE_ASSETS_REF missing or not a full SHA (docs/RELEASE.md)"; exit 1; }
+      - name: Production asset
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          ref: ${{ vars.FRACTURE_ASSETS_REF }}
+          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
+          path: _production-assets
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Build (Release, production asset; CMake refuses unpinned files)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ASSETS=$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}" >> "$GITHUB_ENV"
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          cmake --build build-release --parallel
+          cmake --version | head -1; g++ --version | head -1; ldd --version | head -1
+      - name: Tests (engine, oracle, P0 reference, state, allocations, the page with the 3D pedal)
+        run: xvfb-run -a ctest --test-dir build-release --output-on-failure
+      - name: Built bundle (version, embedded asset, linkage, glibc 2.35)
+        shell: bash
+        run: |
+          set -euo pipefail
+          b=build-release/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+          python3 scripts/check-release-bundle.py "$b" --version "$VERSION" --assets "$ASSETS"
+          so="$b/Contents/x86_64-linux/FRACTURE.so"
+          [[ "$(file "$so")" == *'ELF 64-bit LSB shared object, x86-64'* ]]
+          # WebKitGTK and GTK are loaded at run time, never linked: the plug-in loads without them.
+          needed="$(readelf -d "$so" | grep NEEDED)"; echo "$needed"
+          if grep -iE 'webkit|gtk|soup|javascriptcore' <<< "$needed"; then echo "::error::the plug-in links WebKitGTK/GTK"; exit 1; fi
+          newest="$(objdump -T "$so" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+          test "$(printf '%s\nGLIBC_2.35\n' "$newest" | sort -V | tail -1)" = GLIBC_2.35
+      - name: Package; install twice, --system, a bad option; pluginval on the installed copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(packaging/linux/package.sh build-release/Fracture_artefacts/Release "$VERSION" dist --require-license | tail -1)"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          built=build-release/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
+          export HOME="$RUNNER_TEMP/user-home"; rm -rf "$HOME" "$RUNNER_TEMP/unpacked"; mkdir -p "$HOME" "$RUNNER_TEMP/unpacked"
+          presets="$HOME/.config/Shortwav Labs/FRACTURE/Presets"; mkdir -p "$presets"; echo "release sentinel" > "$presets/release-sentinel.txt"
+          sentinel="$(sha256sum "$presets/release-sentinel.txt")"
+          tar -C "$RUNNER_TEMP/unpacked" -xzf "$archive"
+          inst="$RUNNER_TEMP/unpacked/$(basename "$archive" .tar.gz)/install.sh"
+          for pass in install reinstall; do
+            "$inst"
+            cmp "$built" "$HOME/.vst3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so"
+            test "$(sha256sum "$presets/release-sentinel.txt")" = "$sentinel"
+            echo "$pass: installed binary equals the built one; user presets untouched"
+          done
+          "$inst" --system && cmp "$built" /usr/lib/vst3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
+          if "$inst" --bogus; then echo "::error::install.sh accepted an unknown option"; exit 1; fi
+          python3 scripts/check-release-bundle.py "$HOME/.vst3/FRACTURE.vst3" --version "$VERSION" --assets "$ASSETS"
+          curl -fsSL -o pv.zip "$PLUGINVAL_URL/pluginval_Linux.zip"
+          echo "$PLUGINVAL_SHA256_LINUX  pv.zip" | sha256sum -c -
+          unzip -q pv.zip -d pv
+          xvfb-run -a pv/pluginval --strictness-level 10 --validate-in-process --output-dir dist/pluginval-logs \
+            --validate "$HOME/.vst3/FRACTURE.vst3"
+      - name: Checksums and provenance
+        run: |
+          python3 scripts/release-provenance.py "$ARCHIVE" --platform Linux --build build-release --production \
+            --ran "ctest (page: 3D pedal revealed, WebKitGTK under Xvfb);bundle version and embedded asset (built and installed);no WebKitGTK/GTK linkage;glibc 2.35;archive contents;install, reinstall, --system, unknown option refused (installed = built; user presets kept);pluginval strictness 10 (installed)"
+      - name: Upload to the draft release (never an Actions artifact)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$ARCHIVE" dist/SHA256SUMS-Linux.txt dist/provenance-Linux.json
+      - name: Logs (no binary, no package)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-logs-linux
+          path: |
+            build-release/Testing/Temporary/LastTest.log
+            dist/pluginval-logs
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Remove the asset
+        if: always()
+        run: rm -rf _production-assets
+
+  checksums:
+    name: SHA256SUMS.txt for the draft
+    needs: [preflight, macos, windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # reads the draft's assets and adds SHA256SUMS.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the draft's packages, check them against each job's sums, write SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.preflight.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p draft && cd draft
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets" --jq '.[] | "\(.id) \(.name)"' | while read -r aid name; do
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              -o "$name" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$aid"
+          done
+          cat SHA256SUMS-macOS.txt SHA256SUMS-Windows.txt SHA256SUMS-Linux.txt > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 3
+          cat SHA256SUMS.txt
+          ../scripts/upload-release-asset.sh "$ID" SHA256SUMS.txt

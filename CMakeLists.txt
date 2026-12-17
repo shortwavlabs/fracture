@@ -215,6 +215,23 @@ if(FRACTURE_BUILD_PLUGIN)
         set(FRACTURE_WEB_INPUTS)
         if(FRACTURE_RUNTIME_ASSETS)
             set(FRACTURE_PEDAL_FILES fracture_pbr_opt.glb studio_small_09_2k.hdr plate_light.png ground_ao.png)  # web/build.mjs
+            # Only the approved asset is ever embedded: each file must have the hash pinned in
+            # packaging/production-assets.sha256 (checked again whenever a file changes).
+            file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/packaging/production-assets.sha256 FRACTURE_ASSET_PINS REGEX "^[0-9a-f]+  ")
+            foreach(pin IN LISTS FRACTURE_ASSET_PINS)
+                string(REGEX MATCH "^([0-9a-f]+)  (.+)$" matched "${pin}")
+                set(asset ${FRACTURE_RUNTIME_ASSETS}/${CMAKE_MATCH_2})
+                if(NOT EXISTS ${asset})
+                    message(FATAL_ERROR "FRACTURE_RUNTIME_ASSETS: ${CMAKE_MATCH_2} is missing")
+                endif()
+                file(SHA256 ${asset} got)
+                if(NOT got STREQUAL CMAKE_MATCH_1)
+                    message(FATAL_ERROR "FRACTURE_RUNTIME_ASSETS: ${CMAKE_MATCH_2} has sha256 ${got}, not the approved ${CMAKE_MATCH_1}")
+                endif()
+                set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${asset})
+            endforeach()
+            list(LENGTH FRACTURE_ASSET_PINS pinned)
+            message(STATUS "FRACTURE: production pedal asset, ${pinned} files at their approved hashes")
             list(APPEND FRACTURE_WEB_FILES ${FRACTURE_PEDAL_FILES})
             list(APPEND FRACTURE_WEB_ARGS --assets ${FRACTURE_RUNTIME_ASSETS})
             list(TRANSFORM FRACTURE_PEDAL_FILES PREPEND ${FRACTURE_RUNTIME_ASSETS}/ OUTPUT_VARIABLE FRACTURE_WEB_INPUTS)
@@ -293,6 +310,10 @@ if(FRACTURE_BUILD_PLUGIN)
         target_compile_definitions(fracture_plugin_tests PRIVATE
             FRACTURE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
             FRACTURE_DESIGN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/docs/design")
+        if(FRACTURE_WEB_EDITOR AND FRACTURE_RUNTIME_ASSETS)
+            # The page test then requires the 3D pedal's first frame, not the flat fallback.
+            target_compile_definitions(fracture_plugin_tests PRIVATE FRACTURE_EXPECT_PEDAL=1)
+        endif()
         add_test(NAME plugin_tests COMMAND fracture_plugin_tests
             ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
         if(APPLE AND FRACTURE_WEB_EDITOR)

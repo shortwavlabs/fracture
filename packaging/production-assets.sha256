@@ -1,0 +1,7 @@
+# The approved production pedal asset (P3 0.4.2-p3-glb, unchanged in 0.5.0-p4): the four files the editor page
+# embeds (web/build.mjs PEDAL_FILES). Not in this repository (docs/RELEASE.md, Production assets). CMake refuses a
+# FRACTURE_RUNTIME_ASSETS folder whose files differ; scripts/check-release-bundle.py checks the built binary.
+32d7539b3b7054c227d1503c42e63cfeca28fdff4460a723735f5102027f47e5  fracture_pbr_opt.glb
+36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f  studio_small_09_2k.hdr
+84e6eda9ef1f05377a9f68cee98b0ee1279841c786b029c1a393e071e03add50  plate_light.png
+a73df54a1adc80b7f9026df33f9632d8a32e390933c4eaa08b0f73e8a3e5e7ac  ground_ao.png

@@ -1,6 +1,7 @@
-# Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A).
-# Uploads logs and test renders only, never plug-in binaries: binaries are not
-# distributed before the outbound licence is confirmed (docs/LICENSING.md).
+# Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A), with the public flat editor, and
+# rehearse the release packaging and installation unsigned (docs/RELEASE.md). No secret, no private asset.
+# Uploads logs and test renders only, never a plug-in binary or package: artifacts of this public repository are
+# readable by anyone, and nothing is distributed before the owner approves a release.
 name: ci
 
 on:
@@ -38,7 +39,7 @@ jobs:
       - name: Packages
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl git unzip xvfb xauth \
+          apt-get install -y --no-install-recommends ca-certificates curl git unzip xvfb xauth python3 \
             cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev \
             libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
             libxrandr-dev libxrender-dev libxi-dev fonts-dejavu-core xz-utils
@@ -87,6 +88,24 @@ jobs:
           unzip -q pv.zip -d pv
           xvfb-run -a pv/pluginval --strictness-level 10 --validate-in-process \
             --output-dir pluginval-logs --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+      - name: Release packaging rehearsal (flat build, unsigned; nothing uploaded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
+          python3 scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --flat
+          archive="$(packaging/linux/package.sh build/Fracture_artefacts/Release "$V" dist | tail -1)"
+          built=build/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
+          export HOME="$RUNNER_TEMP/user-home"; mkdir -p "$HOME" "$RUNNER_TEMP/unpacked"
+          presets="$HOME/.config/Shortwav Labs/FRACTURE/Presets"; mkdir -p "$presets"; echo sentinel > "$presets/sentinel.txt"
+          tar -C "$RUNNER_TEMP/unpacked" -xzf "$archive"
+          inst="$RUNNER_TEMP/unpacked/$(basename "$archive" .tar.gz)/install.sh"
+          "$inst"; "$inst"   # install, then reinstall
+          cmp "$built" "$HOME/.vst3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so"
+          test "$(cat "$presets/sentinel.txt")" = sentinel
+          "$inst" --system && cmp "$built" /usr/lib/vst3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
+          if "$inst" --bogus; then echo "install.sh accepted an unknown option"; exit 1; fi
+          echo "Linux package rehearsal: $(basename "$archive") $(sha256sum "$archive" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -148,6 +167,28 @@ jobs:
             --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
           $PV --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
             --validate ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
+      - name: Release packaging rehearsal (flat build, ad-hoc signed, unsigned installer; nothing uploaded)
+        run: |
+          set -euo pipefail
+          V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
+          for b in AU/FRACTURE.component VST3/FRACTURE.vst3; do
+            python3 scripts/check-release-bundle.py "build/Fracture_artefacts/Release/$b" --version "$V" --flat
+          done
+          pkg="$(packaging/macos/package.sh build/Fracture_artefacts/Release "$V" dist | tail -1)"
+          rm -rf ~/Library/Audio/Plug-Ins/Components/FRACTURE.component   # one copy only: the package's
+          for pass in install reinstall; do
+            sudo installer -pkg "$pkg" -target /
+            for b in Components/FRACTURE.component VST3/FRACTURE.vst3; do
+              cmp "dist/pkgwork/root/$b/Contents/MacOS/FRACTURE" "/Library/Audio/Plug-Ins/$b/Contents/MacOS/FRACTURE"
+              codesign --verify --strict "/Library/Audio/Plug-Ins/$b"
+            done
+            echo "$pass: installed binaries equal the packaged ones"
+          done
+          rm -rf ~/Library/Caches/AudioUnitCache; sudo rm -rf /Library/Caches/AudioUnitCache
+          killall -9 AudioComponentRegistrar 2> /dev/null || true
+          sleep 2
+          auval -v aufx Frct SwLb > auval-installed.txt
+          echo "macOS package rehearsal: $(basename "$pkg") $(shasum -a 256 "$pkg" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -156,6 +197,7 @@ jobs:
           path: |
             build/Testing/Temporary/LastTest.log
             auval.txt
+            auval-installed.txt
             pluginval-logs
           retention-days: 30
 
@@ -181,8 +223,10 @@ jobs:
       - name: WebView2 SDK
         run: |
           nuget install Microsoft.Web.WebView2 -Version "$WEBVIEW2_VERSION" -OutputDirectory "$RUNNER_TEMP/webview2" -NonInteractive
+          # shellcheck disable=SC1003  # tr deletes the backslash sha256sum prints before a Windows path
           got=$(sha256sum "$RUNNER_TEMP"/webview2/*/*.nupkg | cut -d' ' -f1 | tr -d '\\')   # a "\" prefix marks a Windows path
           echo "WebView2 package sha256 $got"; test "$got" = "$WEBVIEW2_SHA256"
+          echo "WEBVIEW2_LICENSE=$(find "$RUNNER_TEMP/webview2" -maxdepth 2 -iname 'LICENSE*' | head -1)" >> "$GITHUB_ENV"
       - name: Configure
         run: |
           cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
@@ -214,6 +258,26 @@ jobs:
           7z x -y -opv pv.zip > /dev/null
           pv/pluginval.exe --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
             --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
+      - name: Release packaging rehearsal (flat build, unsigned; nothing uploaded)
+        env:
+          PYTHON: python
+        run: |
+          set -euo pipefail
+          V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
+          test -n "$WEBVIEW2_LICENSE"
+          python scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --flat
+          zip="$(packaging/windows/package.sh build/Fracture_artefacts/Release "$V" dist "$WEBVIEW2_LICENSE" | tail -1)"
+          dest="$LOCALAPPDATA/Programs/Common/VST3"; mkdir -p "$dest"
+          for pass in install reinstall; do
+            rm -rf "$RUNNER_TEMP/unzipped" "$dest/FRACTURE.vst3"
+            7z x -y -o"$RUNNER_TEMP/unzipped" "$zip" > /dev/null
+            cp -R "$RUNNER_TEMP/unzipped/FRACTURE.vst3" "$dest/"
+            cmp build/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-win/FRACTURE.vst3 \
+              "$dest/FRACTURE.vst3/Contents/x86_64-win/FRACTURE.vst3"
+            echo "$pass: installed DLL equals the built one"
+          done
+          grep -q "Microsoft WebView2 SDK" "$dest/FRACTURE.vst3/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          echo "Windows package rehearsal: $(basename "$zip") $(sha256sum "$zip" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
         uses: actions/upload-artifact@v4

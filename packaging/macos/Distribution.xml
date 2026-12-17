@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FRACTURE's macOS installer (packaging/macos/package.sh): AU and VST3, both selected, either may be left out. -->
+<installer-gui-script minSpecVersion="2">
+    <title>FRACTURE</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="11.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="au"/>
+        <line choice="vst3"/>
+    </choices-outline>
+    <choice id="au" title="Audio Unit (AU)" description="FRACTURE for Logic Pro, GarageBand and other AU hosts, in /Library/Audio/Plug-Ins/Components." start_selected="true">
+        <pkg-ref id="com.shortwavlabs.fracture.au.pkg"/>
+    </choice>
+    <choice id="vst3" title="VST3" description="FRACTURE for VST3 hosts, in /Library/Audio/Plug-Ins/VST3." start_selected="true">
+        <pkg-ref id="com.shortwavlabs.fracture.vst3.pkg"/>
+    </choice>
+    <pkg-ref id="com.shortwavlabs.fracture.au.pkg">FRACTURE-AU.pkg</pkg-ref>
+    <pkg-ref id="com.shortwavlabs.fracture.vst3.pkg">FRACTURE-VST3.pkg</pkg-ref>
+</installer-gui-script>
