@@ -20,9 +20,11 @@ Get JUCE first (the upstream DSP is vendored):
 git submodule update --init --depth 1 third_party/JUCE
 ```
 
+The editor page is built with Node.js and npm (Node 24 in CI; CMake runs `npm ci` in `web/` with the pinned lockfile). Without them, configure with `-DFRACTURE_WEB_EDITOR=OFF` for the plain native editor. A build from this repository shows the flat public editor; the 3D pedal needs its asset (`-DFRACTURE_RUNTIME_ASSETS=<folder>`, the four files pinned in `packaging/production-assets.sha256`; see [docs/RELEASE.md](docs/RELEASE.md#production-assets)).
+
 ### macOS (Apple Silicon)
 
-Requires the Xcode command-line tools and CMake 3.22 or later.
+Requires the Xcode command-line tools, CMake 3.22 or later and Node.js with npm.
 
 ```bash
 cmake -S . -B build
@@ -42,8 +44,10 @@ The builds are ad-hoc signed for local use only. They are not notarized.
 Tested on Ubuntu 22.04 (glibc 2.35) with GCC 11. Packages:
 
 ```bash
-sudo apt-get install cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev
+sudo apt-get install cmake ninja-build g++ pkg-config libasound2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev libwebkit2gtk-4.1-dev nodejs npm
 ```
+
+(WebKitGTK 4.1 is for the editor; the plug-in loads it at run time and works without it. Use a current Node.js if your distribution's is old.)
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -55,10 +59,10 @@ The plug-in tests open an editor, so a headless machine needs a display (`xvfb-r
 
 ### Windows (x86-64)
 
-Tested in CI with Visual Studio 18 (MSVC 19.52, C++ desktop workload) and its CMake, from a Git Bash prompt. MSVC cannot build the unmodified upstream sources the tests use as their oracle, so `engine_tests` needs oracle renders made on Linux or macOS (`build/beads_oracle <dir>` there; CI copies Linux's). Without them it fails on the missing renders.
+Tested in CI with Visual Studio 18 (MSVC 19.52, C++ desktop workload) and its CMake, from a Git Bash prompt, with Node.js. The editor needs the WebView2 SDK (NuGet package `Microsoft.Web.WebView2` 1.0.3485.44; `nuget install Microsoft.Web.WebView2 -Version 1.0.3485.44 -OutputDirectory <dir>`, then `-DJUCE_WEBVIEW2_PACKAGE_LOCATION=<dir>`). MSVC cannot build the unmodified upstream sources the tests use as their oracle, so `engine_tests` needs oracle renders made on Linux or macOS (`build/beads_oracle <dir>` there; CI copies Linux's). Without them it fails on the missing renders.
 
 ```bash
-cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE=<dir with the oracle renders>
+cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE=<dir with the oracle renders> -DJUCE_WEBVIEW2_PACKAGE_LOCATION=<dir>
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
 ```
@@ -78,6 +82,7 @@ Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\
 - Verification: [P0](docs/evidence/P0-verification.md), [P1](docs/evidence/P1-verification.md), [Freeze investigation](docs/evidence/P1-freeze-investigation.md).
 - [RFC 0001](docs/RFC-0001-DSP-INTEGRATION.md) — DSP port, source audit, host architecture.
 - [Roadmap](docs/ROADMAP.md) — status, owner acceptance, outstanding items and the release milestones (P5 to P7).
+- [Releasing](docs/RELEASE.md) — packages, signing, the release workflow, production assets and the verification matrix.
 - [Licensing & provenance](docs/LICENSING.md) — upstream attribution and proposed outbound license.
 - [Branding](BRANDING.md) — the Shortwav Labs name and symbol, reserved separately from the software licence.
 - [Upstream modifications](docs/UPSTREAM-MODIFICATIONS.md) and [third-party notices](THIRD_PARTY_NOTICES.md).

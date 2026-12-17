@@ -13,7 +13,7 @@ no software licence was adopted.
 | Milestone | State |
 |---|---|
 | P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
-| **P5, release engineering** | **In progress:** cross-platform release builds with the production editor, signing and notarization, packaging, qualification on each platform, the licensing review; it stops before publication for the owner's approval |
+| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): the release workflow (production editor, signing and notarization, packaging, install checks, a draft release), an unsigned packaging rehearsal in CI, release gates (`ops/gates.json`), the licensing review ([LICENSING.md](LICENSING.md)). No candidate yet: it waits for the owner's licence, asset-source, credential and version decisions, and stops before publication |
 | P6, product launch | Not started |
 | P7, postmortem and standardization | Not started |
 
