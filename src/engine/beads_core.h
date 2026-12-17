@@ -1,6 +1,6 @@
 // FRACTURE — Beads integration core.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // Owns one upstream beads::Processor with its own memory and its own random
 // generator state. No JUCE, no allocation after construction.

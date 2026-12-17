@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The master's studio measured in Cycles, from a byte copy (nothing is saved): what a mirror ball and a white matte
 # card see at the pedal's place, the pedal hidden. Linear values: view transform Standard, exposure -4 EV, so a
 # PNG code c means radiance 16 x srgb_to_linear(c / 255). The harness renders the same two probes (?probe=ball|card)

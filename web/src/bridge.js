@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // The page's only link to the plug-in. Inside JUCE every parameter must have a relay:
 // a missing one is an error shown on the page, never a silent fall-back to the mock.
 // The mock exists for working on the page in a plain browser, and nowhere else.

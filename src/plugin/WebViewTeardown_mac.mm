@@ -1,6 +1,6 @@
 // FRACTURE — WKWebView teardown for JUCE 9.0.3 (macOS).
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // With native integration, JUCE 9.0.3 adds a "__JUCE__" script message handler and a
 // user script to the WKWebView's content controller, and ~WKWebViewImpl removes

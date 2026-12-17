@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The lit area of an LED in top-down orthographic captures (QA_LED_TOP: the LED at the image centre, 16 mm across).
 # For each image: the share of a disc around the LED whose brightest channel reaches a threshold, as an equivalent
 # diameter in mm, the outer diameter of the lit part (the widest ring of which half reaches 0.6), and the mean luminance

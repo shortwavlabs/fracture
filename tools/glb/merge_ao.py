@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Puts a targeted occlusion re-bake into copies of the ORM maps (nothing is saved to the .blend, textures/ is not written):
 #
 #   blender --background --python merge_ao.py -- TEXTURES REBAKE OUT

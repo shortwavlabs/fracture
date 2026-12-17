@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Checks a FRACTURE plug-in bundle before and after signing (docs/RELEASE.md).
 
     scripts/check-release-bundle.py BUNDLE --version X.Y.Z [--assets DIR] [--flat]

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Installs FRACTURE (VST3) for the current user (~/.vst3), or for all users with --system
 # (/usr/lib/vst3, run with sudo). Replaces an existing copy; user presets are not touched.
 set -eu

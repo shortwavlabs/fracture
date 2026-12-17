@@ -1,6 +1,6 @@
 // FRACTURE — temporary native engineering editor (P0). Not the product UI.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // The editor registers no parameter listeners: a 30 Hz timer polls parameter
 // values, so host automation costs the audio thread nothing on its behalf.

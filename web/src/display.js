@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // The preset display: 89 x 7 dots at 0.36 mm, 15 cells of 5 x 7 dots and a one-column
 // gap (docs/design/p2-mapping-v03.json "display"). Names are drawn on the lattice
 // itself: each Doto Medium glyph is sampled at its dot centres, so a lit dot always sits

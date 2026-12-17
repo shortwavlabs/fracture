@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The four Mode LED states in Cycles, from a byte copy of the master (never the master; nothing is saved).
 # Evidence for the LED defect at its source: the same camera, light and exposure, only the state's die and lens
 # materials swapped as v03/render_v03.py's set_mode_led does.

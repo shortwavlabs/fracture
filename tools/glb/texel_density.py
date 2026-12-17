@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Texel density of a GLB's maps against the editor's fixed camera, and what each map loses at a lower size.
 
   python3 -B tools/glb/texel_density.py GLB [--px-per-mm 14] [--json OUT]

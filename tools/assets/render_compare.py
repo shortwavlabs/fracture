@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Compare editor snapshots with the V03 front render: the editor's canvas is the render's camera frame.
 
     python3 tools/assets/render_compare.py <PLUGIN_FRONT_1440.png> <editor_720_2x.png>...

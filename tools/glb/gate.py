@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """The visual gate's captures and sheets: every approved V03 view beside its Three.js capture.
 
   gate.py url                      the harness query string that captures every gate view (append to http://host:port/?)

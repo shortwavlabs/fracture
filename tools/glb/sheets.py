@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Side-by-side sheets for the visual gate: approved Cycles render (left) | Three.js capture (right). Needs ffmpeg.
 
   sheets.py pair REF.png RT.png OUT.png [--size 1000] [--crop X,Y,W,H]   crop is in fractions of the frame (0..1)

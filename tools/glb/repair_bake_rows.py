@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Repairs one-texel-high rows of wrong values in baked maps, in place (run in Blender for its numpy and PNG codec):
 #
 #   blender --background --factory-startup --python repair_bake_rows.py -- MAP.png [MAP.png ...]

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
+// FRACTURE adaptations: Copyright 2026 Shortwav Labs (AGPL-3.0-only, LICENSE). The upstream notice below
+// is kept unchanged and covers the adapted upstream code (MIT).
 // Copyright 2017 Emilie Gillet.
 //
 // Author: Emilie Gillet (emilie.o.gillet@gmail.com)

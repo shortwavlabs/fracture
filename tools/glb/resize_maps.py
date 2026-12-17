@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Write a copy of a GLB with some of its WebP maps reduced by whole powers of two (Phase D.1 texture experiments).
 
   python3 -B tools/glb/resize_maps.py IN.glb OUT.glb NAME_REGEX=SIZE [NAME_REGEX=SIZE ...]

@@ -1,8 +1,8 @@
 // FRACTURE — oracle: unmodified upstream beads::Processor at its own cadence.
 // Renders every scenario in tests/scenarios.h to <dir>/<name>.f32 (interleaved
 // float32 stereo) and prints level statistics. Links beads_pristine only.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 
 #include <sys/stat.h>
 

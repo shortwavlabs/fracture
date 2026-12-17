@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Phase C: is an optimized GLB still the same interactive asset, and do its captures match the reference's?
   validate_candidate.py contract REF.glb CAND.glb      node tree, names, transforms, extras, materials, textures' roles: all unchanged
   validate_candidate.py pairs FOLDER REFPREFIX CANDPREFIX   every <REFPREFIX>_x.png against <CANDPREFIX>_x.png (harness/validate.js)

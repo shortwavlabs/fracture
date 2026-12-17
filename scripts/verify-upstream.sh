@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Fetch the pinned eurorack and stmlib revisions into a temporary directory and
 # check that third_party/eurorack is byte-identical to them (SHA256SUMS).
 set -eu

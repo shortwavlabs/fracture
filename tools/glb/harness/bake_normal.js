@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Phase C: a relief mesh's shading normal, baked into its own UV space for a flat cap of the same outline.
 //   ?bakeNormal=GG_PEDAL_PaisleyTop[&bakeSize=4096]   ->  POST /save/<node>_relief_normal.png
 // A material texture, not a picture of the object: each texel holds the normal three.js shades the relief with at that

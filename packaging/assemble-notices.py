@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Writes THIRD-PARTY-NOTICES.txt for a FRACTURE package: every third-party component the plug-in
 carries, with its licence text taken from the pinned sources in this checkout (and, on Windows, the
 WebView2 SDK package the build used). Fails if a licence file is missing.
 
-    packaging/assemble-notices.py OUT [--webview2-license PATH]
+    packaging/assemble-notices.py OUT [--version X.Y.Z] [--webview2-license PATH]
 
 The list covers what the build compiles (docs/RELEASE.md, Third-party components): a library JUCE
 compiles but the linker may strip is listed anyway; a notice too many is harmless, one too few is not.
@@ -60,19 +62,28 @@ def leading_comment(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out')
-    ap.add_argument('--webview2-license', help='LICENSE.txt of the Microsoft.Web.WebView2 package (Windows builds)')
+    ap.add_argument('--webview2-license', help='LICENSE.txt of the Microsoft.Web.WebView2 package (Windows builds); its NOTICE.txt beside it is included too')
+    ap.add_argument('--version', help='the release version, for the corresponding-source reference')
     a = ap.parse_args()
 
     parts = [
         'FRACTURE: third-party notices\n',
         'FRACTURE is a Shortwav Labs adaptation of the Beads DSP. It is not affiliated with or endorsed by',
         'Mutable Instruments or Emilie Gillet; "Mutable Instruments" is a trademark of its owner. FRACTURE\'s',
-        'own licence is in LICENSE, next to this file. The components below keep their own licences.\n',
+        'own code and its pedal artwork are licensed under the GNU Affero General Public License, version 3 only',
+        '(AGPL-3.0-only), in LICENSE next to this file. The components below keep their own licences. The',
+        'Shortwav Labs name and symbol are trademarks reserved separately: no licence here grants a right to use',
+        'them to suggest that a work comes from or is endorsed by Shortwav Labs.\n',
+        'Corresponding source: https://github.com/shortwavlabs/fracture'
+        + (f' at tag v{a.version} (https://github.com/shortwavlabs/fracture/tree/v{a.version})' if a.version else '') + '\n',
     ]
     entries = list(COMPONENTS)
     if a.webview2_license:
         entries.append(('Microsoft WebView2 SDK (WebView2LoaderStatic.lib, statically linked)', '1.0.3485.44',
-                        'the licence in the SDK package', 'the editor on Windows', a.webview2_license))
+                        'BSD-3-Clause', 'the editor on Windows', a.webview2_license))
+        notice = os.path.join(os.path.dirname(a.webview2_license), 'NOTICE.txt')
+        if os.path.isfile(notice):
+            entries.append(('Microsoft WebView2 SDK, its third-party notices', '1.0.3485.44', 'as listed', 'the SDK package', notice))
     for name, version, licence, where, _ in entries:
         parts.append(f'- {name} {version}: {licence}; {where}')
     for name, licence, note in NO_TEXT:

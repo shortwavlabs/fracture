@@ -5,9 +5,11 @@
 # creates the tag) is the owner's separate decision.
 #
 # Never uploads a package or binary as an Actions artifact: artifacts and logs of this public repository are
-# readable by anyone, and the packages carry the pedal asset. Signing credentials, the asset source (its repository
-# name a secret, so the public logs mask it) and their variables live only in the protected `release` environment (required reviewer, `main` only); `ci.yml`, which runs
-# on pull requests, uses none of them. Every action is pinned to a full commit SHA.
+# readable by anyone. The pedal asset is the repository's own `assets/pedal`, checked against its pinned SHA-256s by
+# CMake and in every built, signed and installed binary. Signing credentials and their variables live only in the
+# protected `release` environment (required reviewer, `main` only); `ci.yml`, which runs on pull requests, uses none
+# of them. Every action is pinned to a full commit SHA. Uploads re-verify, before every file, that the destination is
+# this run's own unpublished draft (scripts/release_checks.py).
 name: release
 
 on:
@@ -62,9 +64,12 @@ jobs:
           [[ -f LICENSE ]] || fail "no LICENSE file: FRACTURE's outbound licence is not adopted (docs/LICENSING.md)"
           passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)"
           [[ "$passed" -ge 1 ]] || fail "ci.yml has not passed on $GITHUB_SHA"
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")] | length")"
-          [[ "$existing" == 0 ]] || fail "a release or draft for $TAG exists: delete the draft first (a rebuild is a new candidate)"
-          ! git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null || fail "tag $TAG exists"
+          python3 scripts/release_checks.py --self-test > /dev/null || fail "scripts/release_checks.py self-test failed"
+          # Exit 0 confirmed absent, 1 exists, 2 unknown: only a confirmed absence lets the run go on.
+          rc=0; python3 scripts/release_checks.py tag-absent --remote "https://github.com/$GITHUB_REPOSITORY" --tag "$TAG" || rc=$?
+          [[ "$rc" == 0 ]] || fail "tag $TAG: $([[ "$rc" == 1 ]] && echo exists || echo 'presence could not be established')"
+          rc=0; python3 scripts/release_checks.py no-release --repo "$GITHUB_REPOSITORY" --tag "$TAG" || rc=$?
+          [[ "$rc" == 0 ]] || fail "release $TAG: $([[ "$rc" == 1 ]] && echo 'a release or draft exists; delete the draft first (a rebuild is a new candidate)' || echo 'presence could not be established')"
       - name: Draft release
         id: draft
         env:
@@ -77,6 +82,7 @@ jobs:
             -f body="Release candidate built by $run_url from $GITHUB_SHA. Not published: it waits for the owner's qualification, decision and confirmation (docs/RELEASE.md)." \
             --jq .id)"
           echo "release_id=$id" >> "$GITHUB_OUTPUT"
+          python3 scripts/release_checks.py verify-draft --repo "$GITHUB_REPOSITORY" --id "$id" --tag "$TAG" --sha "$GITHUB_SHA"
           echo "Draft release $id for $TAG at $GITHUB_SHA"
 
   macos:
@@ -92,7 +98,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - name: Credentials and asset source present
+      - name: Credentials present
         env:
           A1: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_BASE64 }}
           A2: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERT_PASSWORD }}
@@ -104,29 +110,18 @@ jobs:
           V1: ${{ vars.APPLE_TEAM_ID }}
           V2: ${{ vars.MACOS_APPLICATION_SIGNING_IDENTITY }}
           V3: ${{ vars.MACOS_INSTALLER_SIGNING_IDENTITY }}
-          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          V5: ${{ vars.FRACTURE_ASSETS_REF }}
         run: |
           missing=0
-          for n in A1 A2 A3 A4 A5 A6 A7 V1 V2 V3 V4 V5; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
-          [[ "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REF must be a full commit SHA"; missing=1; }
+          for n in A1 A2 A3 A4 A5 A6 A7 V1 V2 V3; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
           exit "$missing"
-      - name: Production asset
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          ref: ${{ vars.FRACTURE_ASSETS_REF }}
-          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
-          path: _production-assets
-          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Build (Release, arm64, macOS 11.0, production asset; CMake refuses unpinned files)
+      - name: Build (Release, arm64, macOS 11.0, the production editor; CMake refuses unpinned asset files)
         run: |
           set -euo pipefail
-          echo "ASSETS=$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}" >> "$GITHUB_ENV"
-          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          echo "ASSETS=$GITHUB_WORKSPACE/assets/pedal" >> "$GITHUB_ENV"
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=OFF -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/assets/pedal"
           cmake --build build-release --parallel 4
           sw_vers; xcodebuild -version; cmake --version | head -1
       - name: Tests (engine, oracle, P0 reference, state, allocations, the page with the 3D pedal)
@@ -233,7 +228,7 @@ jobs:
       - name: Upload to the draft release (never an Actions artifact)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$PKG" dist/SHA256SUMS-macOS.txt dist/provenance-macOS.json
+        run: python3 scripts/release_checks.py upload --repo "$GITHUB_REPOSITORY" --id "${{ needs.preflight.outputs.release_id }}" --tag "$TAG" --sha "$GITHUB_SHA" "$PKG" dist/SHA256SUMS-macOS.txt dist/provenance-macOS.json
       - name: Logs (no binary, no package)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -246,11 +241,11 @@ jobs:
             dist/pluginval-logs
           retention-days: 30
           if-no-files-found: ignore
-      - name: Remove the keychain, credentials and the asset
+      - name: Remove the keychain and credentials
         if: always()
         run: |
           if [[ -n "${KEYCHAIN:-}" && -f "$KEYCHAIN" ]]; then security delete-keychain "$KEYCHAIN"; fi
-          rm -rf "$RUNNER_TEMP/app.p12" "$RUNNER_TEMP/installer.p12" "$RUNNER_TEMP/AuthKey.p8" _production-assets
+          rm -f "$RUNNER_TEMP/app.p12" "$RUNNER_TEMP/installer.p12" "$RUNNER_TEMP/AuthKey.p8"
 
   windows:
     name: Windows x86-64 (VST3)
@@ -274,7 +269,7 @@ jobs:
           submodules: true
           persist-credentials: false
       # Step-scoped: as job-level variables they would also feed the signing action's EnvironmentCredential.
-      - name: Credentials and asset source present
+      - name: Credentials present
         env:
           A1: ${{ secrets.AZURE_CLIENT_ID }}
           A2: ${{ secrets.AZURE_TENANT_ID }}
@@ -282,21 +277,10 @@ jobs:
           V1: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
           V2: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
           V3: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
-          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          V5: ${{ vars.FRACTURE_ASSETS_REF }}
         run: |
           missing=0
-          for n in A1 A2 A3 V1 V2 V3 V4 V5; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
-          [[ "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REF must be a full commit SHA"; missing=1; }
+          for n in A1 A2 A3 V1 V2 V3; do [[ -n "${!n:-}" ]] || { echo "::error::release environment: value $n is missing (docs/RELEASE.md)"; missing=1; }; done
           exit "$missing"
-      - name: Production asset
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          ref: ${{ vars.FRACTURE_ASSETS_REF }}
-          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
-          path: _production-assets
-          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -310,12 +294,12 @@ jobs:
           lic="$(find "$RUNNER_TEMP/webview2" -maxdepth 2 -iname 'LICENSE*' | head -1)"
           test -n "$lic" || { echo "::error::no licence file in the WebView2 package"; exit 1; }
           echo "WEBVIEW2_LICENSE=$lic" >> "$GITHUB_ENV"
-      - name: Build (Release, production asset; CMake refuses unpinned files)
+      - name: Build (Release, the production editor; CMake refuses unpinned asset files)
         run: |
           set -euo pipefail
-          assets="$(cygpath -m "$GITHUB_WORKSPACE")/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          assets="$(cygpath -m "$GITHUB_WORKSPACE")/assets/pedal"
           echo "ASSETS=$assets" >> "$GITHUB_ENV"
-          cmake -S . -B build-release -DFRACTURE_RUNTIME_ASSETS="$assets" \
+          cmake -S . -B build-release -DFRACTURE_FLAT_EDITOR=OFF -DFRACTURE_RUNTIME_ASSETS="$assets" \
             -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
           cmake --build build-release --config Release --parallel
           cmake --version | head -1
@@ -383,7 +367,7 @@ jobs:
       - name: Upload to the draft release (never an Actions artifact)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$ZIP" dist/SHA256SUMS-Windows.txt dist/provenance-Windows.json
+        run: python scripts/release_checks.py upload --repo "$GITHUB_REPOSITORY" --id "${{ needs.preflight.outputs.release_id }}" --tag "$TAG" --sha "$GITHUB_SHA" "$ZIP" dist/SHA256SUMS-Windows.txt dist/provenance-Windows.json
       - name: Logs (no binary, no package)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -394,9 +378,6 @@ jobs:
             dist/pluginval-logs
           retention-days: 30
           if-no-files-found: ignore
-      - name: Remove the asset
-        if: always()
-        run: rm -rf _production-assets
 
   linux:
     name: Linux x86-64 (VST3)
@@ -424,30 +405,15 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - name: Asset source present
-        env:
-          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          V5: ${{ vars.FRACTURE_ASSETS_REF }}
-        shell: bash
-        run: |
-          [[ -n "$V4" && "$V5" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::FRACTURE_ASSETS_REPOSITORY / FRACTURE_ASSETS_REF missing or not a full SHA (docs/RELEASE.md)"; exit 1; }
-      - name: Production asset
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
-          ref: ${{ vars.FRACTURE_ASSETS_REF }}
-          ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
-          path: _production-assets
-          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Build (Release, production asset; CMake refuses unpinned files)
+      - name: Build (Release, the production editor; CMake refuses unpinned asset files)
         shell: bash
         run: |
           set -euo pipefail
-          echo "ASSETS=$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}" >> "$GITHUB_ENV"
-          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/_production-assets/${{ vars.FRACTURE_ASSETS_PATH }}"
+          echo "ASSETS=$GITHUB_WORKSPACE/assets/pedal" >> "$GITHUB_ENV"
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=OFF -DFRACTURE_RUNTIME_ASSETS="$GITHUB_WORKSPACE/assets/pedal"
           cmake --build build-release --parallel
           cmake --version | head -1; g++ --version | head -1; ldd --version | head -1
       - name: Tests (engine, oracle, P0 reference, state, allocations, the page with the 3D pedal)
@@ -498,7 +464,7 @@ jobs:
       - name: Upload to the draft release (never an Actions artifact)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/upload-release-asset.sh "${{ needs.preflight.outputs.release_id }}" "$ARCHIVE" dist/SHA256SUMS-Linux.txt dist/provenance-Linux.json
+        run: python3 scripts/release_checks.py upload --repo "$GITHUB_REPOSITORY" --id "${{ needs.preflight.outputs.release_id }}" --tag "$TAG" --sha "$GITHUB_SHA" "$ARCHIVE" dist/SHA256SUMS-Linux.txt dist/provenance-Linux.json
       - name: Logs (no binary, no package)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -509,9 +475,6 @@ jobs:
             dist/pluginval-logs
           retention-days: 30
           if-no-files-found: ignore
-      - name: Remove the asset
-        if: always()
-        run: rm -rf _production-assets
 
   checksums:
     name: SHA256SUMS.txt for the draft
@@ -530,6 +493,7 @@ jobs:
           ID: ${{ needs.preflight.outputs.release_id }}
         run: |
           set -euo pipefail
+          python3 scripts/release_checks.py verify-draft --repo "$GITHUB_REPOSITORY" --id "$ID" --tag "$TAG" --sha "$GITHUB_SHA"
           mkdir -p draft && cd draft
           gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets" --jq '.[] | "\(.id) \(.name)"' | while read -r aid name; do
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
@@ -539,4 +503,4 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           test "$(wc -l < SHA256SUMS.txt)" -eq 3
           cat SHA256SUMS.txt
-          ../scripts/upload-release-asset.sh "$ID" SHA256SUMS.txt
+          python3 ../scripts/release_checks.py upload --repo "$GITHUB_REPOSITORY" --id "$ID" --tag "$TAG" --sha "$GITHUB_SHA" SHA256SUMS.txt

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // FRACTURE (Shortwav Labs, 2026-12-13): the fixed size that replaces upstream's
 // variable-length arrays, which MSVC does not accept. 24 frames is the
 // firmware's kMaxCodecBlockSize (beads/drivers/codec.h); FRACTURE passes at

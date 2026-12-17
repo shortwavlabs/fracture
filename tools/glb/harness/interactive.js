@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Phase B: the pedal's controls move. The editor's own page logic (web/src: controls, mock backend, dot-matrix
 // display) drives the GLB's nodes; nothing in web/ is changed. Front view only: the hit boxes and the display are
 // laid out on the panel plane as the editor's camera frames it (docs/design/p3-layout.json).

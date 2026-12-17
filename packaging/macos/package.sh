@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Builds FRACTURE-<version>-macOS-arm64.pkg from a build's Release bundles (docs/RELEASE.md, macOS).
 #
 #   packaging/macos/package.sh ARTEFACTS VERSION OUT [APP_IDENTITY INSTALLER_IDENTITY [KEYCHAIN]]
@@ -8,6 +10,7 @@
 # bundles are signed ad hoc; it is never distributed. LICENSE is required for a signed package.
 # Prints the package path on its last line.
 set -euo pipefail
+export COPYFILE_DISABLE=1   # no AppleDouble (._) files for extended attributes in the payload
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 artefacts="$1" version="$2" out="$3" app_id="${4:-}" installer_id="${5:-}" keychain="${6:-}"
@@ -24,15 +27,16 @@ rm -rf "$work" "$pkg"
 mkdir -p "$work/root/Components" "$work/root/VST3" "$work/components" "$work/plists"
 ditto "$artefacts/AU/$name.component" "$work/root/Components/$name.component"
 ditto "$artefacts/VST3/$name.vst3" "$work/root/VST3/$name.vst3"
-test ! -e "$artefacts/Standalone"
+[[ ! -e "$artefacts/Standalone" ]] || { echo "package.sh: $artefacts holds a Standalone; FRACTURE has none (a stale build tree?)" >&2; exit 1; }
 
 # Licence and notices inside each bundle, before signing: a file added after codesign breaks the seal.
-"${PYTHON:-python3}" "$root/packaging/assemble-notices.py" "$work/THIRD-PARTY-NOTICES.txt"
+"${PYTHON:-python3}" "$root/packaging/assemble-notices.py" "$work/THIRD-PARTY-NOTICES.txt" --version "$version"
 bundles=("$work/root/Components/$name.component" "$work/root/VST3/$name.vst3")
 for bundle in "${bundles[@]}"; do
     mkdir -p "$bundle/Contents/Resources"
     install -m 644 "$work/THIRD-PARTY-NOTICES.txt" "$bundle/Contents/Resources/THIRD-PARTY-NOTICES.txt"
     if [[ -f "$root/LICENSE" ]]; then install -m 644 "$root/LICENSE" "$bundle/Contents/Resources/LICENSE"; fi
+    xattr -cr "$bundle"   # no extended attributes: they become ._ files in the payload and upset codesign
     if [[ -n "$app_id" ]]; then
         codesign --force --timestamp --options runtime ${keychain:+--keychain "$keychain"} --sign "$app_id" "$bundle"
     else
@@ -74,6 +78,7 @@ rm -f "$unsigned"
 
 # What the package holds, and the installer's choices.
 for c in "$work"/components/*.pkg; do echo "## $(basename "$c")"; pkgutil --payload-files "$c" | sort; done > "$work/payload-files.txt"
+if grep -q '/\._' "$work/payload-files.txt"; then echo "package.sh: AppleDouble (._) files in the payload" >&2; exit 1; fi
 for f in "./$name.component" "./$name.vst3" "./$name.component/Contents/Resources/THIRD-PARTY-NOTICES.txt" \
          "./$name.vst3/Contents/Resources/THIRD-PARTY-NOTICES.txt"; do
     grep -Fxq "$f" "$work/payload-files.txt" || { echo "package.sh: $f missing from the payload" >&2; exit 1; }

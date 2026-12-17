@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // One focusable element per physical control, placed over its hit target. It is both the
 // pointer target and the accessible control, so there is one focus target per control.
 // On the flat (public) page it also draws the control; over the 3D pedal it is clear.

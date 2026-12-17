@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Where the light on the plate comes from, per term, from linear 1440 px front views (needs ffmpeg).
 
   split_points.py LABEL=PREFIX ...     PREFIX_full.png, PREFIX_key.png and PREFIX_nokey.png, as cycles_light_split.py

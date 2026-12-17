@@ -1,7 +1,7 @@
 // FRACTURE — user presets: named sounds saved as files, apart from the ten
 // factory presets (which stay the host's program list).
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // A user preset stores the sound: the twelve pots, Quality, Seed Mode, AUTO GAIN
 // and Output Trim (kStoredIds). Input calibration, the editor size, Bypass,

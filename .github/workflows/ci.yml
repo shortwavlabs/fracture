@@ -1,5 +1,6 @@
-# Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A), with the public flat editor, and
-# rehearse the release packaging and installation unsigned (docs/RELEASE.md). No secret, no private asset.
+# Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A) and rehearse the release packaging and
+# installation unsigned (docs/RELEASE.md). No secret. The flat editor (FRACTURE_FLAT_EDITOR=ON) until the pedal asset
+# is committed to assets/pedal: its publication is held for the owner's provenance decision (docs/RELEASE.md).
 # Uploads logs and test renders only, never a plug-in binary or package: artifacts of this public repository are
 # readable by anyone, and nothing is distributed before the owner approves a release.
 name: ci
@@ -52,7 +53,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
       - name: Build
         run: cmake --build build --parallel
       - name: Toolchain
@@ -63,6 +64,8 @@ jobs:
             | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1
       - name: Tests
         run: xvfb-run -a ctest --test-dir build --output-on-failure
+      - name: Release checks self-test (tag, release and draft verification, negative cases)
+        run: python3 scripts/release_checks.py --self-test
       - name: P0 renders for the cross-platform comparison
         if: success() || failure()
         run: |
@@ -128,7 +131,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
       - name: Build
         run: cmake --build build --parallel 4
       - name: Toolchain
@@ -229,7 +232,7 @@ jobs:
           echo "WEBVIEW2_LICENSE=$(find "$RUNNER_TEMP/webview2" -maxdepth 2 -iname 'LICENSE*' | head -1)" >> "$GITHUB_ENV"
       - name: Configure
         run: |
-          cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
+          cmake -S . -B build -DFRACTURE_FLAT_EDITOR=ON -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
             -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
       - name: Build
         run: cmake --build build --config Release --parallel

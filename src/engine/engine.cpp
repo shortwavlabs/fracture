@@ -1,6 +1,6 @@
 // FRACTURE — host-rate engine around BeadsCore.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only AND MIT
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // The Controls section below adapts the panel handling of Beads (beads/beads.cc,
 // beads/cv_reader.cc, beads/ui.cc at eurorack@f4cfa769) and keeps its notice:

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Mode-legend dash contrast on editor snapshots, by the V03-final QA method (criterion 3).
 
     python3 tools/assets/dash_contrast.py --boxes <dash_boxes.json> editor_720_2x.png [...]

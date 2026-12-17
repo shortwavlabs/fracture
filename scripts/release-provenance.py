@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Records where one release package came from (docs/RELEASE.md): source commit, run, toolchain, pinned inputs,
 the package's SHA-256, and the checks the job ran. Writes provenance-<platform>.json and SHA256SUMS-<platform>.txt
 next to the package. A record of what the job reported, not a signed attestation.
