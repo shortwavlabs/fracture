@@ -4,6 +4,16 @@
     <title>FRACTURE</title>
     <options customize="allow" require-scripts="false" hostArchitectures="arm64"/>
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <!-- The Shortwav Labs symbol, bottom left (Resources/, 176 x 168 px at 144 dpi; BRANDING.md). -->
+    <background file="shortwav-labs-logo.png"
+                alignment="bottomleft"
+                scaling="none"
+                mime-type="image/png"/>
+    <!-- Dark Mode ignores <background>; this white-on-transparent copy is shown instead. -->
+    <background-darkAqua file="shortwav-labs-logo-white.png"
+                         alignment="bottomleft"
+                         scaling="none"
+                         mime-type="image/png"/>
     <volume-check>
         <allowed-os-versions>
             <os-version min="11.0"/>

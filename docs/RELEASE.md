@@ -12,7 +12,7 @@ owner's decisions and credentials first ([Before the first run](#before-the-firs
 
 | Platform | Formats | Package | Signing |
 |---|---|---|---|
-| macOS 11 or later, Apple Silicon (arm64) | AU, VST3 | `FRACTURE-<version>-macOS-arm64.pkg`: installer with both formats selected (Customize to leave one out), into `/Library/Audio/Plug-Ins` | Developer ID (hardened runtime, timestamp), notarized, ticket stapled |
+| macOS 11 or later, Apple Silicon (arm64) | AU, VST3 | `FRACTURE-<version>-macOS-arm64.pkg`: installer with both formats selected (Customize to leave one out), into `/Library/Audio/Plug-Ins`; the Shortwav Labs symbol bottom left, in Light and Dark Mode | Developer ID (hardened runtime, timestamp), notarized, ticket stapled |
 | Windows 10/11 x86-64 | VST3 | `FRACTURE-<version>-Windows-x64.zip`: the bundle, README, licence, notices | Authenticode on the plug-in DLL (Azure Artifact Signing, RFC 3161 timestamp) |
 | Linux x86-64, glibc 2.35 or later | VST3 | `FRACTURE-<version>-Linux-x86_64.tar.gz`: the bundle, `install.sh` (`~/.vst3`, or `--system`), README, licence, notices | none (checksums) |
 

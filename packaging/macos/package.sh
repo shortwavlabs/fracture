@@ -61,7 +61,8 @@ component "$work/root/Components" /Library/Audio/Plug-Ins/Components com.shortwa
 component "$work/root/VST3" /Library/Audio/Plug-Ins/VST3 com.shortwavlabs.fracture.vst3.pkg FRACTURE-VST3.pkg
 
 unsigned="$work/$name-unsigned.pkg"
-productbuild --distribution "$root/packaging/macos/Distribution.xml" --package-path "$work/components" \
+productbuild --distribution "$root/packaging/macos/Distribution.xml" --resources "$root/packaging/macos/Resources" \
+    --package-path "$work/components" \
     --identifier com.shortwavlabs.fracture.pkg --version "$version" "$unsigned"
 if [[ -n "$installer_id" ]]; then
     productsign ${keychain:+--keychain "$keychain"} --sign "$installer_id" "$unsigned" "$pkg"
@@ -76,6 +77,10 @@ for c in "$work"/components/*.pkg; do echo "## $(basename "$c")"; pkgutil --payl
 for f in "./$name.component" "./$name.vst3" "./$name.component/Contents/Resources/THIRD-PARTY-NOTICES.txt" \
          "./$name.vst3/Contents/Resources/THIRD-PARTY-NOTICES.txt"; do
     grep -Fxq "$f" "$work/payload-files.txt" || { echo "package.sh: $f missing from the payload" >&2; exit 1; }
+done
+xar -tf "$pkg" | sort > "$work/archive-files.txt"
+for f in FRACTURE-AU.pkg FRACTURE-VST3.pkg Resources/shortwav-labs-logo.png Resources/shortwav-labs-logo-white.png; do
+    grep -Fxq "$f" "$work/archive-files.txt" || { echo "package.sh: $f missing from the product archive" >&2; exit 1; }
 done
 installer -showChoicesXML -pkg "$pkg" -target / > "$work/installer-choices.xml"
 for i in 0 1; do
