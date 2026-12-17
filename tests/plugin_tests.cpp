@@ -264,12 +264,22 @@ static void testP0State()
 }
 
 // Delivers the message thread's pending work for about |seconds|.
+#if ! defined(__APPLE__)
+// Implemented in juce_Messaging_linux.cpp and juce_Messaging_windows.cpp (JUCE's plug-in client and file chooser
+// declare it the same way): JUCE_MODAL_LOOPS_PERMITTED is off, so runDispatchLoopUntil does not exist.
+namespace juce::detail { bool dispatchNextMessageOnSystemQueue (bool returnIfNoPendingMessages); }
+#endif
+
+// Runs the message loop for a while, so that messages (a web page's native calls, timers) are delivered.
 static void pumpMessages (double seconds)
 {
 #if defined(__APPLE__)
     CFRunLoopRunInMode (kCFRunLoopDefaultMode, seconds, false);
 #else
-    std::this_thread::sleep_for (std::chrono::duration<double> (seconds));  // NOT MEASURED there anyway
+    const double end = juce::Time::getMillisecondCounterHiRes() + seconds * 1000.0;
+    while (juce::Time::getMillisecondCounterHiRes() < end)
+        if (! juce::detail::dispatchNextMessageOnSystemQueue (true))
+            std::this_thread::sleep_for (std::chrono::milliseconds (1));
 #endif
 }
 
