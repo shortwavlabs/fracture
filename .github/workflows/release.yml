@@ -5,8 +5,8 @@
 # creates the tag) is the owner's separate decision.
 #
 # Never uploads a package or binary as an Actions artifact: artifacts and logs of this public repository are
-# readable by anyone, and the packages carry the pedal asset. Signing credentials, the asset source and their
-# variables live only in the protected `release` environment (required reviewer, `main` only); `ci.yml`, which runs
+# readable by anyone, and the packages carry the pedal asset. Signing credentials, the asset source (its repository
+# name a secret, so the public logs mask it) and their variables live only in the protected `release` environment (required reviewer, `main` only); `ci.yml`, which runs
 # on pull requests, uses none of them. Every action is pinned to a full commit SHA.
 name: release
 
@@ -104,7 +104,7 @@ jobs:
           V1: ${{ vars.APPLE_TEAM_ID }}
           V2: ${{ vars.MACOS_APPLICATION_SIGNING_IDENTITY }}
           V3: ${{ vars.MACOS_INSTALLER_SIGNING_IDENTITY }}
-          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           V5: ${{ vars.FRACTURE_ASSETS_REF }}
         run: |
           missing=0
@@ -114,7 +114,7 @@ jobs:
       - name: Production asset
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           ref: ${{ vars.FRACTURE_ASSETS_REF }}
           ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
           path: _production-assets
@@ -282,7 +282,7 @@ jobs:
           V1: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
           V2: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
           V3: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
-          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           V5: ${{ vars.FRACTURE_ASSETS_REF }}
         run: |
           missing=0
@@ -292,7 +292,7 @@ jobs:
       - name: Production asset
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           ref: ${{ vars.FRACTURE_ASSETS_REF }}
           ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
           path: _production-assets
@@ -426,7 +426,7 @@ jobs:
           persist-credentials: false
       - name: Asset source present
         env:
-          V4: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          V4: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           V5: ${{ vars.FRACTURE_ASSETS_REF }}
         shell: bash
         run: |
@@ -434,7 +434,7 @@ jobs:
       - name: Production asset
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ vars.FRACTURE_ASSETS_REPOSITORY }}
+          repository: ${{ secrets.FRACTURE_ASSETS_REPOSITORY }}
           ref: ${{ vars.FRACTURE_ASSETS_REF }}
           ssh-key: ${{ secrets.FRACTURE_ASSETS_SSH_KEY }}
           path: _production-assets
