@@ -18,6 +18,14 @@ on:
       version:
         description: "Version X.Y.Z, equal to CMakeLists.txt's (no v)"
         required: true
+      platforms:
+        description: "Platforms to build, comma-separated: macos,windows,linux"
+        required: true
+        default: "macos,windows,linux"
+      add_to_draft:
+        description: "Add these platforms to this version's existing draft (same commit) instead of creating one"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +36,8 @@ concurrency:
 
 env:
   VERSION: ${{ inputs.version }}
+  PLATFORMS: ${{ inputs.platforms }}
+  ADD_TO_DRAFT: ${{ inputs.add_to_draft }}
   TAG: v${{ inputs.version }}
   NODE_VERSION: 24.22.1
   WEBVIEW2_VERSION: 1.0.3485.44
@@ -59,6 +69,7 @@ jobs:
           fail() { echo "::error::$*"; exit 1; }
           [[ "$GITHUB_REF" == refs/heads/main ]] || fail "release runs only from main (this run: $GITHUB_REF)"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "version must be X.Y.Z: $VERSION"
+          [[ "$PLATFORMS" =~ ^(macos|windows|linux)(,(macos|windows|linux))*$ ]] || fail "platforms must be a comma-separated list of macos, windows, linux: $PLATFORMS"
           project="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
           [[ "$project" == "$VERSION" ]] || fail "CMakeLists.txt says $project, not $VERSION"
           [[ -f LICENSE ]] || fail "no LICENSE file: FRACTURE's outbound licence is not adopted (docs/LICENSING.md)"
@@ -68,8 +79,14 @@ jobs:
           # Exit 0 confirmed absent, 1 exists, 2 unknown: only a confirmed absence lets the run go on.
           rc=0; python3 scripts/release_checks.py tag-absent --remote "https://github.com/$GITHUB_REPOSITORY" --tag "$TAG" || rc=$?
           [[ "$rc" == 0 ]] || fail "tag $TAG: $([[ "$rc" == 1 ]] && echo exists || echo 'presence could not be established')"
+          # Each platform is its own candidate. A first run creates the draft; a later run may add other platforms
+          # to it (add_to_draft), only for the same commit, and never replaces a package already attached.
           rc=0; python3 scripts/release_checks.py no-release --repo "$GITHUB_REPOSITORY" --tag "$TAG" || rc=$?
-          [[ "$rc" == 0 ]] || fail "release $TAG: $([[ "$rc" == 1 ]] && echo 'a release or draft exists; delete the draft first (a rebuild is a new candidate)' || echo 'presence could not be established')"
+          if [[ "$ADD_TO_DRAFT" == true ]]; then
+            [[ "$rc" == 1 ]] || fail "add_to_draft: $([[ "$rc" == 0 ]] && echo "no draft exists for $TAG" || echo 'presence could not be established')"
+          else
+            [[ "$rc" == 0 ]] || fail "release $TAG: $([[ "$rc" == 1 ]] && echo 'a release or draft exists; delete the draft first (a rebuild is a new candidate), or run with add_to_draft for other platforms of the same commit' || echo 'presence could not be established')"
+          fi
       - name: Draft release
         id: draft
         env:
@@ -77,6 +94,14 @@ jobs:
         run: |
           set -euo pipefail
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$ADD_TO_DRAFT" == true ]]; then
+            ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id")"
+            [[ "$(wc -w <<< "$ids")" -eq 1 ]] || { echo "::error::add_to_draft: expected exactly one draft for $TAG"; exit 1; }
+            python3 scripts/release_checks.py verify-draft --repo "$GITHUB_REPOSITORY" --id "$ids" --tag "$TAG" --sha "$GITHUB_SHA"
+            echo "release_id=$ids" >> "$GITHUB_OUTPUT"
+            echo "Adding $PLATFORMS to draft release $ids for $TAG at $GITHUB_SHA"
+            exit 0
+          fi
           id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
             -f name="FRACTURE $VERSION (candidate, not published)" -F draft=true \
             -f body="Release candidate built by $run_url from $GITHUB_SHA. Not published: it waits for the owner's qualification, decision and confirmation (docs/RELEASE.md)." \
@@ -88,6 +113,7 @@ jobs:
   macos:
     name: macOS arm64 (AU, VST3)
     needs: preflight
+    if: contains(inputs.platforms, 'macos')
     runs-on: macos-15
     environment: release
     timeout-minutes: 120
@@ -250,6 +276,7 @@ jobs:
   windows:
     name: Windows x86-64 (VST3)
     needs: preflight
+    if: contains(inputs.platforms, 'windows')
     runs-on: windows-2025
     # The federated credential trusts this environment's OIDC subject:
     # repo:<owner>@<id>/<repo>@<id>:environment:release (docs/RELEASE.md).
@@ -382,6 +409,7 @@ jobs:
   linux:
     name: Linux x86-64 (VST3)
     needs: preflight
+    if: contains(inputs.platforms, 'linux')
     runs-on: ubuntu-24.04
     container: ubuntu:22.04   # glibc 2.35 baseline
     environment: release
@@ -479,6 +507,8 @@ jobs:
   checksums:
     name: SHA256SUMS.txt for the draft
     needs: [preflight, macos, windows, linux]
+    # Runs when every selected platform succeeded (an unselected one is skipped): the sums cover what the draft holds.
+    if: ${{ always() && needs.preflight.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -499,8 +529,20 @@ jobs:
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
               -o "$name" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$aid"
           done
-          cat SHA256SUMS-macOS.txt SHA256SUMS-Windows.txt SHA256SUMS-Linux.txt > SHA256SUMS.txt
+          # Every platform candidate in the draft (this run's and, with add_to_draft, earlier ones'), each verified
+          # against the downloaded package. SHA256SUMS.txt is the derived index: it alone is rewritten when a
+          # platform is added; a package is never replaced.
+          old="$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets" --jq '.[] | select(.name == "SHA256SUMS.txt") | .id')"
+          rm -f SHA256SUMS.txt
+          cat SHA256SUMS-*.txt > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          test "$(wc -l < SHA256SUMS.txt)" -eq 3
+          lines="$(wc -l < SHA256SUMS.txt)"; test "$lines" -ge 1 && test "$lines" -le 3
+          test "$(sort -u SHA256SUMS.txt | wc -l)" -eq "$lines"
+          for p in ${PLATFORMS//,/ }; do case "$p" in macos) n=macOS;; windows) n=Windows;; linux) n=Linux;; esac; test -s "SHA256SUMS-$n.txt"; done
           cat SHA256SUMS.txt
+          if [[ -n "$old" ]]; then
+            [[ "$ADD_TO_DRAFT" == true ]] || { echo "::error::SHA256SUMS.txt already attached to a new draft"; exit 1; }
+            python3 ../scripts/release_checks.py verify-draft --repo "$GITHUB_REPOSITORY" --id "$ID" --tag "$TAG" --sha "$GITHUB_SHA"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"
+          fi
           python3 ../scripts/release_checks.py upload --repo "$GITHUB_REPOSITORY" --id "$ID" --tag "$TAG" --sha "$GITHUB_SHA" SHA256SUMS.txt

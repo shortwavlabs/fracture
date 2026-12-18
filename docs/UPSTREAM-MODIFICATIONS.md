@@ -24,7 +24,7 @@ Each change is marked `FRACTURE MODIFICATION` in the file.
 the upstream files they change: each keeps Émilie Gillet's copyright line and the MIT permission text unchanged, and
 adds `SPDX-License-Identifier: MIT` and a line stating that the FRACTURE modifications (Copyright 2026 Shortwav Labs)
 are under the same MIT terms. `beads/fracture_block_size.h`, FRACTURE's one-constant header that three of the patched
-files include, stays AGPL-3.0-only for now (a separate owner decision, [LICENSING.md](LICENSING.md)), like everything
+files include, stays AGPL-3.0-only (the owner's decision, [LICENSING.md](LICENSING.md)), like everything
 else of FRACTURE's own. `src/engine/beads_core.cpp`
 asserts every `Item` size at compile time, so a compiler with another layout fails to
 build instead of running.

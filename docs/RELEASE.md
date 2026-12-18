@@ -32,11 +32,19 @@ are never published.
 
 | | `ci.yml` | `release.yml` |
 |---|---|---|
-| Runs on | pushes to main and release branches, every pull request | `workflow_dispatch` from `main` only |
+| Runs on | pushes to main and release branches, every pull request | `workflow_dispatch` from `main` only, for the platforms named in its `platforms` input |
 | Editor | the production editor from `assets/pedal`, and the flat fallback's page test in a second, test-only build | the production editor from `assets/pedal` |
 | Secrets | none | only in the protected `release` environment (required reviewer: the owner; deployments from `main` only) |
 | Tests | build, ctest (engine against the upstream oracle, P0 reference, state, allocations, the page in the platform's real WebView with the 3D pedal revealed), the flat fallback's page test, auval, pluginval 10, embedded-asset checks, unsigned packaging and installation rehearsal | ctest on the production build (the page must reveal the 3D pedal), signing, notarization, install twice, auval, pluginval 10 on the installed copies, embedded-asset checks |
 | Output | logs and test renders only | packages, checksums, provenance in a **draft** GitHub release; logs |
+
+**Three kinds of evidence, kept apart:** *automated qualification* (`ci.yml`: every commit, unsigned, nothing kept);
+*release-candidate builds* (`release.yml`: signed packages in a draft, one candidate per platform); *public release
+qualification* (the gates in `ops/gates.json` on those exact packages, host checks by a person included). Each platform
+is its own candidate: a run builds the platforms it is given, and a later run with `add_to_draft` adds other platforms
+to the same draft, only from the same commit; a package already attached is never replaced, and `SHA256SUMS.txt` (the
+index, rewritten then) lists every package the draft holds, each verified. The Windows package is not published
+while the WebView2 loader question is open ([LICENSING.md](LICENSING.md)).
 
 Nothing either workflow builds is ever an Actions artifact: artifacts and logs of a public repository are readable
 by anyone, and nothing is distributed before the owner's decision. The draft release is visible only to people with write
@@ -118,7 +126,8 @@ no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend 
 a limit set while CI built the flat editor. The page signals its start only after the 3D pedal has loaded, which on
 CI's hosted runners took 31 s (macOS), 147 s (Windows) and 153 s (Linux) in run 50219919456, against 2.7 s on an
 Apple GPU here. Why the runners are that slow was not measured (no GPU acceleration there is the likely reason, not
-established). The production build now allows 600 s; the flat page keeps 30 s. What the test requires is unchanged: the
+established). **The 600 s are a functional-test allowance, not a start-up performance target:** what a user may be
+asked to wait is judged in the host gates (`mac-host`, `win-host`, `linux-host`), against a few seconds. The production build now allows 600 s; the flat page keeps 30 s. What the test requires is unchanged: the
 3D pedal revealed, never the flat fallback.
 
 **Linux rendering risk (for `linux-host`).** JUCE's WebKitGTK backend sets WebKit's hardware-acceleration policy to
@@ -151,7 +160,7 @@ If Windows or Linux is not qualified when macOS is, the recommendation is a **st
 Owner decisions and actions, in order (the credential steps are in the owner's private checklist):
 
 1. ~~Provenance review~~ and ~~editable source~~: done 2026-12-18 (assets committed; the source archive prepared,
-   its hash in [ASSET-SOURCE.md](ASSET-SOURCE.md); the bake script licensed pending the owner's confirmation of rights, [LICENSING.md](LICENSING.md)).
+   its hash in [ASSET-SOURCE.md](ASSET-SOURCE.md); the bake script licensed, [LICENSING.md](LICENSING.md)).
 2. **Platforms for 1.0.0:** the WebView2 loader question ([LICENSING.md](LICENSING.md), open question) concerns the
    Windows binary only; decide whether Windows ships with 1.0.0 or follows (staggered release, below).
 3. **GitHub:** create the `release` environment (required reviewer, `main` only) with the Apple and Azure secrets and

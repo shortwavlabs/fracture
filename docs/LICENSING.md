@@ -8,8 +8,7 @@ software with no activation, licence key, account, DRM, network service or featu
 code.
 
 This is an engineering record of licences and obligations, not legal advice. Facts, interpretations and open
-questions are kept apart below. Still open: the WebView2 loader question (the Windows binary only), and two owner
-confirmations (the bake script's rights; the licence of `fracture_block_size.h`).
+questions are kept apart below. Still open: the WebView2 loader question, which concerns the Windows binary only.
 
 ## What each part is licensed under
 
@@ -17,10 +16,10 @@ confirmations (the bake script's rights; the licence of `fracture_block_size.h`)
 |---|---|---|
 | FRACTURE's own code: `src/plugin`, `src/engine` (except the overlay and the adaptations below), `web/`, `tests/`, `tools/`, `scripts/`, `packaging/`, `CMakeLists.txt`, the workflows | AGPL-3.0-only | SPDX identifiers in the source files; [LICENSE](../LICENSE) for every file without one |
 | FRACTURE's pedal artwork: `assets/pedal` (the HDRI excepted) and the editable Blender source | AGPL-3.0-only (owner's decision) | [assets/pedal/README.md](../assets/pedal/README.md), [ASSET-SOURCE.md](ASSET-SOURCE.md) |
-| `tools/glb/pbr_bake.py`, the texture-bake script that made the pedal's maps | AGPL-3.0-only (owner's decision of 2026-12-18, subject to the owner's confirmation of ownership and redistribution rights, below) | its header; provenance below |
+| `tools/glb/pbr_bake.py`, the texture-bake script that made the pedal's maps | AGPL-3.0-only (owner's decision, 2026-12-18) | its header; provenance below |
 | Beads DSP and stmlib by Émilie Gillet (`third_party/eurorack`, byte-identical) | MIT, upstream notices unchanged | each file; [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 | The overlay: upstream Beads and stmlib files with narrow FRACTURE patches (`src/engine/overlay`, listed in [UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md)) | MIT: the upstream notice unchanged, FRACTURE's modifications under the same terms (owner's decision, 2026-12-18) | `SPDX-License-Identifier: MIT` and a modification notice in each file |
-| `src/engine/overlay/beads/fracture_block_size.h`, FRACTURE's one-constant header that three overlay files include | AGPL-3.0-only (open: the owner may make it MIT with the overlay, below) | its header |
+| `src/engine/overlay/beads/fracture_block_size.h`, FRACTURE's one-constant header that three overlay files include | AGPL-3.0-only (owner's decision, 2026-12-18) | its header |
 | FRACTURE's adaptations of upstream code: `src/engine/engine.cpp`, `src/engine/pot_laws.h` | `AGPL-3.0-only AND MIT`: the adapted upstream code keeps its MIT notice, verbatim | the file headers |
 | JUCE 9.0.3 (`third_party/JUCE`, commit `be29c814`) and the libraries it vendors | JUCE under its AGPLv3 option (not its EULA); vendored libraries under their own licences | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 | three.js 0.187.0, Doto font, Poly Haven HDRI, WebView2 SDK | MIT; OFL-1.1; CC0-1.0; BSD-3-Clause | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
@@ -61,15 +60,15 @@ first release and its archive should follow that merge without a long gap.
 
 ## The licensing questions for 1.0.0 (2026-12-18)
 
-### 1. The overlay patches: MIT (settled; one header open)
+### 1. The overlay patches: MIT (settled)
 
 The owner approved MIT for FRACTURE's contributions to the upstream MIT files. Each overlay file keeps Émilie Gillet's
 copyright line and the full MIT permission text unchanged, adds `SPDX-License-Identifier: MIT`, and states that the
 modifications (each marked `FRACTURE MODIFICATION`, Copyright 2026 Shortwav Labs) are under the same MIT terms.
 Every commit that touched the overlay is the owner's. **Not covered by the approval:** `beads/fracture_block_size.h`,
 FRACTURE's one-constant header that three of those files include as part of the same portability patch, stays
-AGPL-3.0-only; so the overlay is not reusable as MIT on its own until the owner decides to make that file MIT too
-(recommended: it is part of the same patch).
+AGPL-3.0-only by the owner's decision (2026-12-18); reusing the overlay elsewhere under MIT means supplying that one
+constant.
 
 ### 2. The editable artwork source: published as a release attachment (settled)
 
@@ -80,16 +79,16 @@ is AGPL-3.0-only like the runtime files. It contains two third-party resources, 
 to redistribute: the *Studio Small 09* HDRI (Poly Haven, CC0-1.0) and the Doto font (OFL-1.1, used for the display's
 lettering; its licence text travels with the archive). Blender's built-in font is not in the file (item 4).
 
-### 3. The bake script: AGPL-3.0-only, pending the owner's confirmation of rights
+### 3. The bake script: AGPL-3.0-only (settled)
 
 `tools/glb/pbr_bake.py` is the exact file that baked the approved maps: `skills/guitar-gear-materials/scripts/pbr_bake.py`
 of `shortwavlabs/agent-skills` at commit `619afbc3cd` (sha256 `b8261282…73ee`; the skill folder's recorded install
 hash `a302f6d3` is that commit's tree), unchanged below a five-line header. That repository has no licence file, so it
 grants no one else a right to redistribute; the rights are the owner's: the file's only revision before FRACTURE's
 bakes came from one pull request whose five commits were all made by the owner's account, and it contains no
-third-party code (it imports Python's standard library and Blender's `bpy` only). The owner decided to publish this copy
-under AGPL-3.0-only **subject to confirming ownership and redistribution rights**; the evidence above is offered for
-that confirmation, which is outstanding. Running it in Blender (GPL-3.0-or-later) is a GPLv3/AGPLv3 combination both
+third-party code (it imports Python's standard library and Blender's `bpy` only). The repository belongs to
+Shortwav Labs and the file's whole history is the owner's own account's: the rights are Shortwav Labs', and its owner
+directed this copy's publication under AGPL-3.0-only (2026-12-18). Running it in Blender (GPL-3.0-or-later) is a GPLv3/AGPLv3 combination both
 licences permit (section 13 of each). Nothing else of that repository is used or relicensed.
 
 ### 4. The legend font: Blender's own font; no obligation found (settled)

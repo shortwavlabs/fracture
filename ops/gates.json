@@ -36,7 +36,7 @@
     {"id": "licensing", "kind": "licensing", "required": true, "waivable": false,
      "criterion": "LICENSE (AGPL-3.0-only, the owner's decision) is in the source and in every package with THIRD-PARTY-NOTICES.txt naming the release tag; the corresponding source (the tagged commit with its submodule, lockfile, assets/pedal and build scripts) is public when the binaries are; no activation, key, account or DRM"},
     {"id": "editable-source", "kind": "licensing", "required": true, "waivable": true,
-     "criterion": "The owner has approved the sanitized, self-contained editable Blender source of the pedal and it is published with the corresponding source before any binary is distributed (waivable only by the owner's recorded decision that it is not needed)"},
+     "criterion": "FRACTURE-<version>-pedal-source.zip (the owner-approved sanitized Blender source) is attached to the release before any binary is distributed; its SHA-256 equals the one recorded in docs/ASSET-SOURCE.md at the release's commit, and shasum -c SHA256SUMS passes inside it (waivable only by the owner's recorded decision that it is not needed)"},
     {"id": "documentation", "kind": "documentation", "required": true, "waivable": false,
      "criterion": "README and docs/RELEASE.md match the packages: platforms, requirements, installation, upgrade, removal, verification, known limitations; nothing claims a check that was not run"}
   ]
