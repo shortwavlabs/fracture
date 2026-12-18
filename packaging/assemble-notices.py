@@ -46,7 +46,7 @@ COMPONENTS = [
 NO_TEXT = [
     ('Studio Small 09 HDRI by Sergej Majboroda, Poly Haven (polyhaven.com), studio_small_09_2k.hdr', 'CC0-1.0',
      "the 3D pedal's lighting; CC0 requires no notice, credited with thanks"),
-    ("Blender's built-in font (Bfont), Copyright NaN Holding BV, distributed with Blender (GPL-2.0-or-later)", 'credited',
+    ("Blender's built-in font (Bfont), distributed with Blender under Blender's GPL licence", 'credited',
      "the printed legends of the 3D pedal are outlines made with it in Blender; the font itself is not distributed"),
 ]
 

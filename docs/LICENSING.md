@@ -8,7 +8,8 @@ software with no activation, licence key, account, DRM, network service or featu
 code.
 
 This is an engineering record of licences and obligations, not legal advice. Facts, interpretations and open
-questions are kept apart below. One question remains open, and it concerns the Windows binary only.
+questions are kept apart below. Still open: the WebView2 loader question (the Windows binary only), and two owner
+confirmations (the bake script's rights; the licence of `fracture_block_size.h`).
 
 ## What each part is licensed under
 
@@ -58,9 +59,9 @@ published, its hash matches the one recorded at the tag, the release notes say w
 long as that release's binaries are. The repository's `main` carries the runtime files from the merge of P5 on; the
 first release and its archive should follow that merge without a long gap.
 
-## Questions settled for 1.0.0 (2026-12-18)
+## The licensing questions for 1.0.0 (2026-12-18)
 
-### 1. The overlay patches: MIT
+### 1. The overlay patches: MIT (settled; one header open)
 
 The owner approved MIT for FRACTURE's contributions to the upstream MIT files. Each overlay file keeps Émilie Gillet's
 copyright line and the full MIT permission text unchanged, adds `SPDX-License-Identifier: MIT`, and states that the
@@ -70,7 +71,7 @@ FRACTURE's one-constant header that three of those files include as part of the 
 AGPL-3.0-only; so the overlay is not reusable as MIT on its own until the owner decides to make that file MIT too
 (recommended: it is part of the same patch).
 
-### 2. The editable artwork source: published as a release attachment
+### 2. The editable artwork source: published as a release attachment (settled)
 
 The preferred form for modifying the pedal's artwork is the Blender file, not the optimized GLB. A sanitized,
 self-contained copy of the approved master is the published source; the private design libraries it was built from
@@ -79,7 +80,7 @@ is AGPL-3.0-only like the runtime files. It contains two third-party resources, 
 to redistribute: the *Studio Small 09* HDRI (Poly Haven, CC0-1.0) and the Doto font (OFL-1.1, used for the display's
 lettering; its licence text travels with the archive). Blender's built-in font is not in the file (item 4).
 
-### 3. The bake script: AGPL-3.0-only
+### 3. The bake script: AGPL-3.0-only, pending the owner's confirmation of rights
 
 `tools/glb/pbr_bake.py` is the exact file that baked the approved maps: `skills/guitar-gear-materials/scripts/pbr_bake.py`
 of `shortwavlabs/agent-skills` at commit `619afbc3cd` (sha256 `b8261282…73ee`; the skill folder's recorded install
@@ -91,7 +92,7 @@ under AGPL-3.0-only **subject to confirming ownership and redistribution rights*
 that confirmation, which is outstanding. Running it in Blender (GPL-3.0-or-later) is a GPLv3/AGPLv3 combination both
 licences permit (section 13 of each). Nothing else of that repository is used or relicensed.
 
-### 4. The legend font: Blender's own font; no obligation found
+### 4. The legend font: Blender's own font; no obligation found (settled)
 
 The printed legends are geometry made by Blender's text tool from its built-in font, "Bfont" (Type 1, `Bfont 001.001`;
 the font has no copyright or notice field). Its history in Blender's own repository:
@@ -138,9 +139,11 @@ Facts (2026-12-18; JUCE `be29c814`, WebView2 SDK 1.0.3485.44):
   only to enable use of the work with that Major Component", a Major Component being an essential component of the
   operating system, a compiler or an object code interpreter.
 - JUCE's licence (`LICENSE.md`) offers JUCE under the AGPLv3; neither it, JUCE's documentation of these options, the
-  JUCE forum threads nor the WebView2Feedback issues found (searched 2026-12-18) say how an AGPL work should treat the
-  loader.
-- The FSF's GPL FAQ ("Does the GPL have different requirements for statically vs dynamically linked modules?"):
+  JUCE forum threads nor the WebView2Feedback issues found (searched 2026-12-18; the nearest, #5836, asks Microsoft
+  about redistribution in a proprietary application and has no answer from Microsoft) say how an AGPL work should
+  treat the loader.
+- The FSF's GPL FAQ ("Does the GPL have different requirements for statically vs dynamically linked modules with a
+  covered work?"):
   "Linking a GPL covered work statically or dynamically with other modules is making a combined work based on the
   GPL covered work." (https://www.gnu.org/licenses/gpl-faq.html#GPLStaticVsDynamic)
 

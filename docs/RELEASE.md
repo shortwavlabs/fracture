@@ -116,15 +116,17 @@ no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend 
 
 **Criterion change (2026-12-18), the page test's start allowance.** `plugin_tests` waited 30 s for the page to start,
 a limit set while CI built the flat editor. The page signals its start only after the 3D pedal has loaded, which on
-CI's GPU-less runners took 31 s (macOS), 147 s (Windows) and 153 s (Linux) in run 50219919456, against 2.7 s on an
-Apple GPU. The production build now allows 600 s; the flat page keeps 30 s. What the test requires is unchanged: the
+CI's hosted runners took 31 s (macOS), 147 s (Windows) and 153 s (Linux) in run 50219919456, against 2.7 s on an
+Apple GPU here. Why the runners are that slow was not measured (no GPU acceleration there is the likely reason, not
+established). The production build now allows 600 s; the flat page keeps 30 s. What the test requires is unchanged: the
 3D pedal revealed, never the flat fallback.
 
 **Linux rendering risk (for `linux-host`).** JUCE's WebKitGTK backend sets WebKit's hardware-acceleration policy to
 *never* (`juce_WebBrowserComponent_linux.cpp`, JUCE `be29c814`), so on Linux the 3D editor is rendered without GPU
 acceleration even on a desktop with a GPU. The 153 s above are a runner's software-rendering figure; how long the
 editor takes to appear, and how smoothly it moves, on a real Linux desktop is not known until `linux-host` measures
-it.
+it. **Windows (for `win-host`):** the same is unknown for WebView2 on a real Windows machine; CI shows only that the
+page starts, WebGL2 is available and the pedal is revealed, not interaction or frame rate.
 
 The 0.5.0-p4 results are for those audition bytes; a release candidate is new bytes (new version, Developer ID
 signatures, packaging), so its gates run again on it, the owner's DAW check included (`ops/gates.json`). **The 3D
@@ -149,7 +151,7 @@ If Windows or Linux is not qualified when macOS is, the recommendation is a **st
 Owner decisions and actions, in order (the credential steps are in the owner's private checklist):
 
 1. ~~Provenance review~~ and ~~editable source~~: done 2026-12-18 (assets committed; the source archive prepared,
-   its hash in [ASSET-SOURCE.md](ASSET-SOURCE.md); the bake script licensed, [LICENSING.md](LICENSING.md)).
+   its hash in [ASSET-SOURCE.md](ASSET-SOURCE.md); the bake script licensed pending the owner's confirmation of rights, [LICENSING.md](LICENSING.md)).
 2. **Platforms for 1.0.0:** the WebView2 loader question ([LICENSING.md](LICENSING.md), open question) concerns the
    Windows binary only; decide whether Windows ships with 1.0.0 or follows (staggered release, below).
 3. **GitHub:** create the `release` environment (required reviewer, `main` only) with the Apple and Azure secrets and

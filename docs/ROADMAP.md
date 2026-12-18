@@ -13,7 +13,7 @@ no software licence was adopted.
 | Milestone | State |
 |---|---|
 | P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
-| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place; the pedal asset is in the repository and CI tests the production editor on all three platforms; the pedal's editable source is prepared as a release archive; four of five licensing questions settled, the WebView2 question open for Windows (2026-12-18). No candidate yet: it waits for the signing set-up, the platform decision and Windows and Linux host checks, and stops before publication |
+| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place; the pedal asset is in the repository and CI tests the production editor on all three platforms; the pedal's editable source is prepared as a release archive; three of five licensing questions settled, the bake script awaiting the owner's confirmation of rights, the WebView2 question open for Windows (2026-12-18). No candidate yet: it waits for the signing set-up, the platform decision and Windows and Linux host checks, and stops before publication |
 | P6, product launch | Not started |
 | P7, postmortem and standardization | Not started |
 

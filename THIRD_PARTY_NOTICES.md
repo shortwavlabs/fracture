@@ -15,7 +15,7 @@ FRACTURE's own code and pedal artwork are licensed under AGPL-3.0-only ([LICENSE
 | three.js | 0.187.0 | MIT | bundled into the editor page | `web/node_modules/three/LICENSE` (npm, pinned by `web/package-lock.json`) |
 | Doto typeface | `web/fonts/Doto-Medium.ttf` | OFL-1.1 | the editor page's display font | `web/fonts/Doto-OFL.txt` |
 | *Studio Small 09* HDRI by Sergej Majboroda, Poly Haven | `studio_small_09_2k.hdr` | CC0-1.0 | the 3D pedal's lighting (`assets/pedal`) | none required |
-| Blender's built-in font ("Bfont"), Copyright NaN Holding BV, distributed with Blender | Blender 5.2.1 (`release/datafiles/bfont.pfb`) | GPL-2.0-or-later, as part of Blender | the printed legends of the 3D pedal are outlines made with it in Blender; the font itself is not distributed | credit only ([docs/LICENSING.md](docs/LICENSING.md), item 4) |
+| Blender's built-in font ("Bfont"), distributed with Blender | Blender 5.2.1 (`release/datafiles/bfont.pfb`) | distributed under Blender's GPL licence (its 2002 source file's header credits NaN Holding BV) | the printed legends of the 3D pedal are outlines made with it in Blender; the font itself is not distributed | credit only ([docs/LICENSING.md](docs/LICENSING.md), item 4) |
 
 Every package carries `THIRD-PARTY-NOTICES.txt` with all of these licence texts, assembled from the pinned
 sources by `packaging/assemble-notices.py` (docs/RELEASE.md). FRACTURE's modifications of the Beads and stmlib files in `src/engine/overlay/` are MIT,
