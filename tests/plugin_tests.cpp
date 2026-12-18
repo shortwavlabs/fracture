@@ -906,9 +906,13 @@ static void testWebPageStarts()
     editor->setVisible (true);
     const auto now = [] { return juce::Time::getMillisecondCounterHiRes(); };
     const double start = now();
-    while (editor->pageSyncCount() == 0 && now() - start < 30000.0)
+    // The page calls fractureSync after createPedal (web/src/main.js): in a production build "started" includes
+    // loading the whole 3D pedal, about 3 s with a GPU and much longer on CI's GPU-less virtual machines (software
+    // WebGL). The flat page keeps 30 s. A longer wait relaxes nothing that is checked: the pedal must be revealed.
+    const double startBudgetMs = expectPedal ? 600000.0 : 30000.0;
+    while (editor->pageSyncCount() == 0 && now() - start < startBudgetMs)
         pumpMessages (0.05);
-    CHECK (editor->pageSyncCount() > 0, "the page did not start within 30 s (no fractureSync)");
+    CHECK (editor->pageSyncCount() > 0, "the page did not start within %.0f s (no fractureSync)", startBudgetMs / 1000.0);
     std::printf ("  page started: %s, after %.0f ms\n", editor->pageSyncCount() > 0 ? "yes" : "NO", now() - start);
     if (editor->pageSyncCount() == 0)
         return;
