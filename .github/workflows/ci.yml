@@ -47,10 +47,10 @@ jobs:
             libxrandr-dev libxrender-dev libxi-dev fonts-dejavu-core xz-utils
           # With its recommends: Mesa software GL and fonts, which WebKitGTK needs under Xvfb.
           apt-get install -y libwebkit2gtk-4.1-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
@@ -79,13 +79,13 @@ jobs:
           build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
       - name: Keep the P0 renders
         if: success() || failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: p0-renders-linux
           path: p0-renders
           retention-days: 7
       - name: Oracle renders for the Windows job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oracle-linux
           path: build/oracle
@@ -117,7 +117,7 @@ jobs:
           echo "Linux package rehearsal: $(basename "$archive") $(sha256sum "$archive" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-linux
           path: |
@@ -130,10 +130,10 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
@@ -159,7 +159,7 @@ jobs:
           build/fracture_p0_reference write p0-renders > p0-renders/digests.txt
       - name: Keep the P0 renders
         if: success() || failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: p0-renders-macos
           path: p0-renders
@@ -205,7 +205,7 @@ jobs:
           echo "macOS package rehearsal: $(basename "$pkg") $(shasum -a 256 "$pkg" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-macos
           path: |
@@ -224,14 +224,14 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: oracle-linux
           path: ${{ runner.temp }}/oracle-linux
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: WebView2 SDK
@@ -266,7 +266,7 @@ jobs:
           build/Release/fracture_p0_reference.exe write p0-renders > p0-renders/digests.txt
       - name: Keep the P0 renders
         if: success() || failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: p0-renders-windows
           path: p0-renders
@@ -300,7 +300,7 @@ jobs:
           echo "Windows package rehearsal: $(basename "$zip") $(sha256sum "$zip" | cut -d' ' -f1) (not kept)"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-windows
           path: |
