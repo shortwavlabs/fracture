@@ -90,13 +90,13 @@ Kinds of evidence, never merged: **harness** (the real processor and editor in a
 DAW); **CI page test** (the editor page in the platform's WebView inside `plugin_tests`, no host); **plug-in
 validation** (pluginval, auval); **install** (a package on a runner); **DAW** (a person in a real host, on the
 candidate's own bytes). **release.yml has not run yet: every check it would make is "not yet run".** NOT CHECKED means
-no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend recorded separately). CI results below are run 50161298640 (PR #9, `e30a90c`, the public flat build).
+no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend recorded separately). CI results below are run 50219919456 (PR #9, `c565555`, the production build with `assets/pedal`, and the flat fallback's page test).
 
 | Check | macOS WKWebView | Windows WebView2 | Linux WebKitGTK |
 |---|---|---|---|
-| Plug-in discovery and loading | DAW: Logic, 0.5.0-p4 AU (approved); CI: auval, pluginval 10 (flat) | CI: pluginval 10 (flat) | CI: pluginval 10 (flat) |
-| Native WebView backend available, WebGL2 | CI page test: page started in 1.1 s, WebGL2 yes | CI page test: started in 8.8 s, WebGL2 yes | CI page test (Ubuntu 22.04, Xvfb): started in 0.25 s, WebGL2 yes |
-| Production GLB rendering | harness and DAW (0.5.0-p4); local page test with the asset (0.5.0-p4 page): 3D pedal revealed | CI page test with the asset: pending its commit; release page test: not yet run; **DAW: NOT CHECKED** | CI page test with the asset: pending its commit; release page test: not yet run; **DAW: NOT CHECKED** |
+| Plug-in discovery and loading | DAW: Logic, 0.5.0-p4 AU (approved); CI: auval (built and installed), pluginval 10 on AU and VST3 (production) | CI: pluginval 10 (production) | CI: pluginval 10 (production) |
+| Native WebView backend available, WebGL2 | CI page test: WebGL2 yes | CI page test: WebGL2 yes | CI page test (Ubuntu 22.04, Xvfb, WebKitGTK 2.50): WebGL2 yes |
+| Production GLB rendering | harness (the shipped asset: captures equal the approved asset's) and DAW (0.5.0-p4); CI page test: page started after 31 s (the pedal loaded; software rendering on a GPU-less runner), 3D pedal revealed 5.3 s later | CI page test: started after 147 s, 3D pedal revealed 3.2 s later; release page test: not yet run; **DAW: NOT CHECKED** | CI page test: started after 153 s, 3D pedal revealed 8.1 s later; release page test: not yet run; **DAW: NOT CHECKED** |
 | Camera views, rotation, reset | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
 | Controls, hit testing, automation gestures | harness (198/200, 2 correctly occluded); DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |
 | Metering, input calibration, output trim | harness; DAW (0.5.0-p4) | **NOT CHECKED** | **NOT CHECKED** |

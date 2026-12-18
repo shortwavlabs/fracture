@@ -72,9 +72,28 @@ need its own visual acceptance before replacing them.
 
 ## Reproducibility, established for 1.0.0
 
-A complete regeneration from this source with `tools/glb/regenerate.sh` is being run for 1.0.0; its comparison with
-the approved intermediate files is recorded here when it ends.
+One complete regeneration from `fracture_pedal.blend` (`7dbe04a9…`), 2026-12-18: Blender 5.2.1, Cycles on an Apple
+M5 Max GPU (Metal), macOS 26.6.2; the browser steps in the Claude desktop app's built-in browser (Chromium). Every
+output was compared with the approved pipeline's own intermediate files and with the shipped files. Wall time: 61 min
+for `regenerate.sh` (bakes, export, light maps), a few minutes for the rest.
 
+| Stage | Regenerated against approved |
+|---|---|
+| Bake configurations (`bake.json` and the three targeted bakes) | identical to the recorded ones, value for value |
+| 36 baked maps (7 families: base colour, ORM, normal, raw occlusion, raw roughness/metal) | 23 byte-identical; the other 13 differ in at most 0.018 % of their texels, by at most 2/255. A repeated bake of one family from the same file differs from itself in the same way (11 texels of a normal map by 1/255): GPU path-tracing noise |
+| Long-ray occlusion merged into three ORM maps | the same: 4, 3,019 and 27 texels, at most 2/255 |
+| `ground_ao.png`, `plate_light.png`, the HDRI | **byte-identical** to the shipped files |
+| GLB before optimization | node names, hierarchy, properties, materials identical; 880 of 887 geometry buffers byte-identical, 7 within 1e-4 (tangents); mesh names differ only in Blender's numeric suffixes |
+| In-browser relief normal bake | byte-identical |
+| In-browser WebP encoding | 15 of 21 byte-identical; the 6 others are exactly the maps whose bake differed by noise |
+| Runtime GLB (after optimization and resizing), against the shipped `329d15cd…` | node names and properties identical; 634 of 637 geometry buffers byte-identical (3 within 1e-4); 17 of 21 textures byte-identical, two normal maps differ on 1 and 2 texels by 1/255, the two lossy hardware and plastic ORM maps on 7.6 % and 8.7 % of texels, at most 18/255 and 6/255 (lossy encoding spreads their input's few-texel noise) |
+| The editor (`tools/glb/oracle_compare.py`, the existing WKWebView oracle's classes) | 124 captures in the macOS WebView (the default view at four sizes and two pixel ratios with macro tiles, controls moved, three quality modes, four camera views, four orbit stations), regenerated against shipped asset in the same state: **class B pass** (no view with more than 0.0002 % of pixels beyond 8 codes; largest such patch 3 px; 99.9th percentile at most 3 codes). None is byte-identical: class A was not expected, the maps having changed by noise |
+
+So: **byte-identical regeneration of the runtime GLB is not to be expected** (GPU path tracing, the exporter's
+tangents and lossy encoding each move a few values); **structural equivalence is established** (same nodes,
+properties, materials and geometry), and the regenerated maps differ from the approved ones only by the bake's own
+run-to-run noise. No missing dependency was found: the procedure above, the file and Blender reproduce the asset.
+The regenerated files were compared and discarded; the shipped files remain the qualified ones.
 ## Verification of the shipped runtime files
 
 The shipped GLB (`329d15cd…`) against the approved 0.5.0-p4 GLB (`32d7539b…`), 2026-12-18. Evidence kept privately

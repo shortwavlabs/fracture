@@ -48,8 +48,8 @@ lack functionality, so we'll need to work on that. Also right now i can't change
 | P3 editor, real-time PBR GLB (0.4.2-p3-glb) | Approved, 2026-12-15 | `ctest` 5 of 5, auval, pluginval strictness 10 on AU and VST3 (macOS arm64, with the private asset). CI on macOS, Windows and Linux builds and validates the **public flat editor only**: the GLB renderer has not been run on Windows, Linux or Intel Macs |
 | P3 editor, pre-rendered frames (0.4.0-p3) | Superseded; kept as a rollback candidate | [P3-VERIFICATION.md](P3-VERIFICATION.md) |
 
-The pedal's asset (GLB, HDRI, light maps) is private and is not in this repository: a build without
-`FRACTURE_RUNTIME_ASSETS` gives the flat public editor.
+The pedal's asset (GLB, HDRI, light maps) was private until P5; since 2026-12-18 it is in
+[`assets/pedal`](../assets/pedal/README.md), and every build shows the production editor.
 
 **Next, P4 (production UX), a functional refinement and not a redesign:** header and footer functionality, input
 calibration and output trim usability, contrast and legibility, preset management, tooltips and value feedback;
