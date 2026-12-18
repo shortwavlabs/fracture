@@ -19,7 +19,7 @@ FRACTURE's own code and pedal artwork are licensed under AGPL-3.0-only ([LICENSE
 
 Every package carries `THIRD-PARTY-NOTICES.txt` with all of these licence texts, assembled from the pinned
 sources by `packaging/assemble-notices.py` (docs/RELEASE.md). FRACTURE's modifications of the Beads and stmlib files in `src/engine/overlay/` are MIT,
-like those files. Upstream file headers spell the
+like those files (the overlay's own `fracture_block_size.h` is AGPL-3.0-only). Upstream file headers spell the
 name "Emilie Gillet" and are kept exactly as published. The pedal's GLB and light maps are
 Shortwav Labs' own work, not third-party, licensed under AGPL-3.0-only
 ([assets/pedal/README.md](assets/pedal/README.md)).

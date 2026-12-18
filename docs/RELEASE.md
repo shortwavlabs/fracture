@@ -114,6 +114,18 @@ no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend 
 | Installation, upgrade, removal | CI rehearsal: unsigned `.pkg` installed twice, auval on the installed AU; release: not yet run | CI rehearsal: `.zip` into the per-user folder twice; release: not yet run | CI rehearsal: `install.sh` twice, `--system`, bad option refused; release: not yet run |
 | Signature validity | release (codesign, notarization, stapler, spctl): not yet run | release (Authenticode on the installed DLL): not yet run | n/a (checksums) |
 
+**Criterion change (2026-12-18), the page test's start allowance.** `plugin_tests` waited 30 s for the page to start,
+a limit set while CI built the flat editor. The page signals its start only after the 3D pedal has loaded, which on
+CI's GPU-less runners took 31 s (macOS), 147 s (Windows) and 153 s (Linux) in run 50219919456, against 2.7 s on an
+Apple GPU. The production build now allows 600 s; the flat page keeps 30 s. What the test requires is unchanged: the
+3D pedal revealed, never the flat fallback.
+
+**Linux rendering risk (for `linux-host`).** JUCE's WebKitGTK backend sets WebKit's hardware-acceleration policy to
+*never* (`juce_WebBrowserComponent_linux.cpp`, JUCE `be29c814`), so on Linux the 3D editor is rendered without GPU
+acceleration even on a desktop with a GPU. The 153 s above are a runner's software-rendering figure; how long the
+editor takes to appear, and how smoothly it moves, on a real Linux desktop is not known until `linux-host` measures
+it.
+
 The 0.5.0-p4 results are for those audition bytes; a release candidate is new bytes (new version, Developer ID
 signatures, packaging), so its gates run again on it, the owner's DAW check included (`ops/gates.json`). **The 3D
 editor has never been seen in a host on Windows or Linux:** the release page test proves the page starts and reveals

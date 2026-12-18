@@ -19,8 +19,9 @@ node properties (32 values), the root's reference to the control mapping pointed
 `docs/design/p2-mapping-v03.json` (byte-identical to the mapping it named before), and sixteen knob mesh names made
 neutral (`GG_KNOB_LOBED_L_Body`, `…_Insert`, instead of a third party's trade mark used as a style name). Its binary
 part, which holds every vertex, index and texture, is byte-identical to the approved file's. The editor's captures in
-the macOS WebView with these files are byte-identical to the captures with the approved ones, in every view, state
-and interaction the qualification covers ([docs/ASSET-SOURCE.md](../../docs/ASSET-SOURCE.md), Verification). The
+the macOS WebView with these files have the same image data as the captures with the approved ones, in every view,
+state and interaction the qualification covers (224 of 244 files byte-identical; the other 20 differ only in the
+colour profile the screenshot embeds) ([docs/ASSET-SOURCE.md](../../docs/ASSET-SOURCE.md), Verification). The
 files are never regenerated, re-encoded or optimized in place: a changed asset is a new file with a new hash and a new
 approval.
 

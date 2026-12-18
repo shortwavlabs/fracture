@@ -6,8 +6,9 @@
     tools/glb/make_source_archive.py <fracture_pedal.blend> <version> <out dir>
 
 -> <out dir>/FRACTURE-<version>-pedal-source.zip with fracture_pedal.blend, README.md, LICENSE, Doto-OFL.txt and
-SHA256SUMS. The archive is deterministic (fixed timestamps and order, no extra attributes), so the same inputs give
-the same bytes and its SHA-256 can be recorded in the repository before the release is published.
+SHA256SUMS. The archive is deterministic (fixed timestamps and order, no extra attributes, members stored without
+compression so no zlib version can change them; the .blend is already compressed), so the same inputs give the same
+bytes on any machine and its SHA-256 can be recorded in the repository before the release is published.
 """
 import hashlib, os, sys, zipfile
 
@@ -40,10 +41,10 @@ def main(blend, version, out):
     files.append(('SHA256SUMS', sums))
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, f'FRACTURE-{version}-pedal-source.zip')
-    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
         for name, data in files:
             info = zipfile.ZipInfo(f'FRACTURE-{version}-pedal-source/{name}', date_time=(2026, 1, 1, 0, 0, 0))
-            info.compress_type, info.create_system, info.external_attr = zipfile.ZIP_DEFLATED, 3, 0o644 << 16
+            info.compress_type, info.create_system, info.external_attr = zipfile.ZIP_STORED, 3, 0o644 << 16
             z.writestr(info, data)
     print(hashlib.sha256(open(path, 'rb').read()).hexdigest(), path)
     print(sums.decode(), end='')

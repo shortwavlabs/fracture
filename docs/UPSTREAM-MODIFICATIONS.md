@@ -23,8 +23,9 @@ Each change is marked `FRACTURE MODIFICATION` in the file.
 **Licence of the overlay (owner's decision, 2026-12-18).** The overlay files in `src/engine/overlay/` are MIT, like
 the upstream files they change: each keeps Émilie Gillet's copyright line and the MIT permission text unchanged, and
 adds `SPDX-License-Identifier: MIT` and a line stating that the FRACTURE modifications (Copyright 2026 Shortwav Labs)
-are under the same MIT terms. `beads/fracture_block_size.h`, FRACTURE's one-constant header that the patched files
-include, is MIT for the same reason. Everything else of FRACTURE's own is AGPL-3.0-only ([LICENSING.md](LICENSING.md)). `src/engine/beads_core.cpp`
+are under the same MIT terms. `beads/fracture_block_size.h`, FRACTURE's one-constant header that three of the patched
+files include, stays AGPL-3.0-only for now (a separate owner decision, [LICENSING.md](LICENSING.md)), like everything
+else of FRACTURE's own. `src/engine/beads_core.cpp`
 asserts every `Item` size at compile time, so a compiler with another layout fails to
 build instead of running.
 
