@@ -1,6 +1,7 @@
 # Build and test FRACTURE on every target platform (docs/P1-PLAN.md, P1A) and rehearse the release packaging and
-# installation unsigned (docs/RELEASE.md). No secret. The flat editor (FRACTURE_FLAT_EDITOR=ON) until the pedal asset
-# is committed to assets/pedal: its publication is held for the owner's provenance decision (docs/RELEASE.md).
+# installation unsigned (docs/RELEASE.md). No secret. The production editor: the 3D pedal from assets/pedal, at the
+# hashes pinned in packaging/production-assets.sha256 (CMake refuses any other bytes; the page test must reveal the
+# pedal, and the bundle check finds the four files embedded byte for byte).
 # Uploads logs and test renders only, never a plug-in binary or package: artifacts of this public repository are
 # readable by anyone, and nothing is distributed before the owner approves a release.
 name: ci
@@ -53,7 +54,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel
       - name: Toolchain
@@ -64,6 +65,11 @@ jobs:
             | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1
       - name: Tests
         run: xvfb-run -a ctest --test-dir build --output-on-failure
+      - name: Flat fallback (the page without the 3D pedal, gate ci-source)
+        run: |
+          cmake -S . -B build-flat -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
+          cmake --build build-flat --target fracture_plugin_tests --parallel
+          xvfb-run -a ctest --test-dir build-flat -R '^plugin_tests$' --output-on-failure
       - name: Release checks self-test (tag, release and draft verification, negative cases)
         run: python3 scripts/release_checks.py --self-test
       - name: P0 renders for the cross-platform comparison
@@ -91,12 +97,12 @@ jobs:
           unzip -q pv.zip -d pv
           xvfb-run -a pv/pluginval --strictness-level 10 --validate-in-process \
             --output-dir pluginval-logs --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
-      - name: Release packaging rehearsal (flat build, unsigned; nothing uploaded)
+      - name: Release packaging rehearsal (production build, unsigned; nothing uploaded)
         shell: bash
         run: |
           set -euo pipefail
           V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
-          python3 scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --flat
+          python3 scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --assets assets/pedal
           archive="$(packaging/linux/package.sh build/Fracture_artefacts/Release "$V" dist | tail -1)"
           built=build/Fracture_artefacts/Release/VST3/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
           export HOME="$RUNNER_TEMP/user-home"; mkdir -p "$HOME" "$RUNNER_TEMP/unpacked"
@@ -131,7 +137,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 4
       - name: Toolchain
@@ -141,6 +147,11 @@ jobs:
           lipo -archs build/Fracture_artefacts/Release/AU/FRACTURE.component/Contents/MacOS/FRACTURE
       - name: Tests
         run: ctest --test-dir build --output-on-failure
+      - name: Flat fallback (the page without the 3D pedal, gate ci-source)
+        run: |
+          cmake -S . -B build-flat -DCMAKE_BUILD_TYPE=Release -DFRACTURE_FLAT_EDITOR=ON
+          cmake --build build-flat --target fracture_plugin_tests --parallel 4
+          ctest --test-dir build-flat -R '^plugin_tests$' --output-on-failure
       - name: P0 renders for the cross-platform comparison
         if: success() || failure()
         run: |
@@ -170,12 +181,12 @@ jobs:
             --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
           $PV --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
             --validate ~/Library/Audio/Plug-Ins/Components/FRACTURE.component
-      - name: Release packaging rehearsal (flat build, ad-hoc signed, unsigned installer; nothing uploaded)
+      - name: Release packaging rehearsal (production build, ad-hoc signed, unsigned installer; nothing uploaded)
         run: |
           set -euo pipefail
           V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
           for b in AU/FRACTURE.component VST3/FRACTURE.vst3; do
-            python3 scripts/check-release-bundle.py "build/Fracture_artefacts/Release/$b" --version "$V" --flat
+            python3 scripts/check-release-bundle.py "build/Fracture_artefacts/Release/$b" --version "$V" --assets assets/pedal
           done
           pkg="$(packaging/macos/package.sh build/Fracture_artefacts/Release "$V" dist | tail -1)"
           rm -rf ~/Library/Audio/Plug-Ins/Components/FRACTURE.component   # one copy only: the package's
@@ -232,7 +243,7 @@ jobs:
           echo "WEBVIEW2_LICENSE=$(find "$RUNNER_TEMP/webview2" -maxdepth 2 -iname 'LICENSE*' | head -1)" >> "$GITHUB_ENV"
       - name: Configure
         run: |
-          cmake -S . -B build -DFRACTURE_FLAT_EDITOR=ON -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
+          cmake -S . -B build -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
             -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -242,6 +253,12 @@ jobs:
           grep -E "CMAKE_CXX_COMPILER_(ID|VERSION) " build/CMakeFiles/*/CMakeCXXCompiler.cmake
       - name: Tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Flat fallback (the page without the 3D pedal, gate ci-source)
+        run: |
+          cmake -S . -B build-flat -DFRACTURE_FLAT_EDITOR=ON -DFRACTURE_FOREIGN_ORACLE="$(cygpath -m "$RUNNER_TEMP/oracle-linux")" \
+            -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$(cygpath -m "$RUNNER_TEMP/webview2")"
+          cmake --build build-flat --config Release --target fracture_plugin_tests --parallel
+          ctest --test-dir build-flat -C Release -R '^plugin_tests$' --output-on-failure
       - name: P0 renders for the cross-platform comparison
         if: success() || failure()
         run: |
@@ -261,14 +278,14 @@ jobs:
           7z x -y -opv pv.zip > /dev/null
           pv/pluginval.exe --strictness-level 10 --validate-in-process --output-dir pluginval-logs \
             --validate build/Fracture_artefacts/Release/VST3/FRACTURE.vst3
-      - name: Release packaging rehearsal (flat build, unsigned; nothing uploaded)
+      - name: Release packaging rehearsal (production build, unsigned; nothing uploaded)
         env:
           PYTHON: python
         run: |
           set -euo pipefail
           V="$(sed -nE 's/^project\(FRACTURE VERSION ([0-9.]+) .*/\1/p' CMakeLists.txt)"
           test -n "$WEBVIEW2_LICENSE"
-          python scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --flat
+          python scripts/check-release-bundle.py build/Fracture_artefacts/Release/VST3/FRACTURE.vst3 --version "$V" --assets assets/pedal
           zip="$(packaging/windows/package.sh build/Fracture_artefacts/Release "$V" dist "$WEBVIEW2_LICENSE" | tail -1)"
           dest="$LOCALAPPDATA/Programs/Common/VST3"; mkdir -p "$dest"
           for pass in install reinstall; do
