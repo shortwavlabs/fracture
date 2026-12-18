@@ -46,6 +46,8 @@ COMPONENTS = [
 NO_TEXT = [
     ('Studio Small 09 HDRI by Sergej Majboroda, Poly Haven (polyhaven.com), studio_small_09_2k.hdr', 'CC0-1.0',
      "the 3D pedal's lighting; CC0 requires no notice, credited with thanks"),
+    ("Blender's built-in font (Bfont), Copyright NaN Holding BV, distributed with Blender (GPL-2.0-or-later)", 'credited',
+     "the printed legends of the 3D pedal are outlines made with it in Blender; the font itself is not distributed"),
 ]
 
 
@@ -73,9 +75,13 @@ def main():
         'own code and its pedal artwork are licensed under the GNU Affero General Public License, version 3 only',
         '(AGPL-3.0-only), in LICENSE next to this file. The components below keep their own licences. The',
         'Shortwav Labs name and symbol are trademarks reserved separately: no licence here grants a right to use',
-        'them to suggest that a work comes from or is endorsed by Shortwav Labs.\n',
+        'them to suggest that a work comes from or is endorsed by Shortwav Labs. FRACTURE\'s modifications of',
+        'the Beads and stmlib files are MIT, like those files.\n',
         'Corresponding source: https://github.com/shortwavlabs/fracture'
-        + (f' at tag v{a.version} (https://github.com/shortwavlabs/fracture/tree/v{a.version})' if a.version else '') + '\n',
+        + (f' at tag v{a.version} (https://github.com/shortwavlabs/fracture/tree/v{a.version})' if a.version else '') + '.',
+        "The pedal artwork's editable source (a Blender file): "
+        + (f'FRACTURE-{a.version}-pedal-source.zip, attached to https://github.com/shortwavlabs/fracture/releases/tag/v{a.version}'
+           if a.version else 'the pedal-source archive attached to each release') + ' (docs/ASSET-SOURCE.md).\n',
     ]
     entries = list(COMPONENTS)
     if a.webview2_license:

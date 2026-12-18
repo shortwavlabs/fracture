@@ -1,23 +1,25 @@
 # Licensing and provenance
 
-**Status (2026-12-17): FRACTURE's own code is licensed under the GNU Affero General Public License, version 3 only
-(AGPL-3.0-only),** the owner's decision for the first public release (1.0.0). The full text is in
+**Status (2026-12-18): FRACTURE's own code and pedal artwork are licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only),** the owner's decision for the first public release (1.0.0). The full text is in
 [LICENSE](../LICENSE) (the FSF's `agpl-3.0.txt`); FRACTURE's own source files carry
-`SPDX-License-Identifier: AGPL-3.0-only`. FRACTURE is free software with no activation, licence key, account, DRM,
-network service or feature restriction; none exists in the code.
+`SPDX-License-Identifier: AGPL-3.0-only`. FRACTURE's patches to the upstream MIT files are MIT. FRACTURE is free
+software with no activation, licence key, account, DRM, network service or feature restriction; none exists in the
+code.
 
-This is an engineering record of licences and obligations, not legal advice. Points that are interpretations rather
-than settled facts are marked **open** below.
+This is an engineering record of licences and obligations, not legal advice. Facts, interpretations and open
+questions are kept apart below. One question remains open, and it concerns the Windows binary only.
 
 ## What each part is licensed under
 
 | Part | Licence | Where |
 |---|---|---|
-| FRACTURE's own code: `src/plugin`, `src/engine` (except the overlay's upstream files), `web/`, `tests/`, `tools/`, `scripts/`, `packaging/`, `CMakeLists.txt`, the workflows | AGPL-3.0-only | SPDX identifiers in the source files; [LICENSE](../LICENSE) for every file without one |
-| FRACTURE's pedal artwork: `assets/pedal` GLB and light maps, and the editable Blender source once published | AGPL-3.0-only (owner's decision) | [assets/pedal/README.md](../assets/pedal/README.md) |
+| FRACTURE's own code: `src/plugin`, `src/engine` (except the overlay and the adaptations below), `web/`, `tests/`, `tools/`, `scripts/`, `packaging/`, `CMakeLists.txt`, the workflows | AGPL-3.0-only | SPDX identifiers in the source files; [LICENSE](../LICENSE) for every file without one |
+| FRACTURE's pedal artwork: `assets/pedal` (the HDRI excepted) and the editable Blender source | AGPL-3.0-only (owner's decision) | [assets/pedal/README.md](../assets/pedal/README.md), [ASSET-SOURCE.md](ASSET-SOURCE.md) |
+| `tools/glb/pbr_bake.py`, the texture-bake script that made the pedal's maps | AGPL-3.0-only (owner's decision, 2026-12-18) | its header; provenance below |
 | Beads DSP and stmlib by Émilie Gillet (`third_party/eurorack`, byte-identical) | MIT, upstream notices unchanged | each file; [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
+| The overlay: upstream Beads and stmlib files with narrow FRACTURE patches (`src/engine/overlay`, listed in [UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md)), and `beads/fracture_block_size.h`, the one FRACTURE header they include | MIT: the upstream notice unchanged, FRACTURE's modifications under the same terms (owner's decision, 2026-12-18) | `SPDX-License-Identifier: MIT` and a modification notice in each file |
 | FRACTURE's adaptations of upstream code: `src/engine/engine.cpp`, `src/engine/pot_laws.h` | `AGPL-3.0-only AND MIT`: the adapted upstream code keeps its MIT notice, verbatim | the file headers |
-| The overlay: upstream Beads and stmlib files with narrow FRACTURE patches (`src/engine/overlay`, listed in [UPSTREAM-MODIFICATIONS.md](UPSTREAM-MODIFICATIONS.md)) | upstream MIT notice unchanged; see **open 1** | each file |
 | JUCE 9.0.3 (`third_party/JUCE`, commit `be29c814`) and the libraries it vendors | JUCE under its AGPLv3 option (not its EULA); vendored libraries under their own licences | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 | three.js 0.187.0, Doto font, Poly Haven HDRI, WebView2 SDK | MIT; OFL-1.1; CC0-1.0; BSD-3-Clause | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 | The Shortwav Labs name and symbol | trademarks, reserved separately | [BRANDING.md](../BRANDING.md) |
@@ -39,30 +41,127 @@ trademark of its owner; FRACTURE is an independent adaptation, not affiliated wi
 | Artifact | Corresponding source |
 |---|---|
 | macOS AU and VST3, Windows VST3, Linux VST3 (all built the same way) | The tagged commit (`v<version>`): FRACTURE's source; `third_party/JUCE` (submodule, public); `third_party/eurorack` (vendored); `web/` with `web/package-lock.json` (three.js and esbuild from npm by exact version and integrity hash); `assets/pedal`; `CMakeLists.txt`, `packaging/`, `.github/workflows/` (the build and packaging scripts) |
-| The pedal GLB and light maps inside those binaries | The files themselves in `assets/pedal`, plus the editable Blender master and `tools/glb` as their preferred form for modification: see **open 3** and **open 4** |
-| Windows: the statically linked WebView2 loader | Microsoft distributes it as a binary library under BSD-3-Clause: see **open 2** |
+| The pedal's GLB and light maps, in `assets/pedal` and embedded in those binaries | Their preferred form for modification: the editable Blender file, in the source archive `FRACTURE-<version>-pedal-source.zip` attached to the same GitHub release (its sha256 is recorded in [ASSET-SOURCE.md](ASSET-SOURCE.md) at the tagged commit), plus `tools/glb` at that commit (the scripts that make the runtime files from it, `pbr_bake.py` included). Blender 5.2.1 is a generally available program used unmodified. [ASSET-SOURCE.md](ASSET-SOURCE.md) says how to obtain and use them |
+| Windows: the statically linked WebView2 loader | Microsoft distributes it as a binary library under BSD-3-Clause: see the open question below |
 
 Every package's `THIRD-PARTY-NOTICES.txt` names the source repository and the release's tag.
 
-## Open questions, for the owner
+**Why the Blender file is not in the repository.** It is 39 MB and changes rarely; the owner preferred a release
+attachment to growing the repository's history with binary revisions. The AGPLv3 allows the Corresponding Source to
+be offered from a different server than the object code if clear directions next to the object code say where to
+find it, and it stays available for as long as the object code is offered (section 6(d)). Hence, as release
+obligations (gate `editable-source`, [RELEASE.md](RELEASE.md)): the archive is attached to the draft before it is
+published, its hash matches the one recorded at the tag, the release notes say where it is, and it stays attached as
+long as that release's binaries are. The repository's `main` carries the runtime files from the merge of P5 on; the
+first release and its archive should follow that merge without a long gap.
 
-1. **The overlay patches.** The overlay files are upstream MIT files with small FRACTURE patches, distributed as part
-   of the AGPL program; their MIT notices are kept and no SPDX line is added, so that no file states a single licence
-   where two apply. Offering those patches under MIT, like the files they change, would make each file
-   single-licensed: the owner's choice.
-2. **The WebView2 loader on Windows.** JUCE links Microsoft's `WebView2LoaderStatic.lib` (BSD-3-Clause, binary only)
-   into the Windows plug-in. The AGPLv3 asks for the source of everything in the work except System Libraries;
-   whether the loader counts as part of the platform's WebView2 component is an interpretation, not settled. If the
-   owner wants certainty: ask counsel, or ask JUCE how it treats AGPL works that use WebView2.
-3. **The editable source of the pedal.** The optimized GLB is plausibly not the preferred form for modifying the
-   artwork; the Blender master is. A sanitized, self-contained copy is held for the owner's review and is published
-   with the source once approved; the owner treats that approval as a prerequisite to distributing binaries.
-4. **The bake script.** Regenerating the GLB's maps uses the texture-bake script of the guitar-gear-materials skill,
-   whose repository has no licence file: its redistribution terms need settling (or the script a compatible licence)
-   for the regeneration path to be complete.
-5. **Legend glyphs.** The pedal's printed legends are geometry made from Blender's built-in text font, which ships
-   in Blender without a notice of its own. Font licences ordinarily do not restrict artwork made with a font; that
-   is an interpretation.
+## Questions settled for 1.0.0 (2026-12-18)
+
+### 1. The overlay patches: MIT
+
+The owner approved MIT for FRACTURE's contributions to the upstream MIT files. Each overlay file keeps Émilie Gillet's
+copyright line and the full MIT permission text unchanged, adds `SPDX-License-Identifier: MIT`, and states that the
+modifications (each marked `FRACTURE MODIFICATION`, Copyright 2026 Shortwav Labs) are under the same MIT terms.
+`beads/fracture_block_size.h`, FRACTURE's one-constant header that three of those files include as part of the same
+portability patch, is MIT too, so the overlay is MIT as a whole. Every commit that touched the overlay is the owner's.
+
+### 2. The editable artwork source: published as a release attachment
+
+The preferred form for modifying the pedal's artwork is the Blender file, not the optimized GLB. A sanitized,
+self-contained copy of the approved master is the published source; the private design libraries it was built from
+(other components, other products' parts, development notes) are not in it ([ASSET-SOURCE.md](ASSET-SOURCE.md)). It
+is AGPL-3.0-only like the runtime files. It contains two third-party resources, both packed in the file and both free
+to redistribute: the *Studio Small 09* HDRI (Poly Haven, CC0-1.0) and the Doto font (OFL-1.1, used for the display's
+lettering; its licence text travels with the archive). Blender's built-in font is not in the file (item 4).
+
+### 3. The bake script: AGPL-3.0-only
+
+`tools/glb/pbr_bake.py` is the exact file that baked the approved maps: `skills/guitar-gear-materials/scripts/pbr_bake.py`
+of `shortwavlabs/agent-skills` at commit `619afbc3cd` (sha256 `b8261282…73ee`; the skill folder's recorded install
+hash `a302f6d3` is that commit's tree), unchanged below a five-line header. That repository has no licence file, so it
+grants no one else a right to redistribute; the rights are the owner's: the file's only revision before FRACTURE's
+bakes came from one pull request whose five commits were all made by the owner's account, and it contains no
+third-party code (it imports Python's standard library and Blender's `bpy` only). On that basis the owner licensed
+this copy under AGPL-3.0-only. Running it in Blender (GPL-3.0-or-later) is a GPLv3/AGPLv3 combination both licences
+permit (section 13 of each). Nothing else of that repository is used or relicensed.
+
+### 4. The legend font: Blender's own font; no obligation found
+
+The printed legends are geometry made by Blender's text tool from its built-in font, "Bfont" (Type 1, `Bfont 001.001`;
+the font has no copyright or notice field). Its history in Blender's own repository:
+
+- Blender 5.2.1 carries the font byte-identical (25,181 bytes, sha256 `a33954fd…56c6`) to the font in Blender's first
+  public source release, `source/blender/src/Bfont.c` at `12315f4d0e` (2002-10-12), whose header is the GPL/BL
+  dual-licence block: "Copyright (C) 2001-2002 by NaN Holding BV … The Original Code is: all of this file". It became
+  GPL-2.0-or-later only in 2008 (`5e3cffc64a`) and `release/datafiles/bfont.pfb` in 2012 (`b97fc46abc`); Blender's
+  `main` holds the same bytes (git blob `8faffc39`).
+- It is not the DejaVu-based `bfont.ttf` (another file, Blender's former interface font), and it predates Bitstream
+  Vera (2003).
+
+What FRACTURE distributes, kept apart: (a) **the font file: never** (neither the Blender source nor any package
+contains it; Blender supplies it); (b) **in the Blender source:** text objects that name Blender's built-in font;
+(c) **in the runtime GLB:** meshes of the letter outlines and their baked appearance. Blender's licence page states
+that what users create with Blender, ".blend files and other data files Blender can write" included, is theirs to
+use. Were the outlines nonetheless held to be covered by the font's licence, that licence is GPL-2.0-or-later, which
+may be combined with this AGPLv3 work under GPLv3 (section 13). No notice is required; an attribution row is in the
+third-party notices. The approved typography is unchanged.
+
+## Open question: the WebView2 loader in the Windows build
+
+**Affects the Windows VST3 binary only.** The macOS build uses WKWebView (part of macOS: a System Library) and the
+Linux build WebKitGTK (LGPL, source public, a system package loaded at run time); the source release is not affected.
+
+Facts (2026-12-18; JUCE `be29c814`, WebView2 SDK 1.0.3485.44):
+
+- The Windows build defines `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1` (`CMakeLists.txt`), so JUCE calls
+  `CreateCoreWebView2EnvironmentWithOptions` from `WebView2LoaderStatic.lib`, linked into the plug-in
+  (`juce_gui_extra.h`, "Config: JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING"; `juce_WebBrowserComponent_windows.cpp`,
+  `createWebViewHandle`). JUCE's only other mode loads `WebView2Loader.dll` at run time (`LoadLibraryA`, or a path
+  given by `WebBrowserComponent::Options::WinWebView2::withDLLLocation`).
+- Both are Microsoft binaries from the NuGet package `Microsoft.Web.WebView2` 1.0.3485.44, licensed under the 3-clause
+  BSD text, Copyright Microsoft Corporation (the package's licence as published on nuget.org for that version).
+  Microsoft publishes no source for the loader.
+- Microsoft: "The `WebView2Loader` code needs to be shipped with the app", by statically linking the library or by
+  including the DLL ("Distribute your app and the WebView2 Runtime", *Files to ship with the app*). The WebView2
+  *Runtime*, which FRACTURE does not ship, "will be included as part of the Windows 11 operating system" (same page).
+- AGPLv3 section 1 excludes a work's System Libraries from its Corresponding Source: anything that "(a) is included
+  in the normal form of packaging a Major Component, but which is not part of that Major Component, and (b) serves
+  only to enable use of the work with that Major Component", a Major Component being an essential component of the
+  operating system, a compiler or an object code interpreter.
+- JUCE's licence (`LICENSE.md`) offers JUCE under the AGPLv3; neither it, JUCE's documentation of these options nor the
+  JUCE forum threads found say how an AGPL work should treat the loader.
+
+Interpretation:
+
+- The BSD terms are compatible; the question is Corresponding Source. The loader is object code inside the conveyed
+  binary, without source.
+- **The System Library exception is not established.** Condition (a) asks that the loader be included in the normal
+  packaging of a Major Component; Microsoft ships it in a developer SDK package, not with Windows, the WebView2 Runtime
+  or the compiler. On the evidence available the exception does not clearly apply.
+- **No supported configuration avoids the question.** JUCE's other mode loads `WebView2Loader.dll`, a Microsoft binary
+  FRACTURE would then ship beside the plug-in instead of inside it; the FSF treats a program and a library it loads as
+  one combined work, so the question stays the same. A self-written loader would call undocumented internals of the
+  WebView2 Runtime, and other loaders are new dependencies: neither is a supported configuration.
+- Who could raise it: the holders of AGPL-licensed code in the Windows binary, Shortwav Labs (FRACTURE) and Raw
+  Material Software (JUCE). Microsoft's licence permits the use.
+
+Options for the owner (none taken):
+
+1. **An additional permission (AGPLv3 section 7) for FRACTURE's own code**, allowing it to be combined with Microsoft's
+   WebView2 loader. Within the owner's power; it covers FRACTURE's code, not JUCE's.
+2. **Ask Raw Material Software (JUCE)**, with the question below. Not sent.
+3. **Ask counsel.**
+4. **Release macOS (and Linux) first** and Windows once 1 to 3 settle it; this matches the staggered release proposed
+   in [RELEASE.md](RELEASE.md).
+
+Not done without the owner's approval: replacing WebView2, changing the rendering architecture, or relaxing a Windows
+release requirement.
+
+Draft question for JUCE (not sent): *"JUCE 9.0.3 under the AGPLv3: a Windows plug-in built with
+`JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING` links Microsoft's `WebView2LoaderStatic.lib` (BSD-3-Clause, distributed
+in binary form only). For works distributed under JUCE's AGPLv3 option, does Raw Material Software consider the
+WebView2 loader a System Library under AGPLv3 section 1, or will it grant an additional permission for linking it?
+Would loading `WebView2Loader.dll` at run time change your answer?"*
 
 ## Upstream terms kept (unchanged from P0)
 

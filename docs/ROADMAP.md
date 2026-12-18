@@ -1,7 +1,7 @@
 # FRACTURE — delivery plan
 December 13–24, 2026 (Chicago local time); dates are goals, not guarantees.
 
-## Status (2026-12-17): P4 approved; P5, release engineering, in progress
+## Status (2026-12-18): P4 approved; P5, release engineering, at the owner's review
 
 The owner auditioned candidate **0.5.0-p4** in Logic Pro and approved it on 2026-12-17: "I have auditioned and
 approved FRACTURE 0.5.0 in Logic Pro." ([P4-AUDITION-CHECKLIST.md](P4-AUDITION-CHECKLIST.md), Outcome). P4 is
@@ -13,7 +13,7 @@ no software licence was adopted.
 | Milestone | State |
 |---|---|
 | P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
-| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place. No candidate yet: it waits for the pedal asset's provenance confirmation and commit, the editable source's review, the signing set-up and Windows and Linux host checks, and stops before publication |
+| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place; the pedal asset is in the repository and CI tests the production editor on all three platforms; the pedal's editable source is prepared as a release archive; four of five licensing questions settled, the WebView2 question open for Windows (2026-12-18). No candidate yet: it waits for the signing set-up, the platform decision and Windows and Linux host checks, and stops before publication |
 | P6, product launch | Not started |
 | P7, postmortem and standardization | Not started |
 
@@ -98,9 +98,9 @@ started on 2026-12-17.
 - **P7, postmortem and standardization:** this project's methods made reusable (agent skills, Blender components, a
   plug-in repository template, release automation) and a technical write-up.
 
-The Blender master and the private production assets are not published separately without the owner's explicit
-authorization; the P5 licensing review takes up [LICENSING.md](LICENSING.md)'s plan to publish the Blender master
-under that condition.
+The runtime assets are published in `assets/pedal` (owner's decision, 2026-12-18); the Blender master is published
+only as its sanitized copy, the release's source archive ([ASSET-SOURCE.md](ASSET-SOURCE.md)). The private master
+and its design libraries are not published.
 
 ## Outstanding items, for later milestones
 

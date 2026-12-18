@@ -4,10 +4,10 @@ How a FRACTURE release is built, signed, packaged, qualified and published, and 
 engineering only: no DSP, preset or editor change. Owner listening, automated checks and DAW results are kept apart;
 a check is reported only for the bytes it ran on.
 
-**Status (2026-12-17): no release candidate exists yet.** Version **1.0.0** (tag `v1.0.0`) and the licence
-(AGPL-3.0-only, [LICENSING.md](LICENSING.md)) are decided. The pedal's runtime files are to be published in
-[`assets/pedal`](../assets/pedal/README.md); they are held until the owner confirms the provenance review, so CI
-builds the flat editor until then. `release.yml` has never run ([Before the first run](#before-the-first-run)).
+**Status (2026-12-18): no release candidate exists yet.** Version **1.0.0** (tag `v1.0.0`) and the licence
+(AGPL-3.0-only, [LICENSING.md](LICENSING.md)) are decided. The pedal's runtime files are in
+[`assets/pedal`](../assets/pedal/README.md) (owner's provenance decision, 2026-12-18), and CI builds and tests the
+production editor on all three platforms. `release.yml` has never run ([Before the first run](#before-the-first-run)).
 
 ## Targets and packages
 
@@ -33,9 +33,9 @@ are never published.
 | | `ci.yml` | `release.yml` |
 |---|---|---|
 | Runs on | pushes to main and release branches, every pull request | `workflow_dispatch` from `main` only |
-| Editor | the production editor from `assets/pedal` (the flat editor until those files are committed) | the production editor from `assets/pedal` |
+| Editor | the production editor from `assets/pedal`, and the flat fallback's page test in a second, test-only build | the production editor from `assets/pedal` |
 | Secrets | none | only in the protected `release` environment (required reviewer: the owner; deployments from `main` only) |
-| Tests | build, ctest (engine against the upstream oracle, P0 reference, state, allocations, the page in the platform's real WebView: flat), auval, pluginval 10, unsigned packaging and installation rehearsal | ctest on the production build (the page must reveal the 3D pedal), signing, notarization, install twice, auval, pluginval 10 on the installed copies, embedded-asset checks |
+| Tests | build, ctest (engine against the upstream oracle, P0 reference, state, allocations, the page in the platform's real WebView with the 3D pedal revealed), the flat fallback's page test, auval, pluginval 10, embedded-asset checks, unsigned packaging and installation rehearsal | ctest on the production build (the page must reveal the 3D pedal), signing, notarization, install twice, auval, pluginval 10 on the installed copies, embedded-asset checks |
 | Output | logs and test renders only | packages, checksums, provenance in a **draft** GitHub release; logs |
 
 Nothing either workflow builds is ever an Actions artifact: artifacts and logs of a public repository are readable
@@ -63,26 +63,26 @@ preflight) decides three things the earlier draft of this workflow decided loose
 ## Production assets
 
 The approved editor shows the pedal as a real-time PBR model: four files embedded in the plug-in binary (JUCE binary
-data, byte for byte): `fracture_pbr_opt.glb` (38,253,112 bytes), `studio_small_09_2k.hdr`, `plate_light.png`,
+data, byte for byte): `fracture_pbr_opt.glb` (38,245,068 bytes), `studio_small_09_2k.hdr`, `plate_light.png`,
 `ground_ao.png`, pinned by SHA-256 in [packaging/production-assets.sha256](../packaging/production-assets.sha256)
-(the bytes of 0.4.2-p3-glb and 0.5.0-p4). By the owner's decision they are published with the source, in
+(the bytes of 0.5.0-p4, except the GLB's JSON part, cleaned of development metadata and a third party's mark used as
+a mesh style name; its binary part is unchanged and its rendering byte-identical: [ASSET-SOURCE.md](ASSET-SOURCE.md)). By the owner's decision they are published with the source, in
 [`assets/pedal`](../assets/pedal/README.md), under AGPL-3.0-only (the HDRI stays CC0): about 46 MB, under GitHub's
 file limits, so plain Git rather than Git LFS (whose bandwidth quota would meter every CI checkout). Anyone can then
-build the production editor with no private infrastructure, and CI can test it on every platform. **They are added
-once the owner confirms the provenance review** (model built on Shortwav Labs' own earlier designs; development
-notes carried in the GLB's metadata; [LICENSING.md](LICENSING.md), open questions).
+build the production editor with no private infrastructure, and CI tests it on every platform.
 
 | File | Origin | Redistribution |
 |---|---|---|
-| `fracture_pbr_opt.glb` | Shortwav Labs' own Blender master (V03), exported and optimized by `tools/glb` | AGPL-3.0-only |
+| `fracture_pbr_opt.glb` | Shortwav Labs' own Blender master (V03), exported and optimized by `tools/glb`; JSON part cleaned for publication | AGPL-3.0-only |
 | `plate_light.png`, `ground_ao.png` | baked from the same master by `tools/glb` | AGPL-3.0-only |
 | `studio_small_09_2k.hdr` | Poly Haven, *Studio Small 09* by Sergej Majboroda; byte-identical to Poly Haven's published 2k file (size and MD5 checked against its API, 2026-12-17) | CC0: free to redistribute |
 
 Every build, `release.yml` included, takes them from the checkout; CMake verifies every hash, and
 `scripts/check-release-bundle.py` checks that the built, signed and installed binaries embed them byte for byte. No
 private repository, deploy key or secret is involved. The flat editor (`-DFRACTURE_FLAT_EDITOR=ON`) remains the
-diagnostic and recovery fallback. The editable Blender source (a sanitized, self-contained copy of the master) is held
-for the owner's review and published with the source once approved (gate `editable-source`).
+diagnostic and recovery fallback. The editable Blender source (a sanitized, self-contained copy of the master) is the
+release's source archive `FRACTURE-<version>-pedal-source.zip`, attached to the draft before it is published; its
+SHA-256 is recorded in [ASSET-SOURCE.md](ASSET-SOURCE.md) at the tagged commit (gate `editable-source`).
 
 ## Verification matrix
 
@@ -136,17 +136,20 @@ If Windows or Linux is not qualified when macOS is, the recommendation is a **st
 
 Owner decisions and actions, in order (the credential steps are in the owner's private checklist):
 
-1. **Provenance review:** confirm that the pedal's runtime files may be published as they are (or authorize a
-   metadata-only change to the GLB); they are then committed to `assets/pedal` and CI builds the production editor.
-2. **Editable source:** review the sanitized Blender master held for approval (gate `editable-source`), and settle
-   the bake script's terms ([LICENSING.md](LICENSING.md), open 4).
+1. ~~Provenance review~~ and ~~editable source~~: done 2026-12-18 (assets committed; the source archive prepared,
+   its hash in [ASSET-SOURCE.md](ASSET-SOURCE.md); the bake script licensed, [LICENSING.md](LICENSING.md)).
+2. **Platforms for 1.0.0:** the WebView2 loader question ([LICENSING.md](LICENSING.md), open question) concerns the
+   Windows binary only; decide whether Windows ships with 1.0.0 or follows (staggered release, below).
 3. **GitHub:** create the `release` environment (required reviewer, `main` only) with the Apple and Azure secrets and
    the variables the workflow names; add the Azure federated credential for this repository's `release` environment.
 4. **Merge** the release-engineering PR; `ci.yml` must pass on `main` with the production editor on all three
    platforms.
 5. **Run** `release` from `main` with version `1.0.0`, approve the deployment, then qualify the draft's packages on
-   each platform against `ops/gates.json`, record the results and decide; publishing the draft (which creates the
-   tag) is a further explicit confirmation.
+   each platform against `ops/gates.json`, record the results and decide.
+6. **Attach the source archive** `FRACTURE-1.0.0-pedal-source.zip` to the draft (its SHA-256 must equal the one in
+   [ASSET-SOURCE.md](ASSET-SOURCE.md) at the tagged commit) and say in the release notes where the artwork's source
+   is. Publishing the draft (which creates the tag) is a further explicit confirmation, and the archive stays
+   attached as long as the release's binaries are offered.
 
 ## Rollback
 
