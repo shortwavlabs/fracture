@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Compare a harness capture with the frozen WKWebView oracle (the private P3 GLB recovery record section 17).
 
   python3 -B tools/glb/oracle_compare.py ORACLE CANDIDATE [--json OUT]

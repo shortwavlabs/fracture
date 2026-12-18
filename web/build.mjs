@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Builds FRACTURE's editor page into one flat folder that CMake embeds in the plug-in.
 //   node build.mjs [--out DIR] [--assets DIR]
 // --assets names the private folder holding the pedal's files, PEDAL_FILES below (docs/P3-ASSETS.md).

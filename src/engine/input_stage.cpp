@@ -1,6 +1,6 @@
 // FRACTURE — input conditioning (see input_stage.h).
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // The soft-clipping choice per medium is beads/beads.cc
 // ConfigureAndStartCodec(), Copyright 2014-2021 Emilie Gillet, MIT license.

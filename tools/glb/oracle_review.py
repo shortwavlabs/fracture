@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """A picture for the manual review of a class B comparison: around the largest differing patches of one view, the
 oracle, the candidate and their difference x8, side by side, magnified.
 

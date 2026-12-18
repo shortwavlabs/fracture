@@ -46,7 +46,7 @@ The four random controls are not CV attenuators in this product; they use the or
 - Mono guitar to stereo where host permits; stereo input to stereo output; stereo-to-mono downmix only when explicitly supported and verified.
 - **AUTO GAIN** (revised 2026-12-13): the original Beads hardware automatic gain control, ported faithfully (gain range, detection, time constants and position in the signal path), as an automatable on/off parameter. It is **off by default**, which keeps the approved P0 behaviour. It is saved with state and presets, and switching it must not click or jump in level.
 - Input conditioning: reproduce the upstream per-media input saturation and limiting stage following the original topology, independently of AUTO GAIN. Any change that materially alters the approved Digital sound needs an A/B comparison and the owner's musical approval before it ships.
-- Manual input calibration (a "Yellow Punch"-style level set-up) is on the roadmap only, not in P1; it will coexist with AUTO GAIN in a defined order.
+- Manual input calibration (a level set-up as in earlier Shortwav Labs designs) is on the roadmap only, not in P1; it will coexist with AUTO GAIN in a defined order.
 - Document input headroom and clipping behavior. Preserve each upstream mode's dry-path coloration; bypass is clean. Don't silently add a second mix.
 - Default guitar preset audible, moderate feedback, sensible mix, randomization off or modest, continuous grains; avoid the density center dead spot.
 - Parameters automatable, state versioned, restore parameter values and safe runtime defaults. Captured buffer is ephemeral for P0; explain this departure from hardware. Freeze on an empty buffer after restore must not trap the user in silence.

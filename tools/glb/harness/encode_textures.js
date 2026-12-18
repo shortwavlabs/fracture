@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Phase C: the GLB's own images, re-encoded as WebP by the browser that will decode them (no encoder is installed here).
 //   (await import('./encode_textures.js')).encodeTextures('asset/fracture_pbr.glb', { SPUN: 2048 }, 0.9, /normal|^SPUN_/, /^SPUN_/)
 // sizes: a family prefix -> its new edge in pixels (the others keep theirs). Normal maps are written lossless, and that is

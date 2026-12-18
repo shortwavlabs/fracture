@@ -1,6 +1,6 @@
 // FRACTURE — input conditioning: the Beads firmware's gain control.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // Mirrors beads/beads.cc: beads::GainControl turns codec input into the
 // processor's input, at the medium's native rate, once per quantum.

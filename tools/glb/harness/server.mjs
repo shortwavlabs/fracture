@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Minimal local server for the GLB proof-of-concept viewer. No dependencies.
 //   node server.mjs --root three=<three package dir> --root asset=<dir with the GLB/HDRI> [--root name=dir]… --out <shots dir> [--port 8791]
 // GET /            this folder          GET /<name>/…  a file under that root (three.js, the private assets, references)

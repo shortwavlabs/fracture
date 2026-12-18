@@ -1,6 +1,7 @@
 # Shortwav Labs branding
 
-The Shortwav Labs name and the Shortwav Labs symbol (`web/assets/shortwav-labs-logo.svg`, shown in FRACTURE's editor)
+The Shortwav Labs name and the Shortwav Labs symbol (`web/assets/shortwav-labs-logo.svg`, shown in FRACTURE's editor,
+and `packaging/macos/Resources/shortwav-labs-logo*.png`, shown by the macOS installer)
 are brand assets of Shortwav Labs. They are reserved separately from FRACTURE's software licensing.
 
 - The licence that covers FRACTURE's source code does not grant permission to use the Shortwav Labs name or symbol to

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # FRACTURE PBR GLB proof of concept, stage 1 of 3: a bake-ready derivative of the V03-final master.
 #
 #   blender -b <byte copy of the master> --python-exit-code 1 --python tools/glb/prepare.py -- \

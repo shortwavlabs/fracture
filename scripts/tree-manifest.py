@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 """Whole-tree manifest of a plug-in bundle, and its digest.
 
 One line per entry below ROOT, sorted by depth, then path (as the P0 records

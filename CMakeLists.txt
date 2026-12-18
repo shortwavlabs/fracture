@@ -1,10 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 cmake_minimum_required(VERSION 3.22)
 
 # macOS: Apple Silicon. Ignored on Windows and Linux (x86-64).
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "macOS architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the build runs on")
 
-project(FRACTURE VERSION 0.5.0 LANGUAGES C CXX)
+project(FRACTURE VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,8 +17,9 @@ endif()
 option(FRACTURE_BUILD_PLUGIN "Build the JUCE plug-in" ON)
 option(FRACTURE_BUILD_TESTS "Build the oracle and engine tests" ON)
 option(FRACTURE_WEB_EDITOR "Build the WebView editor (needs Node.js and npm); off: the native editor only" ON)
-set(FRACTURE_RUNTIME_ASSETS "" CACHE PATH
-    "Private folder holding the pedal's GLB, HDRI and light maps (docs/P3-ASSETS.md); empty: the public editor, without the 3D pedal")
+option(FRACTURE_FLAT_EDITOR "Build the flat editor, without the 3D pedal: a diagnostic and recovery fallback" OFF)
+set(FRACTURE_RUNTIME_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/assets/pedal" CACHE PATH
+    "Folder with the pedal's GLB, HDRI and light maps, pinned by packaging/production-assets.sha256 (assets/pedal/README.md)")
 
 # --- Upstream Beads DSP (vendored byte-identical, see third_party/eurorack/UPSTREAM.md)
 
@@ -213,8 +216,26 @@ if(FRACTURE_BUILD_PLUGIN)
         set(FRACTURE_WEB_FILES index.html main.js style.css Doto-Medium.ttf Doto-OFL.txt)
         set(FRACTURE_WEB_ARGS)
         set(FRACTURE_WEB_INPUTS)
-        if(FRACTURE_RUNTIME_ASSETS)
+        if(NOT FRACTURE_FLAT_EDITOR)
             set(FRACTURE_PEDAL_FILES fracture_pbr_opt.glb studio_small_09_2k.hdr plate_light.png ground_ao.png)  # web/build.mjs
+            # Only the approved asset is ever embedded: each file must have the hash pinned in
+            # packaging/production-assets.sha256 (checked again whenever a file changes).
+            file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/packaging/production-assets.sha256 FRACTURE_ASSET_PINS REGEX "^[0-9a-f]+  ")
+            foreach(pin IN LISTS FRACTURE_ASSET_PINS)
+                string(REGEX MATCH "^([0-9a-f]+)  (.+)$" matched "${pin}")
+                set(asset ${FRACTURE_RUNTIME_ASSETS}/${CMAKE_MATCH_2})
+                if(NOT EXISTS ${asset})
+                    message(FATAL_ERROR "FRACTURE_RUNTIME_ASSETS: ${CMAKE_MATCH_2} is missing from ${FRACTURE_RUNTIME_ASSETS}; "
+                        "configure with -DFRACTURE_FLAT_EDITOR=ON for the flat editor without the 3D pedal")
+                endif()
+                file(SHA256 ${asset} got)
+                if(NOT got STREQUAL CMAKE_MATCH_1)
+                    message(FATAL_ERROR "FRACTURE_RUNTIME_ASSETS: ${CMAKE_MATCH_2} has sha256 ${got}, not the approved ${CMAKE_MATCH_1}")
+                endif()
+                set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${asset})
+            endforeach()
+            list(LENGTH FRACTURE_ASSET_PINS pinned)
+            message(STATUS "FRACTURE: production pedal asset, ${pinned} files at their approved hashes")
             list(APPEND FRACTURE_WEB_FILES ${FRACTURE_PEDAL_FILES})
             list(APPEND FRACTURE_WEB_ARGS --assets ${FRACTURE_RUNTIME_ASSETS})
             list(TRANSFORM FRACTURE_PEDAL_FILES PREPEND ${FRACTURE_RUNTIME_ASSETS}/ OUTPUT_VARIABLE FRACTURE_WEB_INPUTS)
@@ -293,6 +314,10 @@ if(FRACTURE_BUILD_PLUGIN)
         target_compile_definitions(fracture_plugin_tests PRIVATE
             FRACTURE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
             FRACTURE_DESIGN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/docs/design")
+        if(FRACTURE_WEB_EDITOR AND NOT FRACTURE_FLAT_EDITOR)
+            # The page test then requires the 3D pedal's first frame, not the flat fallback.
+            target_compile_definitions(fracture_plugin_tests PRIVATE FRACTURE_EXPECT_PEDAL=1)
+        endif()
         add_test(NAME plugin_tests COMMAND fracture_plugin_tests
             ${CMAKE_CURRENT_BINARY_DIR}/fracture_editor.png)
         if(APPLE AND FRACTURE_WEB_EDITOR)

@@ -1,7 +1,7 @@
 # FRACTURE — delivery plan
-December 13–24, 2026 (Chicago local time); dates are goals, not guarantees. Keep WILDBAND's workstream separate.
+December 13–24, 2026 (Chicago local time); dates are goals, not guarantees.
 
-## Status (2026-12-17): P4 approved; P5, release engineering, in progress
+## Status (2026-12-18): P4 approved; P5, release engineering, at the owner's review
 
 The owner auditioned candidate **0.5.0-p4** in Logic Pro and approved it on 2026-12-17: "I have auditioned and
 approved FRACTURE 0.5.0 in Logic Pro." ([P4-AUDITION-CHECKLIST.md](P4-AUDITION-CHECKLIST.md), Outcome). P4 is
@@ -13,7 +13,7 @@ no software licence was adopted.
 | Milestone | State |
 |---|---|
 | P0 to P4 | Approved by the owner after auditions in Logic Pro (AU, macOS arm64) |
-| **P5, release engineering** | **In progress:** cross-platform release builds with the production editor, signing and notarization, packaging, qualification on each platform, the licensing review; it stops before publication for the owner's approval |
+| **P5, release engineering** | **In progress** ([RELEASE.md](RELEASE.md)): version 1.0.0 and AGPL-3.0-only decided (2026-12-17); the release workflow, the unsigned packaging rehearsal in CI and the release gates are in place; the pedal asset is in the repository and CI tests the production editor on all three platforms; the pedal's editable source is prepared as a release archive; four of five licensing questions settled, the WebView2 question open for the Windows binary (2026-12-18). No candidate yet: it waits for the signing set-up, the platform decision and Windows and Linux host checks, and stops before publication |
 | P6, product launch | Not started |
 | P7, postmortem and standardization | Not started |
 
@@ -48,8 +48,8 @@ lack functionality, so we'll need to work on that. Also right now i can't change
 | P3 editor, real-time PBR GLB (0.4.2-p3-glb) | Approved, 2026-12-15 | `ctest` 5 of 5, auval, pluginval strictness 10 on AU and VST3 (macOS arm64, with the private asset). CI on macOS, Windows and Linux builds and validates the **public flat editor only**: the GLB renderer has not been run on Windows, Linux or Intel Macs |
 | P3 editor, pre-rendered frames (0.4.0-p3) | Superseded; kept as a rollback candidate | [P3-VERIFICATION.md](P3-VERIFICATION.md) |
 
-The pedal's asset (GLB, HDRI, light maps) is private and is not in this repository: a build without
-`FRACTURE_RUNTIME_ASSETS` gives the flat public editor.
+The pedal's asset (GLB, HDRI, light maps) was private until P5; since 2026-12-18 it is in
+[`assets/pedal`](../assets/pedal/README.md), and every build shows the production editor.
 
 **Next, P4 (production UX), a functional refinement and not a redesign:** header and footer functionality, input
 calibration and output trim usability, contrast and legibility, preset management, tooltips and value feedback;
@@ -98,9 +98,9 @@ started on 2026-12-17.
 - **P7, postmortem and standardization:** this project's methods made reusable (agent skills, Blender components, a
   plug-in repository template, release automation) and a technical write-up.
 
-The Blender master and the private production assets are not published separately without the owner's explicit
-authorization; the P5 licensing review takes up [LICENSING.md](LICENSING.md)'s plan to publish the Blender master
-under that condition.
+The runtime assets are published in `assets/pedal` (owner's decision, 2026-12-18); the Blender master is published
+only as its sanitized copy, the release's source archive ([ASSET-SOURCE.md](ASSET-SOURCE.md)). The private master
+and its design libraries are not published.
 
 ## Outstanding items, for later milestones
 
@@ -109,7 +109,7 @@ timebox.
 
 1. Seed tap tempo: why fewer than four presses set a wrong delay. First timebox
    30 minutes ([PRESETS.md](PRESETS.md#seed-taps-outstanding-observation)).
-2. Manual input calibration in the Yellow Punch style, coexisting with AUTO GAIN in a
+2. Manual input calibration, as in earlier Shortwav Labs designs, coexisting with AUTO GAIN in a
    defined order ([PRD.md](PRD.md)).
 3. Gain staging and bypass level consistency, including the +2.5 dB bypass step at
    Mix 0.

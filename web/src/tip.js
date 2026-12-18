@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Value labels and tooltips: one small label for the element under the pointer, focused from the keyboard, or being
 // operated. Its text is the element's data-tip, which the page keeps current from the host's own value texts, so a
 // label follows a drag, a key or the host's automation while it is shown. DOM only: it never asks the pedal for a frame.

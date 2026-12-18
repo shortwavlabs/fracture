@@ -1,6 +1,6 @@
 // FRACTURE — a WebSliderRelay linked to a parameter without a parameter listener.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // JUCE 9.0.3's WebSliderParameterAttachment is a parameter listener: when a host
 // automates on its audio thread it takes a lock and posts to the message queue

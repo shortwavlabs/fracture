@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The master's cameras as data for the viewer (no cameras in the GLB): the saved CAM_* cameras and the QA_* look
 # cameras of v03/render_v03.py, in the glTF frame (Blender x, y, z -> x, z, -y; metres).
 #   python3 make_cameras.py <master_inventory.json> <out cameras.json>

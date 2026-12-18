@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Phase C: the accepted GLB -> an optimized GLB, one named step at a time. Node, no packages of its own: the mesh
 // simplifier is the one three.js ships (examples/jsm/libs). The source GLB is read, never written.
 //   node optimize.mjs IN.glb OUT.glb --three <three package dir> [steps…] [--report report.json]

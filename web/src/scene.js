@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // The 3D pedal: the private PBR GLB (docs/P3-ASSETS.md) lit and drawn in three.js behind the page's controls.
 // The DOM controls stay the pointer and focus targets, placed by p3-layout.json; this module only draws.
 //

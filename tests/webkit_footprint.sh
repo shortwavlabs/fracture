@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Memory and teardown of the web editor in real WKWebViews (macOS, test only): runs the editor harness with K open
 # editors, samples the physical footprint of the harness and of every WebKit helper process it started (WebContent,
 # GPU, Networking: by process id, the ones absent before the run), then checks that no helper outlives the harness.

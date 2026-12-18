@@ -1,6 +1,6 @@
 // FRACTURE — the production editor: a WebView page (web/) over the processor.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // The processor stays authoritative. Parameters reach the page through one
 // WebSliderRelay each, linked by PolledWebLink (no parameter listeners: host

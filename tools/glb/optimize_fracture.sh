@@ -1,4 +1,6 @@
 #!/bin/zsh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Phase C: the accepted GLB -> the optimized candidate, with the steps that were measured and retained (the private P3 GLB recovery record, section 14).
 #   1. harness page ?bakeNormal=GG_PEDAL_PaisleyTop  -> <capture folder>/GG_PEDAL_PaisleyTop_relief_normal.png; copy it to textures_phaseC/PAISLEY_relief_normal.png
 #   2. optimize_fracture.sh <p3_glb> <three> stage1  -> export/fracture_pbr_opt.glb: the relief plate carrying the baked PNG (the encoder's input)

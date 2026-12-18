@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // The pedal's rig: the PBR GLB lit in three.js as the V03-final master is lit in Blender. Nothing here is pre-rendered.
 // (an earlier project's accepted configuration, re-derived from FRACTURE's own master: its HDRI, its area lights as cards in
 // a PMREM studio, the key softbox as shadow-casting spot lights, local reflection probes above each control, Khronos

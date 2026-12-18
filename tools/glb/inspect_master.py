@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Read-only inventory of the V03-final master (run on a byte copy): objects, materials, lights, cameras, world,
 # render settings. Writes JSON; saves nothing.
 #   blender -b <copy>.blend --python tools/glb/inspect_master.py -- <out.json>

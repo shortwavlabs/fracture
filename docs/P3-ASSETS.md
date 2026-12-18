@@ -1,5 +1,7 @@
 # P3: production pedal assets (private, built locally)
 
+> **Since 2026-12-18 the runtime assets are public, in `assets/pedal`, with their source and tools documented in
+> [ASSET-SOURCE.md](ASSET-SOURCE.md); statements below that the assets are private describe their state at P3.**
 > **From candidate 0.4.1-p3-glb on (now 0.4.2-p3-glb) this file is superseded.** The editor no longer shows Cycles
 > renders: it lights the PBR GLB in three.js. The asset, its pipeline and its checks are in
 > the P3 GLB recovery record (private, not in this repository) (sections 2, 14 and 15); `FRACTURE_RUNTIME_ASSETS` now names the folder

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // FRACTURE GLB proof of concept: the exported PBR GLB in three.js, in a plain browser page (no JUCE).
 // The rig is an earlier project's accepted configuration (the master's HDRI, its area lights as
 // cards in a PMREM studio, the key softbox as a decaying spot light, local reflection probes above each control,

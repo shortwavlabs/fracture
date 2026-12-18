@@ -1,7 +1,7 @@
 // FRACTURE — factory presets: one table, shared by the plug-in, its tests and any
 // future editor. Plain data, no JUCE.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // Values are raw panel positions in [0, 1], as the parameters store them; the
 // engine applies the upstream pot laws. A preset sets every pot, Quality and

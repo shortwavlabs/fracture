@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # FRACTURE P3: the editor's control layout, read from the design (Blender, read-only).
 # blender <copy of the master>.blend --background --python runtime_layout.py -- --out docs/design/p3-layout.json
 # Records, in millimetres on the panel plane (camera CAM_FRONT_ORTHO, looking down -Z):

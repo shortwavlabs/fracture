@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # Bakes how much of the studio's shadowless light the pedal takes from the ground around it (nothing is saved to the
 # .blend):
 #

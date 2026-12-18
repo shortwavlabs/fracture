@@ -1,7 +1,7 @@
 // FRACTURE — deterministic scenarios shared by the upstream oracle and the
 // engine tests. Native cadence, native units: no pot laws, no resampling.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 
 #ifndef FRACTURE_TESTS_SCENARIOS_H_
 #define FRACTURE_TESTS_SCENARIOS_H_

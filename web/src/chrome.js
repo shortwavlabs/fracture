@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Plug-in chrome around the pedal: calibration, input meter, camera views and output trim above; presets and window
 // size below. None of it is part of the pedal. FRACTURE is unrestricted freeware: no activation, account or network.
 

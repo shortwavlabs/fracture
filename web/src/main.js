@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // FRACTURE editor page. The plug-in owns every value; this page shows them and sends edits.
 import mapping from '../../docs/design/p2-mapping-v03.json';
 import layout from '../../docs/design/p3-layout.json';

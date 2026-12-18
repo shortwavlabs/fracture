@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // Phase C: one fixed sequence of states, captured under a prefix. Run it on the reference page and on the candidate page
 // (?interactive=1&size=720 and ?interactive=1&size=720&candidate=1), then difference the pairs: tools/glb/validate_pairs.py.
 //   (await import('./validate.js')).validate(poc, 'vr')

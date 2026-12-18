@@ -1,6 +1,6 @@
 // FRACTURE — the unmodified upstream gain control, for the equivalence test.
-// Copyright 2026 Shortwav Labs. Outbound license pending owner confirmation
-// (proposed AGPL-3.0-only); see docs/LICENSING.md.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs; see LICENSE and docs/LICENSING.md.
 //
 // Compiles third_party/eurorack/beads/gain_control.cc byte for byte, renamed
 // into namespace beads_pristine so it can sit next to the overlay version, and

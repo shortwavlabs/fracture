@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 Shortwav Labs
 // FRACTURE editor harness (macOS, test only, never shipped): opens the WebView editor of one or
 // more processor instances in real windows, so the page runs in a real WKWebView without a host
 // and without installing anything. User presets go to a scratch folder, never the user's own.

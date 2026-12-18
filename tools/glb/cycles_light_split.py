@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The master's light split in Cycles, from a byte copy (never the master; nothing is saved): the same view rendered
 # with every lamp, with the key softbox alone (no world, no other lamp) and with everything but the key.
 # Linear: view transform Standard at the master's -0.4 EV, so a PNG code c is radiance 2^-0.4 x srgb_to_linear(c / 255)

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # One Phase D.1 experiment on the harness as built (macOS, test only): the editor's memory at the largest window with
 # a test look, and its views against the frozen oracle (tools/glb/oracle_compare.py).
 #

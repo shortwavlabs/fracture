@@ -1,0 +1,9 @@
+# The production pedal asset: the four files the editor page embeds (web/build.mjs PEDAL_FILES), in assets/pedal.
+# The GLB is the approved 0.5.0-p4 asset with its development metadata removed and sixteen knob mesh names made neutral
+# (2026-12-18, owner's decision; JSON chunk only, binary chunk byte-identical; assets/pedal/README.md). The other three files
+# are the approved ones, unchanged. CMake refuses a FRACTURE_RUNTIME_ASSETS folder whose files differ;
+# scripts/check-release-bundle.py checks the built binary.
+329d15cdb05e1556c01b1cacae5a76567c57f62a49288d7f80e6676773abc5d9  fracture_pbr_opt.glb
+36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f  studio_small_09_2k.hdr
+84e6eda9ef1f05377a9f68cee98b0ee1279841c786b029c1a393e071e03add50  plate_light.png
+a73df54a1adc80b7f9026df33f9632d8a32e390933c4eaa08b0f73e8a3e5e7ac  ground_ao.png

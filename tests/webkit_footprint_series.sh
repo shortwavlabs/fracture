@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright 2026 Shortwav Labs
 # The footprint over time of the WebKit helpers a harness run starts (macOS, test only): one line a second while the
 # harness lives, "<seconds> <helpers> <total MB> [<name>:<MB> ...]". For what stays after an editor closes while its
 # process goes on (as a host's does), and for --bench --drop-textures.
