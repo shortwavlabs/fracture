@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Copyright 2017 Emilie Gillet.
 //
 // Author: Emilie Gillet (emilie.o.gillet@gmail.com)
@@ -21,6 +22,10 @@
 // THE SOFTWARE.
 // 
 // See http://creativecommons.org/licenses/MIT/ for more information.
+//
+// Modifications for FRACTURE, each marked "FRACTURE MODIFICATION" below:
+// Copyright 2026 Shortwav Labs. They are licensed under the same MIT terms as
+// the notice above, which is unchanged.
 //
 // -----------------------------------------------------------------------------
 //

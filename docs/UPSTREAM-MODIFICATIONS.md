@@ -18,7 +18,13 @@ deliberate omission. Last updated 2026-12-13 (P1A: portability overlays; P1B: in
 | `beads/gain_control.h`, `gain_control.cc` (P1B) | `Process()` takes float frames instead of the codec's 32-bit integers (no int32 conversion), the codec driver header is not included, and `Init(reset)` starts the manual gain at unity instead of zero | Adaptation: a host delivers floats, and the driver is hardware. The firmware's zero start fades manual gain in after power-up; FRACTURE starts settled. With 24-bit input and that start state, both gain paths are bit-identical to the unmodified file in all three soft-clipping modes (`input_stage_tests`). One exception, excluded from that stimulus: a host's −0.0 stays −0.0, where the codec path turns it into +0.0; the two are equal as numbers but not as bits |
 | `beads/dsp/delay_line.h` (P1) | The two 12-bit `Item` specializations keep their pair of 12-bit samples in 3 explicit bytes (`FracturePacked12x2`) instead of GCC packed bitfields | Portability: MSVC lays out those bitfields in 4 bytes, so the delay buffer, sized for 3, would overflow (memory corruption in Vintage Digital and Clean Tape) |
 
-Each change is marked `FRACTURE MODIFICATION` in the file. `src/engine/beads_core.cpp`
+Each change is marked `FRACTURE MODIFICATION` in the file.
+
+**Licence of the overlay (owner's decision, 2026-12-18).** The overlay files in `src/engine/overlay/` are MIT, like
+the upstream files they change: each keeps Émilie Gillet's copyright line and the MIT permission text unchanged, and
+adds `SPDX-License-Identifier: MIT` and a line stating that the FRACTURE modifications (Copyright 2026 Shortwav Labs)
+are under the same MIT terms. `beads/fracture_block_size.h`, FRACTURE's one-constant header that the patched files
+include, is MIT for the same reason. Everything else of FRACTURE's own is AGPL-3.0-only ([LICENSING.md](LICENSING.md)). `src/engine/beads_core.cpp`
 asserts every `Item` size at compile time, so a compiler with another layout fails to
 build instead of running.
 
