@@ -1,0 +1,20 @@
+# Owner's macOS installer check of the 1.0.0 package, 2026-12-23 (2026-12-23T18:19:04Z)
+Owner's words: "I1–I5 pass" (marketing MACOS-AUDITION-1.0.0.md: I1 no Gatekeeper warning; I2 Customize lists AU and VST3; I3 install completes; I4 reinstall completes; I5 removal as documented, presets kept after a reinstall).
+Machine: macOS 26.6.2 (25G83), Mac17,6, Apple M5 Max.
+Note: the first install today ran while the approved 0.5.0-p4 AU was still in ~/Library (see mac-host-owner-report-20261223.txt); it was moved aside before the Logic re-test.
+
+## State now
+com.shortwavlabs.fracture.au.pkg: version: 1.0.0 location: Library/Audio/Plug-Ins/Components 
+com.shortwavlabs.fracture.vst3.pkg: version: 1.0.0 location: Library/Audio/Plug-Ins/VST3 
+drwxr-xr-x root /Library/Audio/Plug-Ins/Components/FRACTURE.component
+drwxr-xr-x root /Library/Audio/Plug-Ins/VST3/FRACTURE.vst3
+~/Library/Audio/Plug-Ins: 0 FRACTURE bundles
+presets folder present: no
+
+## Presets timeline (observed on disk)
+- 2026-12-23T18:19Z (observed): no ~/Library/Application Support/Shortwav Labs/FRACTURE folder existed. Inferred: no user preset was present at any reinstall before then, since a Save As creates that folder.
+- 2026-12-23T18:20:41Z: the owner saved "my preset" in Logic (Save As); folder created then. File:
+63d72e669eba567bae2ed72c32731462ae273a3d3def1047c7507f4d9511bfc0  my preset.fracturepreset
+  bytes: 751
+  pluginVersion="1.0.0"
+- Package inspection: FRACTURE-AU.pkg and FRACTURE-VST3.pkg have no Scripts; payloads hold only FRACTURE.component and FRACTURE.vst3, installed to /Library/Audio/Plug-Ins/{Components,VST3}; Distribution has require-scripts="false".

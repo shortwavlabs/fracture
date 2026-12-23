@@ -581,7 +581,84 @@
       "tracker": "release notes and README, known issues"
     }
   ],
-  "waivers": [],
+  "waivers": [
+    {
+      "target": "gate:win-host",
+      "covers": "ab47e838fbd032252782afb95e3ab879030e2a69884340a84c4c13f3440cddfe",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:win-host",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:win-host ab47e838fbd0 UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:win-installer",
+      "covers": "cadce7b25b5d8f0fe9ab2b1fb68c9b91c73ee064679342a031217f45bbfd72d1",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:win-installer",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:win-installer cadce7b25b5d UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:linux-host",
+      "covers": "4bdf756cbf144fdda2bdab514e03018c465774c048bbb8521d8afc237d052559",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:linux-host",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:linux-host 4bdf756cbf14 UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:linux-installer",
+      "covers": "46e30ab5ebdce62fcbedc5a3b27a5abddb9d777b1a3d2441d7e087ad36a4d675",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:linux-installer",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:linux-installer 46e30ab5ebdc UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    }
+  ],
   "decisions": [],
   "events": []
 }
