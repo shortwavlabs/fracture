@@ -119,7 +119,7 @@ third-party notices. The approved typography is unchanged.
 **Decision (the owner, 2026-12-23):** the Windows VST3 of 1.0.0 is distributed as built, with Microsoft's loader
 statically linked (`JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING`) and the package's BSD-3-Clause `LICENSE.txt` and
 `NOTICE.txt` in `THIRD-PARTY-NOTICES.txt`, under AGPL-3.0-only. This is the owner's distribution decision, taken with
-the facts below; it is not a legal opinion, and no additional permission (option 1) was added. The record of the
+the facts below; it is not a legal opinion, and FRACTURE's licence carries no additional permission (option 1). The record of the
 question before the decision follows, unchanged except for the status of the options.
 
 **Affects the Windows VST3 binary only.** The macOS build uses WKWebView (part of macOS: a System Library) and the
@@ -172,8 +172,8 @@ Options considered before the decision:
 
 1. **An additional permission (AGPLv3 section 7) for FRACTURE's own code**, allowing it to be combined with Microsoft's
    WebView2 loader. Within the owner's power; it covers FRACTURE's code, not JUCE's.
-2. **Ask Raw Material Software (JUCE)**, with the question below. Sent on 2026-12-18; the correspondence is kept in the
-   owner's private records.
+2. **Ask Raw Material Software (JUCE).** The owner wrote to JUCE support on 2026-12-18; the correspondence is kept in
+   the owner's private records.
 3. **Ask counsel.**
 4. **Release macOS (and Linux) first** and Windows once 1 to 3 settle it; this matches the staggered release proposed
    in [RELEASE.md](RELEASE.md).
@@ -181,7 +181,7 @@ Options considered before the decision:
 Not done without the owner's approval: replacing WebView2, changing the rendering architecture, or relaxing a Windows
 release requirement.
 
-The question sent to JUCE (2026-12-18): *"JUCE 9.0.3 under the AGPLv3: a Windows plug-in built with
+Draft question for JUCE (2026-12-18): *"JUCE 9.0.3 under the AGPLv3: a Windows plug-in built with
 `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING` links Microsoft's `WebView2LoaderStatic.lib` (BSD-3-Clause, distributed
 in binary form only). For works distributed under JUCE's AGPLv3 option, does Raw Material Software consider the
 WebView2 loader a System Library under AGPLv3 section 1, or will it grant an additional permission for linking it?
