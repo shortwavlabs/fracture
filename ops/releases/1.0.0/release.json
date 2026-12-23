@@ -549,6 +549,66 @@
           "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
         }
       ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:27:15Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "Owner reported the 1.0.0 AU loads in Logic Pro and passes L1-L10 (REPORTED). L5 user presets observed on disk: Save As wrote my preset.fracturepreset (pluginVersion 1.0.0), Rename kept its content, Delete removed it",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-presets-20261223.txt",
+          "sha256": "4db08651257fc67fdc71418f4e552957b7c6010e15e026d25a2987aa897cd764"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Supersedes the previous mac-host result, whose summary listed presets: when the owner reported L1-L10 no user preset existed on this Mac, so L5's Save As, Rename and Delete were done afterwards (18:20:41Z to 18:26:12Z) and observed on disk; the other items rest on the owner's report"
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:27:36Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported the 1.0.0 AU loads in Logic Pro and passes L1-L10. L5 user presets observed on disk after that report (18:20:41Z to 18:26:12Z): Save As wrote my preset.fracturepreset (pluginVersion 1.0.0), Rename kept its content, Delete removed it",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-presets-20261223.txt",
+          "sha256": "4db08651257fc67fdc71418f4e552957b7c6010e15e026d25a2987aa897cd764"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Corrects the label of the previous result from OBSERVED to REPORTED: only L5 was observed on disk; the other items rest on the owner's report"
     }
   ],
   "issues": [

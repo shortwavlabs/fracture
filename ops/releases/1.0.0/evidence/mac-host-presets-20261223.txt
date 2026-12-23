@@ -1,0 +1,10 @@
+# Owner's L5 user-preset steps in Logic, 1.0.0 AU, 2026-12-23 (observed on disk)
+Folder: ~/Library/Application Support/Shortwav Labs/FRACTURE/Presets (created by the first Save As).
+- 18:19Z: folder absent (no user preset had been saved on this Mac).
+- 18:20:41Z: Save As "my preset": my preset.fracturepreset, 751 bytes, sha256 63d72e669eba567bae2ed72c32731462ae273a3d3def1047c7507f4d9511bfc0, pluginVersion="1.0.0".
+- Watcher log, polled every second (state only on change):
+    2026-12-23T18:25:27Z AU VST3 install=2026-12-23T17:58:32Z presets: [my preset.fracturepreset 63d72e669eba] 
+    2026-12-23T18:26:08Z AU VST3 install=2026-12-23T17:58:32Z presets: [my preset 2.fracturepreset 63d72e669eba] 
+    2026-12-23T18:26:12Z AU VST3 install=2026-12-23T17:58:32Z presets: none
+- 18:26:08Z Rename to "my preset 2" (same content hash); 18:26:12Z Delete (folder empty).
+- No removal or reinstall in this window: both bundles present throughout; package install-time stayed 2026-12-23T17:58:32Z.
