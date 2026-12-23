@@ -609,6 +609,36 @@
         "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
       },
       "reason": "Corrects the label of the previous result from OBSERVED to REPORTED: only L5 was observed on disk; the other items rest on the owner's report"
+    },
+    {
+      "gate": "mac-installer",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:34:33Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported I1-I5 pass (no Gatekeeper warning; Customize shows AU and VST3; install; reinstall; removal as documented). Observed on disk: reinstalls of the 1.0.0 packages at 18:28:53Z and 18:32:27Z; a user preset saved at 18:32:05Z was kept unchanged (same sha256 and modified time) across the 18:32:27Z reinstall. Removal was not observed; it rests on the owner's report",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-installer-owner-20261223.txt",
+          "sha256": "1dafca97ca5b3dd33f1bd3cdf91d4721223bd10fea090581236c7b2b3c5a9571"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/package-contents.txt",
+          "sha256": "f37c22870afc0b783f372172f4f45d474c8fc5d03b92a4a66feb6b3459719f16"
+        }
+      ],
+      "facts": {
+        "platform": "macOS 26.6.2 (25G83) arm64",
+        "environment": "Mac17,6 Apple M5 Max; no FRACTURE in ~/Library/Audio/Plug-Ins since the 0.5.0-p4 copy was moved aside"
+      }
     }
   ],
   "issues": [
