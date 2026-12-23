@@ -639,6 +639,49 @@
         "platform": "macOS 26.6.2 (25G83) arm64",
         "environment": "Mac17,6 Apple M5 Max; no FRACTURE in ~/Library/Audio/Plug-Ins since the 0.5.0-p4 copy was moved aside"
       }
+    },
+    {
+      "gate": "documentation",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T18:36:36Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "README and docs/RELEASE.md match the packages and the record: the macOS install step names the older-AU limitation; Windows and Linux stated as automated validation only, their host and installer checks as not performed; RELEASE.md's verification matrix now says it predates the release run and points to ops/releases/1.0.0",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "README.md",
+          "sha256": "081d2e9b0df19b1b0be0e3652fa5dc71a5ba3c8fddae7fe43ceaec73cb479431"
+        },
+        {
+          "type": "file",
+          "id": "docs/RELEASE.md",
+          "sha256": "9bf1d39deb2e101ee255cacc73d446cca227ebf2079c0ee39a291520cd949a51"
+        },
+        {
+          "type": "file",
+          "id": "docs/HOST-ACCEPTANCE.md",
+          "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
+        }
+      ]
     }
   ],
   "issues": [

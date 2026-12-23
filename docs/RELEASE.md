@@ -109,7 +109,7 @@ SHA-256 is recorded in [ASSET-SOURCE.md](ASSET-SOURCE.md) at the tagged commit (
 Kinds of evidence, never merged: **harness** (the real processor and editor in a test app, macOS WKWebView, not a
 DAW); **CI page test** (the editor page in the platform's WebView inside `plugin_tests`, no host); **plug-in
 validation** (pluginval, auval); **install** (a package on a runner); **DAW** (a person in a real host, on the
-candidate's own bytes). **release.yml has not run yet: every check it would make is "not yet run".** NOT CHECKED means
+candidate's own bytes). **This matrix records the evidence from before release.yml ran; its "release: not yet run" cells are answered by release run 50338568036 and the owner's checks, recorded in [`ops/releases/1.0.0/`](../ops/releases/1.0.0/).** NOT CHECKED means
 no evidence at all (guitar-gear-qa's host and backend gate: each OS and backend recorded separately). CI results below are run 50219919456 (PR #9, `c565555`, the production build with `assets/pedal`, and the flat fallback's page test).
 
 | Check | macOS WKWebView | Windows WebView2 | Linux WebKitGTK |
