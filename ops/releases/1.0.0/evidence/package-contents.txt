@@ -1,0 +1,85 @@
+# Package contents: production asset, licence and notices, per bundle (scripts/check-release-bundle.py at 705656a), 2026-12-23T16:41:12Z
+
+## mac/FRACTURE-AU.pkg/Payload/FRACTURE.component
+  ok    plug-in binary found in <expanded package>/mac/FRACTURE-AU.pkg/Payload/FRACTURE.component
+  ok    Info.plist version 1.0.0 = 1.0.0
+  ok    bundle ID com.shortwavlabs.fracture
+  ok    AU identity aufx Frct SwLb
+  ok    fracture_pbr_opt.glb: pinned sha256 329d15cdb05e…
+  ok    fracture_pbr_opt.glb: embedded byte for byte in the binary
+  ok    studio_small_09_2k.hdr: pinned sha256 36724313c0fc…
+  ok    studio_small_09_2k.hdr: embedded byte for byte in the binary
+  ok    plate_light.png: pinned sha256 84e6eda9ef1f…
+  ok    plate_light.png: embedded byte for byte in the binary
+  ok    ground_ao.png: pinned sha256 a73df54a1adc…
+  ok    ground_ao.png: embedded byte for byte in the binary
+check-release-bundle: PASS <expanded package>/mac/FRACTURE-AU.pkg/Payload/FRACTURE.component
+exit 0
+
+## mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3
+  ok    plug-in binary found in <expanded package>/mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3
+  ok    Info.plist version 1.0.0 = 1.0.0
+  ok    bundle ID com.shortwavlabs.fracture
+  ok    moduleinfo.json version 1.0.0 = 1.0.0
+  ok    fracture_pbr_opt.glb: pinned sha256 329d15cdb05e…
+  ok    fracture_pbr_opt.glb: embedded byte for byte in the binary
+  ok    studio_small_09_2k.hdr: pinned sha256 36724313c0fc…
+  ok    studio_small_09_2k.hdr: embedded byte for byte in the binary
+  ok    plate_light.png: pinned sha256 84e6eda9ef1f…
+  ok    plate_light.png: embedded byte for byte in the binary
+  ok    ground_ao.png: pinned sha256 a73df54a1adc…
+  ok    ground_ao.png: embedded byte for byte in the binary
+check-release-bundle: PASS <expanded package>/mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3
+exit 0
+
+## win/FRACTURE.vst3
+  ok    plug-in binary found in <expanded package>/win/FRACTURE.vst3
+  ok    moduleinfo.json version 1.0.0 = 1.0.0
+  ok    fracture_pbr_opt.glb: pinned sha256 329d15cdb05e…
+  ok    fracture_pbr_opt.glb: embedded byte for byte in the binary
+  ok    studio_small_09_2k.hdr: pinned sha256 36724313c0fc…
+  ok    studio_small_09_2k.hdr: embedded byte for byte in the binary
+  ok    plate_light.png: pinned sha256 84e6eda9ef1f…
+  ok    plate_light.png: embedded byte for byte in the binary
+  ok    ground_ao.png: pinned sha256 a73df54a1adc…
+  ok    ground_ao.png: embedded byte for byte in the binary
+check-release-bundle: PASS <expanded package>/win/FRACTURE.vst3
+exit 0
+
+## linux/FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3
+  ok    plug-in binary found in <expanded package>/linux/FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3
+  ok    moduleinfo.json version 1.0.0 = 1.0.0
+  ok    fracture_pbr_opt.glb: pinned sha256 329d15cdb05e…
+  ok    fracture_pbr_opt.glb: embedded byte for byte in the binary
+  ok    studio_small_09_2k.hdr: pinned sha256 36724313c0fc…
+  ok    studio_small_09_2k.hdr: embedded byte for byte in the binary
+  ok    plate_light.png: pinned sha256 84e6eda9ef1f…
+  ok    plate_light.png: embedded byte for byte in the binary
+  ok    ground_ao.png: pinned sha256 a73df54a1adc…
+  ok    ground_ao.png: embedded byte for byte in the binary
+check-release-bundle: PASS <expanded package>/linux/FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3
+exit 0
+
+## licence files in the bundles
+mac/FRACTURE-AU.pkg/Payload/FRACTURE.component LICENSE: 0d96a4ff68ad6d4b  mentions 1.0.0: 0 
+mac/FRACTURE-AU.pkg/Payload/FRACTURE.component THIRD-PARTY-NOTICES.txt: 7847c50b6610c767  mentions 1.0.0: 2 
+mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3 LICENSE: 0d96a4ff68ad6d4b  mentions 1.0.0: 0 
+mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3 THIRD-PARTY-NOTICES.txt: 7847c50b6610c767  mentions 1.0.0: 2 
+win/FRACTURE.vst3 LICENSE: e0eedba615d5cd1b  mentions 1.0.0: 0 
+win/FRACTURE.vst3 THIRD-PARTY-NOTICES.txt: f5fbb29391013640  mentions 1.0.0: 2 
+linux/FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3 LICENSE: 0d96a4ff68ad6d4b  mentions 1.0.0: 0 
+linux/FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3 THIRD-PARTY-NOTICES.txt: 7847c50b6610c767  mentions 1.0.0: 2 
+
+## macOS bundle code signatures
+$ codesign --verify --strict --deep mac/FRACTURE-AU.pkg/Payload/FRACTURE.component
+valid
+CodeDirectory v=20500 size=416293 flags=0x10000(runtime) hashes=13002+3 location=embedded
+Authority=Developer ID Application: Stephane Pericat (922Z2YKWTU)
+Timestamp=Dec 18, 2026 at 10:14:29
+TeamIdentifier=922Z2YKWTU
+$ codesign --verify --strict --deep mac/FRACTURE-VST3.pkg/Payload/FRACTURE.vst3
+valid
+CodeDirectory v=20500 size=416613 flags=0x10000(runtime) hashes=13012+3 location=embedded
+Authority=Developer ID Application: Stephane Pericat (922Z2YKWTU)
+Timestamp=Dec 18, 2026 at 10:14:31
+TeamIdentifier=922Z2YKWTU

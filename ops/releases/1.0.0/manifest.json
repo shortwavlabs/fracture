@@ -1,0 +1,66 @@
+{
+  "kind": "artifact-manifest",
+  "version": 1,
+  "class": "release-candidate",
+  "product": "fracture",
+  "version_label": "1.0.0",
+  "product_version": "1.0.0",
+  "created": "2026-12-23T16:41:48Z",
+  "subjects": [
+    {
+      "name": "mac",
+      "path": "auditions/rc-1.0.0/FRACTURE-1.0.0-macOS-arm64.pkg",
+      "type": "file",
+      "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+    },
+    {
+      "name": "win",
+      "path": "auditions/rc-1.0.0/FRACTURE-1.0.0-Windows-x64.zip",
+      "type": "file",
+      "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+    },
+    {
+      "name": "linux",
+      "path": "auditions/rc-1.0.0/FRACTURE-1.0.0-Linux-x86_64.tar.gz",
+      "type": "file",
+      "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+    },
+    {
+      "name": "source",
+      "path": "auditions/rc-1.0.0/FRACTURE-1.0.0-pedal-source.zip",
+      "type": "file",
+      "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+    }
+  ],
+  "source": {
+    "commit": "d8bcad8a94a380787b52d8f62ce10ee55578decc",
+    "dirty": false,
+    "basis": "build-record",
+    "record": "https://github.com/shortwavlabs/fracture/actions/runs/50338568036",
+    "repository": "shortwavlabs/fracture"
+  },
+  "build": {
+    "builder": "github-actions:release.yml",
+    "command": "release.yml (workflow_dispatch): CMake Release build, tests, signing, notarization (macOS), packaging",
+    "configuration": "Release",
+    "toolchain": [
+      "JUCE 9.0.3 (be29c814)",
+      "release.yml runners: macOS arm64 Xcode, Windows MSVC 19.52, Ubuntu 22.04 GCC 11"
+    ]
+  },
+  "dependencies": [],
+  "reproduction": {
+    "status": "documented",
+    "evidence": [
+      {
+        "type": "file",
+        "id": "README.md",
+        "sha256": "6741715e5766a428d65b8175be4d633e2b9b735bc01a8d1fa4af107c8f4c482b"
+      }
+    ]
+  },
+  "gates": {
+    "path": "ops/gates.json",
+    "sha256": "52a1bee3f2a54ab41e9eaae9c009a2b36b0a9f340166d15e5088e8d4f2fcddd0"
+  }
+}

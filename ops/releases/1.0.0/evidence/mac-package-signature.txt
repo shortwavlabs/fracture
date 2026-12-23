@@ -1,0 +1,32 @@
+# macOS package: signature, Gatekeeper, staple (26.6.2, 2026-12-23T16:40:38Z)
+$ pkgutil --check-signature
+Package "FRACTURE-1.0.0-macOS-arm64.pkg":
+   Status: signed by a developer certificate issued by Apple for distribution
+   Notarization: trusted by the Apple notary service
+   Signed with a trusted timestamp on: 2026-12-18 16:14:36 +0000
+   Certificate Chain:
+    1. Developer ID Installer: Stephane Pericat (922Z2YKWTU)
+       Expires: 2031-07-18 16:22:01 +0000
+       SHA256 Fingerprint:
+           A5 6F 53 F8 E3 6C E4 C5 FD 41 90 06 13 91 EF 66 33 33 85 F8 52 61 
+           4E 5E 25 CE 82 56 CE FD BE E7
+       ------------------------------------------------------------------------
+    2. Developer ID Certification Authority
+       Expires: 2031-09-17 00:00:00 +0000
+       SHA256 Fingerprint:
+           F1 6C D3 C5 4C 7F 83 CE A4 BF 1A 3E 6A 08 19 C8 AA A8 E4 A1 52 8F 
+           D1 44 71 5F 35 06 43 D2 DF 3A
+       ------------------------------------------------------------------------
+    3. Apple Root CA
+       Expires: 2035-02-09 21:40:36 +0000
+       SHA256 Fingerprint:
+           B0 B1 73 0E CB C7 FF 45 05 14 2C 49 F1 29 5E 6E DA 6B CA ED 7E 2C 
+           68 C5 BE 91 B5 A1 10 01 F0 24
+
+$ spctl --assess --type install -vv
+auditions/rc-1.0.0/FRACTURE-1.0.0-macOS-arm64.pkg: accepted
+source=Notarized Developer ID
+origin=Developer ID Installer: Stephane Pericat (922Z2YKWTU)
+$ xcrun stapler validate
+Processing: auditions/rc-1.0.0/FRACTURE-1.0.0-macOS-arm64.pkg
+The validate action worked!

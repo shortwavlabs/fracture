@@ -11,12 +11,16 @@ Get FRACTURE from the [releases page](https://github.com/shortwavlabs/fracture/r
 | Platform | Package | Status |
 |---|---|---|
 | macOS 11 or later, Apple Silicon (AU, VST3) | `FRACTURE-1.0.0-macOS-arm64.pkg`, signed and notarized | Available |
-| Windows 10/11 x64 (VST3) | | Coming: built and signed, awaiting testing in hosts and a licensing clarification ([licensing](docs/LICENSING.md)) |
-| Linux x86-64, glibc 2.35 or later (VST3) | | Coming: built, awaiting testing in hosts |
+| Windows 10/11 x64 (VST3) | `FRACTURE-1.0.0-Windows-x64.zip`, Authenticode-signed | Available; automated validation only (below) |
+| Linux x86-64, glibc 2.35 or later (VST3) | `FRACTURE-1.0.0-Linux-x86_64.tar.gz` | Available; automated validation only (below) |
 
 **macOS:** open the `.pkg`; it installs the Audio Unit and the VST3 into `/Library/Audio/Plug-Ins` (Customize lets you leave one out). Rescan plug-ins in your host if needed. To remove FRACTURE, delete `/Library/Audio/Plug-Ins/Components/FRACTURE.component` and `/Library/Audio/Plug-Ins/VST3/FRACTURE.vst3`; your presets in `~/Library/Application Support/Shortwav Labs/FRACTURE` stay. Check a download with `shasum -a 256 -c SHA256SUMS.txt`.
 
-The plug-in was auditioned by its author in Logic Pro on macOS; on Windows and Linux it has passed automated validation only so far ([release](docs/RELEASE.md)).
+**Windows:** unzip and copy the whole `FRACTURE.vst3` folder to `C:\Program Files\Common Files\VST3` (administrator rights), or for your user only to `%LOCALAPPDATA%\Programs\Common\VST3`, then rescan. The editor needs the Microsoft Edge WebView2 Runtime (part of Windows 11; on Windows 10 install Microsoft's Evergreen runtime if the editor does not open). Your presets (`%APPDATA%\Shortwav Labs\FRACTURE\Presets`) stay when you replace or delete the folder. Check a download with `Get-FileHash` against `SHA256SUMS.txt`.
+
+**Linux:** unpack and run `./install.sh` (to `~/.vst3`; `sudo ./install.sh --system` for `/usr/lib/vst3`), then rescan. The editor needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`) with working OpenGL; audio works without it. Your presets (`~/.config/Shortwav Labs/FRACTURE/Presets`) stay. Check a download with `sha256sum -c SHA256SUMS.txt`.
+
+**What has been tested.** FRACTURE's engine and editor were auditioned by its author in Logic Pro on macOS (the approved candidate 0.5.0-p4; 1.0.0 changes no DSP, preset or editor code), and the 1.0.0 package was installed and loaded on a second Mac. On Windows and Linux, the 1.0.0 builds have passed automated validation only (pluginval at strictness 10, and the editor page showing the 3D pedal in CI): they have not been installed on a real machine or played in a DAW by us yet. Reports are welcome in the issues ([release](docs/RELEASE.md)).
 
 ## Formats
 

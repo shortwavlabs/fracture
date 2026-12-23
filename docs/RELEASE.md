@@ -4,17 +4,20 @@ How a FRACTURE release is built, signed, packaged, qualified and published, and 
 engineering only: no DSP, preset or editor change. Owner listening, automated checks and DAW results are kept apart;
 a check is reported only for the bytes it ran on.
 
-**Status (2026-12-18): 1.0.0 release candidates exist for all three platforms, built from `main` `d8bcad8`; the
-release is staged, macOS first.**
+**Status (2026-12-23): 1.0.0 release candidates exist for all three platforms, built from `main` `d8bcad8`. The owner
+decided on 2026-12-23 to release all three together. Windows and Linux are released without their host and
+installer checks, which were not performed: that is an owner decision, not a test result, and the limitation is
+stated in the README and the release notes. The qualification record is [`ops/releases/1.0.0/`](../ops/releases/1.0.0/)
+(manifest, gate results with their labels, the open limitation). Not yet published.**
 
 | Candidate | SHA-256 | Built by | State |
 |---|---|---|---|
 | `FRACTURE-1.0.0-macOS-arm64.pkg` | `5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91` | release run 50330924767 | Developer ID signed, notarized, stapled; installed twice, auval and pluginval 10 on the runner; installed and loaded by the owner on a second Mac. Prepared for publication, on the owner's authorization |
-| `FRACTURE-1.0.0-Windows-x64.zip` | `09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827` | release run 50338568036 | Authenticode valid and timestamped; pluginval 10 on the runner. **Held:** host check outstanding ([HOST-ACCEPTANCE.md](HOST-ACCEPTANCE.md)) and the WebView2 loader question open ([LICENSING.md](LICENSING.md)) |
-| `FRACTURE-1.0.0-Linux-x86_64.tar.gz` | `07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3` | release run 50338568036 | pluginval 10 on the runner. **Held:** host check outstanding ([HOST-ACCEPTANCE.md](HOST-ACCEPTANCE.md)) |
+| `FRACTURE-1.0.0-Windows-x64.zip` | `09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827` | release run 50338568036 | Authenticode valid and timestamped; pluginval 10 on the runner. Released by the owner's decision (2026-12-23) without the host and installer checks ([HOST-ACCEPTANCE.md](HOST-ACCEPTANCE.md): not performed); the WebView2 loader question closed by the owner's distribution decision ([LICENSING.md](LICENSING.md)) |
+| `FRACTURE-1.0.0-Linux-x86_64.tar.gz` | `07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3` | release run 50338568036 | pluginval 10 on the runner. Released by the owner's decision (2026-12-23) without the host and installer checks ([HOST-ACCEPTANCE.md](HOST-ACCEPTANCE.md): not performed) |
 
-The held candidates are kept, unchanged, in a separate unpublished draft; each joins the `v1.0.0` release, with its
-line in `SHA256SUMS.txt` and in the availability table, when its requirements are met. Candidates are never rebuilt
+The Windows and Linux candidates, kept unchanged in a separate unpublished draft, join the `v1.0.0` draft as the same
+bytes (digests compared), with their lines in `SHA256SUMS.txt` and in the availability table. Candidates are never rebuilt
 to be published: the published bytes are the qualified ones. The pedal's source archive
 (`FRACTURE-1.0.0-pedal-source.zip`, `81eaa36e…86b7`) is attached to the release from its first publication.
 
