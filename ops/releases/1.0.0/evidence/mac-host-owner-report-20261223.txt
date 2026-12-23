@@ -1,0 +1,20 @@
+# Owner's Logic check of the 1.0.0 AU, reported 2026-12-23, and the state of the machine (2026-12-23T18:08:42Z)
+Owner's words: "there's a problem with the version in the installer: the vst3 loads in Ableton, but the AU does not load in Logic..." (screenshots: Ableton shows the 3D editor; Logic's plug-in window shows only the name FRACTURE).
+
+## Installed AUs with identity aufx Frct SwLb
+/Library/Audio/Plug-Ins/Components/FRACTURE.component: version 1.0.0, AU version 65536 (installed by the 1.0.0 package)
+~/Library/Audio/Plug-Ins/Components/FRACTURE.component: version 0.5.0, AU version 1280, binary e5e59031025d52649c3b1968241a0f68e4032de37df703434006ef2bbb782c26 (the approved 0.5.0-p4 AU, not moved aside as AUDITION.md's setup says)
+
+$ auval -a | grep Frct
+aufx Frct SwLb  -  Shortwav Labs: FRACTURE
+aufx Frct SwLb  -  Shortwav Labs: FRACTURE
+$ auval -v aufx Frct SwLb (excerpt)
+Component Version: 1.0.0 (0x10000)
+AU VALIDATION SUCCEEDED.
+
+## Logic's AU scan log of 2026-12-23 12:02 (~/Library/Caches/AudioUnitCache/Logs/AUScan23-12-2026_12-02-44.plist), excerpt
+    1 => "[23-12-2026_12-02-44] 66 Audio Units, 66 not scanned"
+    2 => "[23-12-2026_12-02-44] FRACTURE start"
+    3 => "[23-12-2026_12-02-44] FRACTURE took 0.000000 seconds"
+    4 => "[23-12-2026_12-02-44] FRACTURE start"
+    5 => "[23-12-2026_12-02-44] FRACTURE took 0.000000 seconds"

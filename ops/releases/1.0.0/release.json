@@ -460,6 +460,27 @@
           "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
         }
       ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "fail",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:09:10Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported 2026-12-23: the AU does not load in Logic (the plug-in window shows only the name); the VST3 loads in Ableton. At the time the approved 0.5.0-p4 AU (same identity aufx Frct SwLb, AU version 0.5.0) was still in ~/Library beside 1.0.0 in /Library, contrary to AUDITION.md's setup; Logic's scan listed FRACTURE twice and took both from its cache; auval resolves 1.0.0 and passes. Cause not yet established",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-report-20261223.txt",
+          "sha256": "c1b1ddf0140fa5114517af1004b2cc61e9bc61f5eea4f370feeaca24a2e270e2"
+        }
+      ]
     }
   ],
   "issues": [
