@@ -792,6 +792,24 @@
       "tracker": "docs/HOST-ACCEPTANCE.md"
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "decision": "release",
+      "basis": "be9c40dc9de73c4bea82faa2812b6fbdc33b960ad7fea2d20556c0ee0c2521b0",
+      "at": "2026-12-23T18:39:30Z",
+      "by": "github:stephanepericat",
+      "approval": {
+        "level": "R2",
+        "scope": "release fracture 1.0.0",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM RELEASE 1.0.0 9c3fed308449",
+        "granted": "2026-12-23T18:39:30Z",
+        "expires": "until revoked"
+      },
+      "reason": "The owner's release decision of 2026-12-23 on the qualified record; publication to wait for the owner's authorization on 2026-12-24"
+    }
+  ],
   "events": []
 }
