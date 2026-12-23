@@ -481,6 +481,74 @@
           "sha256": "c1b1ddf0140fa5114517af1004b2cc61e9bc61f5eea4f370feeaca24a2e270e2"
         }
       ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:15:07Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner: the 1.0.0 AU loads in Logic Pro and passes L1-L10 (validated, version 1.0.0; 3D editor; views and rotation; controls, LEDs and display; presets; automation; state recall; several instances; sound as 0.5.0-p4; a 0.5.0-p4 project opens)",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Re-run after the one change: the approved 0.5.0-p4 AU, which shares the AU identity aufx Frct SwLb, was moved out of ~/Library as AUDITION.md's setup requires, the AU registry restarted and Logic rescanned. The earlier failure came from that duplicate; the 1.0.0 bytes did not change"
+    },
+    {
+      "gate": "documentation",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T18:15:29Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "README and docs/RELEASE.md match the packages, now with the known limitation older-au-in-user-folder in the README's macOS install step (also in the v1.0.0 draft notes); Windows and Linux stated as automated validation only, their host and installer checks as not performed",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "README.md",
+          "sha256": "081d2e9b0df19b1b0be0e3652fa5dc71a5ba3c8fddae7fe43ceaec73cb479431"
+        },
+        {
+          "type": "file",
+          "id": "docs/RELEASE.md",
+          "sha256": "82371272ef7f430610e34a89fa89726f8219cd39ca743b84a3cddc00a7b63442"
+        },
+        {
+          "type": "file",
+          "id": "docs/HOST-ACCEPTANCE.md",
+          "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
+        }
+      ]
     }
   ],
   "issues": [
@@ -494,6 +562,23 @@
       "by": "agent:claude-opus-5.5",
       "evidence": [],
       "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "id": "older-au-in-user-folder",
+      "type": "limitation",
+      "severity": "minor",
+      "status": "open",
+      "summary": "An older FRACTURE.component in ~/Library/Audio/Plug-Ins/Components (for example a copy built from source, which the README's build section installs there) has the same AU identity as the package's copy in /Library; with both present, Logic failed to load the AU until the older copy was removed and Logic rescanned (owner's machine, 2026-12-23)",
+      "at": "2026-12-23T18:15:07Z",
+      "by": "agent:claude-opus-5.5",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-report-20261223.txt",
+          "sha256": "c1b1ddf0140fa5114517af1004b2cc61e9bc61f5eea4f370feeaca24a2e270e2"
+        }
+      ],
+      "tracker": "release notes and README, known issues"
     }
   ],
   "waivers": [],
