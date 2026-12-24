@@ -811,5 +811,120 @@
       "reason": "The owner's release decision of 2026-12-23 on the qualified record; publication to wait for the owner's authorization on 2026-12-24"
     }
   ],
-  "events": []
+  "events": [
+    {
+      "destination": "github",
+      "event": "started",
+      "at": "2026-12-24T16:05:49Z",
+      "by": "github:stephanepericat",
+      "observed": "Draft release v1.0.0 'FRACTURE 1.0.0', target d8bcad8a94a380787b52d8f62ce10ee55578decc, not prerelease, 11 assets; tag v1.0.0 does not exist yet. Downloaded 2026-12-24: SHA256SUMS.txt verifies all four packages; mac pkg 5845c700…2c91, Windows zip 09dace95…d27, Linux tar.gz 07dc9bf2…5d3, source zip 81eaa36e…6b7, equal to the plan",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://github.com/shortwavlabs/fracture/releases/tag/v1.0.0",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at github",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:05:49Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "github",
+      "event": "published",
+      "at": "2026-12-24T16:06:36Z",
+      "by": "agent",
+      "observed": "v1.0.0 public and Latest since 2026-12-24T16:05:57Z; tag v1.0.0 at d8bcad8; unauthenticated downloads of the four packages verify against SHA256SUMS.txt and equal the plan's digests",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-github-20261224.txt",
+          "sha256": "cdb7bd6913b336ce0db630d06024c84c3efc9ad5e6e2f8d0c32bf021e5537b9f"
+        }
+      ]
+    },
+    {
+      "destination": "gumroad",
+      "event": "started",
+      "at": "2026-12-24T16:06:44Z",
+      "by": "github:stephanepericat",
+      "observed": "Product zzDLQ4iP5eMswM80QbwQHg== 'FRACTURE' unpublished (published=false), price 0 cents USD pay-what-you-want, category Plugins, 10 tags, one cover; files: Linux ZIP 37,471,673 B, Windows ZIP 37,000,468 B (candidate size), macOS ZIP 73,639,833 B (sizes only; Gumroad exposes no digest); description carries the staged copy's 9 headings; thumbnail not visible through the API (unverified); get_account can_publish=true, nothing missing",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://store.shortwavlabs.com/l/fracture",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at gumroad",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:06:44Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "gumroad",
+      "event": "published",
+      "at": "2026-12-24T16:07:19Z",
+      "by": "agent",
+      "observed": "Product live since 2026-12-24 at store.shortwavlabs.com/l/fracture (HTTP 200): cover, $0+, description, 'Includes: 3 files'; the API reports published=true, price 0 PWYW, same three files by size. Thumbnail, served bytes and a test checkout not checked by the agent",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-gumroad-20261224.txt",
+          "sha256": "abd79b665cda85b3c67008f960a835dd018c88222b81a058c64ab0a03db548bc"
+        }
+      ]
+    },
+    {
+      "destination": "website",
+      "event": "started",
+      "at": "2026-12-24T16:07:45Z",
+      "by": "github:stephanepericat",
+      "observed": "shortwavlabs.com/products/fracture not live yet (production is main 0e408fc, without FRACTURE); PR shortwavlabs-website#21 open draft at 3c32f1d, CI pass, mergeable CLEAN; its three content files equal the staged copies (checked 2026-12-23)",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://shortwavlabs.com/products/fracture",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at website",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:07:45Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "website",
+      "event": "published",
+      "at": "2026-12-24T16:09:57Z",
+      "by": "agent",
+      "observed": "PR 21 squash-merged to main 9e40be1 (content files equal the plan); pnpm deploy:cf from main succeeded; /products/fracture, /blog/fracture-release, /, /products, /blog, /terms, /sitemap.xml serve 200; sitemap lists both new pages; og:image is share.jpg",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-website-20261224.txt",
+          "sha256": "5891ecd319084faad3b8bf2ac65911b8055d13b0cd0e8b6897f6ed58a7450516"
+        }
+      ]
+    }
+  ]
 }
