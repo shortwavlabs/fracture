@@ -1,0 +1,159 @@
+{
+ "kind": "publication-plan",
+ "version": 1,
+ "product": "fracture",
+ "product_version": "1.0.0",
+ "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+ "price": {
+  "amount": "0.00",
+  "currency": "USD"
+ },
+ "release": {
+  "path": "ops/releases/1.0.0/release.json",
+  "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+  "basis": "be9c40dc9de73c4bea82faa2812b6fbdc33b960ad7fea2d20556c0ee0c2521b0"
+ },
+ "artifacts": [
+  {
+   "name": "mac",
+   "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+  },
+  {
+   "name": "win",
+   "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+  },
+  {
+   "name": "linux",
+   "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+  },
+  {
+   "name": "source",
+   "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+  }
+ ],
+ "copy": [
+  {
+   "path": "auditions/launch-1.0.0/github-release-notes.md",
+   "sha256": "05296ef3f6317447631db6fb2a45eb3892085bf46b4ac3ddd630e1c034dd7a57"
+  },
+  {
+   "path": "auditions/launch-1.0.0/gumroad-description.html",
+   "sha256": "33e84797f51b4b383104d527081a7fb60c82bae238cf5f35ddbe1ec415a7f3ae"
+  },
+  {
+   "path": "auditions/launch-1.0.0/website-product-fracture.md",
+   "sha256": "e418f51e4c7251e709c6df4f8f672427572faafc1a58d1ec91773777ecab1367"
+  },
+  {
+   "path": "auditions/launch-1.0.0/website-blog-fracture-release.md",
+   "sha256": "d5fd5a34dd0fc5baac65e61ff188407583a8fd81977958a3fb392025cee00aba"
+  },
+  {
+   "path": "auditions/launch-1.0.0/website-terms.md",
+   "sha256": "65d4faf71a0ed6685a0586e85411a5873337d39be966dce2586d538f8692a2c9"
+  },
+  {
+   "path": "auditions/launch-1.0.0/social-announcement.md",
+   "sha256": "f878422167cc917ab34cc43be3a9074046d9689d0cea1f488f17a47406f4555a"
+  }
+ ],
+ "assets": [
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-gumroad-banner-1920x1080.png",
+   "sha256": "4af96050c88093efecba80248957216ba02da9abf0a232a695929bad96db4e8d"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-gumroad-thumbnail-1200x1200.png",
+   "sha256": "0f4ca8740671384ea9571e084c5ef42ee59ffed6b310c1956e12eb1eb603f987"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-social-landscape-1600x900.png",
+   "sha256": "5c12ea64fef77a15d157450e3a06626ed2a474d4c81d41f0deb86629dcadc02d"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-social-square-1080x1080.png",
+   "sha256": "de56307cd2652f60fc47794a6203976a87b9c4a3de1930636b4e346250f0cd8a"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-social-portrait-1080x1920.png",
+   "sha256": "2038d9e92f5043224bb8c22583a01aeac39a54543f71636eea4b8e563b0f269e"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-teaser-1080x1920-dec24.mp4",
+   "sha256": "b8cf4b65c61511b091e5f81b58053f34d7ed9c900602f7f4cb4d8ff6f864088e"
+  },
+  {
+   "path": "auditions/launch-1.0.0/FRACTURE-teaser-1080x1920-out-now.mp4",
+   "sha256": "40abfa2f4eefffe078bb28c12e264d7e2613ddc73b90a8c15b97f1195e1cfbc5"
+  }
+ ],
+ "destinations": [
+  {
+   "id": "github",
+   "kind": "other",
+   "target": "https://github.com/shortwavlabs/fracture/releases/tag/v1.0.0",
+   "action": "publish",
+   "artifacts": [
+    "mac",
+    "win",
+    "linux",
+    "source"
+   ],
+   "copy": [
+    "auditions/launch-1.0.0/github-release-notes.md"
+   ],
+   "assets": [],
+   "undo": "Back to draft is possible; the tag v1.0.0 and downloads already made remain"
+  },
+  {
+   "id": "gumroad",
+   "kind": "store",
+   "target": "https://store.shortwavlabs.com/l/fracture",
+   "action": "publish",
+   "artifacts": [
+    "win"
+   ],
+   "copy": [
+    "auditions/launch-1.0.0/gumroad-description.html"
+   ],
+   "assets": [
+    "auditions/launch-1.0.0/FRACTURE-gumroad-banner-1920x1080.png",
+    "auditions/launch-1.0.0/FRACTURE-gumroad-thumbnail-1200x1200.png"
+   ],
+   "undo": "Unpublish; buyers keep their downloads. The macOS and Linux files are owner-repackaged ZIPs whose contents equal the candidates (evidence/gumroad-packages.txt), not candidate bytes"
+  },
+  {
+   "id": "website",
+   "kind": "website",
+   "target": "https://shortwavlabs.com/products/fracture",
+   "action": "publish",
+   "artifacts": [],
+   "copy": [
+    "auditions/launch-1.0.0/website-product-fracture.md",
+    "auditions/launch-1.0.0/website-blog-fracture-release.md",
+    "auditions/launch-1.0.0/website-terms.md"
+   ],
+   "assets": [],
+   "undo": "Redeploy the previous Cloudflare Pages deployment; the article may already be cached or shared"
+  },
+  {
+   "id": "social",
+   "kind": "social",
+   "target": "Shortwav Labs social channels (X, Bluesky, Threads, Mastodon, Instagram, TikTok, Facebook, LinkedIn)",
+   "action": "send",
+   "artifacts": [],
+   "copy": [
+    "auditions/launch-1.0.0/social-announcement.md"
+   ],
+   "assets": [
+    "auditions/launch-1.0.0/FRACTURE-social-landscape-1600x900.png",
+    "auditions/launch-1.0.0/FRACTURE-social-square-1080x1080.png",
+    "auditions/launch-1.0.0/FRACTURE-social-portrait-1080x1920.png",
+    "auditions/launch-1.0.0/FRACTURE-teaser-1080x1920-dec24.mp4",
+    "auditions/launch-1.0.0/FRACTURE-teaser-1080x1920-out-now.mp4"
+   ],
+   "undo": "Posts can be deleted, but not unseen once sent"
+  }
+ ],
+ "valid_until": "2026-12-31T23:59:59Z"
+}

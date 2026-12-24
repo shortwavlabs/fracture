@@ -1,5 +1,10 @@
 # Host acceptance checklist: Windows and Linux candidates (1.0.0)
 
+**Status for 1.0.0 (2026-12-23): not performed.** The owner decided to release the Windows and Linux builds without
+these checks. The README and the release notes say so, and `ops/releases/1.0.0/release.json` records the four gates
+(`win-host`, `win-installer`, `linux-host`, `linux-installer`) as not run. Results recorded here later apply to the
+bytes they ran on.
+
 For a person at a real machine, with the exact candidate file (check its SHA-256 against [RELEASE.md](RELEASE.md)
 first). Automated validation already passed on the build machines; this is what it cannot show. Record the machine
 (OS version, GPU, host and its version), then PASS, FAIL or NOT CHECKED per line. A FAIL on 1 to 3 or on audio stops

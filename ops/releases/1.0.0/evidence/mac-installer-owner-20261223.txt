@@ -1,0 +1,34 @@
+# Owner's macOS installer check of the 1.0.0 package, 2026-12-23 (2026-12-23T18:19:04Z)
+Owner's words: "I1–I5 pass" (marketing MACOS-AUDITION-1.0.0.md: I1 no Gatekeeper warning; I2 Customize lists AU and VST3; I3 install completes; I4 reinstall completes; I5 removal as documented, presets kept after a reinstall).
+Machine: macOS 26.6.2 (25G83), Mac17,6, Apple M5 Max.
+Note: the first install today ran while the approved 0.5.0-p4 AU was still in ~/Library (see mac-host-owner-report-20261223.txt); it was moved aside before the Logic re-test.
+
+## State now
+com.shortwavlabs.fracture.au.pkg: version: 1.0.0 location: Library/Audio/Plug-Ins/Components 
+com.shortwavlabs.fracture.vst3.pkg: version: 1.0.0 location: Library/Audio/Plug-Ins/VST3 
+drwxr-xr-x root /Library/Audio/Plug-Ins/Components/FRACTURE.component
+drwxr-xr-x root /Library/Audio/Plug-Ins/VST3/FRACTURE.vst3
+~/Library/Audio/Plug-Ins: 0 FRACTURE bundles
+presets folder present: no
+
+## Presets timeline (observed on disk)
+- 2026-12-23T18:19Z (observed): no ~/Library/Application Support/Shortwav Labs/FRACTURE folder existed. Inferred: no user preset was present at any reinstall before then, since a Save As creates that folder.
+- 2026-12-23T18:20:41Z: the owner saved "my preset" in Logic (Save As); folder created then. File:
+63d72e669eba567bae2ed72c32731462ae273a3d3def1047c7507f4d9511bfc0  my preset.fracturepreset
+  bytes: 751
+  pluginVersion="1.0.0"
+- Package inspection: FRACTURE-AU.pkg and FRACTURE-VST3.pkg have no Scripts; payloads hold only FRACTURE.component and FRACTURE.vst3, installed to /Library/Audio/Plug-Ins/{Components,VST3}; Distribution has require-scripts="false".
+
+## Reinstall with a user preset present (observed, 2026-12-23T18:34:03Z)
+Watcher: polled every second, logging install and preset state on change:
+    2026-12-23T18:27:09Z AU VST3 install=2026-12-23T17:58:32Z presets: none
+    2026-12-23T18:28:54Z AU VST3 install=2026-12-23T18:28:53Z presets: none
+    2026-12-23T18:32:06Z AU VST3 install=2026-12-23T18:28:53Z presets: [Claude's PRESET.fracturepreset 63d72e669eba] 
+    2026-12-23T18:32:27Z AU VST3 install=2026-12-23T18:32:27Z presets: [Claude's PRESET.fracturepreset 63d72e669eba] 
+- 18:28:53Z: reinstall over the top (no user preset existed then).
+- 18:32:05Z: owner saved "Claude's PRESET" in Logic (birth and modified time 2026-12-23T12:32:05-0600).
+- 18:32:27Z: reinstall of both packages (pkgutil install-time, version 1.0.0).
+- After it: 63d72e669eba567bae2ed72c32731462ae273a3d3def1047c7507f4d9511bfc0  Claude's PRESET.fracturepreset, modified time unchanged (2026-12-23T12:32:05-0600). User preset kept.
+- Owner's words: "done, preset kept after reinstall." (screenshot: Logic shows Claude's PRESET loaded).
+- Not observed: removal. Both bundles were present at every poll from 18:27:09Z to the end, so these reinstalls ran over the top; removal as documented rests on the owner's earlier report "I1–I5 pass".
+- Now: 0 FRACTURE bundles in ~/Library/Audio/Plug-Ins; auval: aufx Frct SwLb  -  Shortwav Labs: FRACTURE.

@@ -1,0 +1,5 @@
+# Digests of the 1.0.0 candidates (local verified copies in auditions/rc-1.0.0), 2026-12-23T16:40:38Z
+5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91  auditions/rc-1.0.0/FRACTURE-1.0.0-macOS-arm64.pkg
+09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827  auditions/rc-1.0.0/FRACTURE-1.0.0-Windows-x64.zip
+07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3  auditions/rc-1.0.0/FRACTURE-1.0.0-Linux-x86_64.tar.gz
+81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7  auditions/rc-1.0.0/FRACTURE-1.0.0-pedal-source.zip

@@ -1,0 +1,983 @@
+{
+  "kind": "release",
+  "version": 1,
+  "product": "fracture",
+  "version_label": "1.0.0",
+  "product_version": "1.0.0",
+  "candidate": {
+    "path": "ops/releases/1.0.0/manifest.json",
+    "sha256": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94"
+  },
+  "gates": {
+    "path": "ops/gates.json",
+    "sha256": "52a1bee3f2a54ab41e9eaae9c009a2b36b0a9f340166d15e5088e8d4f2fcddd0"
+  },
+  "results": [
+    {
+      "gate": "ci-source",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:46Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "ci run 50326146743 on d8bcad8: success on macOS arm64, Linux x86-64 and Windows x86-64 (GitHub's conclusion; the test logs were not re-read here)",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/ci-runs.json.txt",
+          "sha256": "793aad0e05235be8747382356f22f9fa58e0d8e36774c803acfddacb1adc8039"
+        }
+      ]
+    },
+    {
+      "gate": "release-tests",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:47Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "release runs 50330924767 (macOS) and 50338568036 (Windows, Linux): every build job succeeded (GitHub's conclusion)",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/ci-runs.json.txt",
+          "sha256": "793aad0e05235be8747382356f22f9fa58e0d8e36774c803acfddacb1adc8039"
+        }
+      ]
+    },
+    {
+      "gate": "production-asset",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:47Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "scripts/check-release-bundle.py PASS on the four bundles inside the packages (AU, macOS VST3, Windows VST3, Linux VST3): the four pedal files embedded byte for byte at their pinned hashes. Checked on the package payloads, which are the installed bytes",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/package-contents.txt",
+          "sha256": "f37c22870afc0b783f372172f4f45d474c8fc5d03b92a4a66feb6b3459719f16"
+        }
+      ]
+    },
+    {
+      "gate": "pluginval",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:48Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "pluginval 1.0.4 strictness 10 on the release runners, per docs/RELEASE.md and the runs' success; not re-run here",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/ci-runs.json.txt",
+          "sha256": "793aad0e05235be8747382356f22f9fa58e0d8e36774c803acfddacb1adc8039"
+        }
+      ]
+    },
+    {
+      "gate": "mac-auval",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T16:42:49Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "auval aufx Frct SwLb passed on the runner's installed AU (release run 50330924767, docs/RELEASE.md); not re-run here",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/ci-runs.json.txt",
+          "sha256": "793aad0e05235be8747382356f22f9fa58e0d8e36774c803acfddacb1adc8039"
+        }
+      ]
+    },
+    {
+      "gate": "mac-signing",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T16:42:50Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "pkgutil --check-signature: Developer ID Installer, trusted timestamp; codesign --verify --strict --deep valid on both bundles, hardened runtime, Developer ID Application, timestamped",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-package-signature.txt",
+          "sha256": "e6c71b4c007d16514d81c36fab0bc981622008047a807414e8b8603387891e79"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/package-contents.txt",
+          "sha256": "f37c22870afc0b783f372172f4f45d474c8fc5d03b92a4a66feb6b3459719f16"
+        }
+      ],
+      "facts": {
+        "identity": "Developer ID Application and Developer ID Installer: Stephane Pericat (922Z2YKWTU)",
+        "timestamped": "yes"
+      }
+    },
+    {
+      "gate": "mac-notarization",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T16:42:50Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "stapler validate worked; spctl --assess --type install: accepted, source=Notarized Developer ID, on the verified local copy of the draft asset",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-package-signature.txt",
+          "sha256": "e6c71b4c007d16514d81c36fab0bc981622008047a807414e8b8603387891e79"
+        }
+      ],
+      "facts": {
+        "submission": "accepted in release run 50330924767 (id not recorded locally)",
+        "stapled": "yes"
+      }
+    },
+    {
+      "gate": "win-signing",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        }
+      ],
+      "at": "2026-12-23T16:42:51Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Authenticode valid and timestamped per release run 50338568036 and docs/RELEASE.md; not re-checked on Windows here",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/ci-runs.json.txt",
+          "sha256": "793aad0e05235be8747382356f22f9fa58e0d8e36774c803acfddacb1adc8039"
+        }
+      ],
+      "facts": {
+        "identity": "Stephane Pericat (Azure Artifact Signing)",
+        "timestamped": "yes"
+      }
+    },
+    {
+      "gate": "editable-source",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:51Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "FRACTURE-1.0.0-pedal-source.zip 81eaa36e... equals docs/ASSET-SOURCE.md, its inner SHA256SUMS verifies, and it is attached to draft v1.0.0 (API digest equal)",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/editable-source.txt",
+          "sha256": "2c0dc675a11ec715ede5d28a0faf8bd5b1921837f7e9042cc5037026373cc05d"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/draft-releases-before.json.txt",
+          "sha256": "f16219d3d2a1ec23747a6e339ee99d19dc38eaeeef1955c568496e58b190a76c"
+        }
+      ]
+    },
+    {
+      "gate": "licensing",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:42:51Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "LICENSE (AGPL-3.0-only) and THIRD-PARTY-NOTICES.txt in every bundle; the notices name tag v1.0.0 and the pedal source archive; no activation, key, account or DRM in the product",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/package-contents.txt",
+          "sha256": "f37c22870afc0b783f372172f4f45d474c8fc5d03b92a4a66feb6b3459719f16"
+        }
+      ],
+      "facts": {
+        "tag": "v1.0.0 is created when the draft (target d8bcad8) is published; the repository is public"
+      }
+    },
+    {
+      "gate": "win-installer",
+      "result": "not-run",
+      "subjects": [
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        }
+      ],
+      "at": "2026-12-23T16:42:52Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Not performed. The owner decided on 2026-12-23 to release Windows and Linux without this check; an owner authorization is not a test result",
+      "evidence": []
+    },
+    {
+      "gate": "linux-installer",
+      "result": "not-run",
+      "subjects": [
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        }
+      ],
+      "at": "2026-12-23T16:42:52Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Not performed. The owner decided on 2026-12-23 to release Windows and Linux without this check; an owner authorization is not a test result",
+      "evidence": []
+    },
+    {
+      "gate": "win-host",
+      "result": "not-run",
+      "subjects": [
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        }
+      ],
+      "at": "2026-12-23T16:42:52Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Not performed. The owner decided on 2026-12-23 to release Windows and Linux without this check; an owner authorization is not a test result",
+      "evidence": []
+    },
+    {
+      "gate": "linux-host",
+      "result": "not-run",
+      "subjects": [
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        }
+      ],
+      "at": "2026-12-23T16:42:52Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Not performed. The owner decided on 2026-12-23 to release Windows and Linux without this check; an owner authorization is not a test result",
+      "evidence": []
+    },
+    {
+      "gate": "checksums",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:46:40Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "VERIFIED",
+      "summary": "SHA256SUMS.txt in draft v1.0.0 lists the three packages and the source archive once each; every line, and each per-platform file, verifies against the assets downloaded from the draft",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/checksums-draft.txt",
+          "sha256": "8eb8e17c315bc2234accc3f168244ca2f7bb11f0ae5af9a6da58e9d8de9ed5f7"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/draft-release-assembled.json.txt",
+          "sha256": "e6e1ee12dac4d34a486ea5e42388e38594ec39bab2733e0cd6a9020c2a8cebd5"
+        }
+      ]
+    },
+    {
+      "gate": "documentation",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T16:46:41Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "README and docs/RELEASE.md on release/1.0.0-records (stacked on PR #11, merged at publication) match the packages: platforms, requirements, installation, upgrade, removal, verification; they state that Windows and Linux had automated validation only and that the host and installer checks were not performed",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "README.md",
+          "sha256": "0eb3e71bff77bce43c34f1cf411de7e229037e71ee8caa2d6d335ac8f3e87487"
+        },
+        {
+          "type": "file",
+          "id": "docs/RELEASE.md",
+          "sha256": "82371272ef7f430610e34a89fa89726f8219cd39ca743b84a3cddc00a7b63442"
+        },
+        {
+          "type": "file",
+          "id": "docs/HOST-ACCEPTANCE.md",
+          "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
+        }
+      ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "fail",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:09:10Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported 2026-12-23: the AU does not load in Logic (the plug-in window shows only the name); the VST3 loads in Ableton. At the time the approved 0.5.0-p4 AU (same identity aufx Frct SwLb, AU version 0.5.0) was still in ~/Library beside 1.0.0 in /Library, contrary to AUDITION.md's setup; Logic's scan listed FRACTURE twice and took both from its cache; auval resolves 1.0.0 and passes. Cause not yet established",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-report-20261223.txt",
+          "sha256": "c1b1ddf0140fa5114517af1004b2cc61e9bc61f5eea4f370feeaca24a2e270e2"
+        }
+      ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:15:07Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner: the 1.0.0 AU loads in Logic Pro and passes L1-L10 (validated, version 1.0.0; 3D editor; views and rotation; controls, LEDs and display; presets; automation; state recall; several instances; sound as 0.5.0-p4; a 0.5.0-p4 project opens)",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Re-run after the one change: the approved 0.5.0-p4 AU, which shares the AU identity aufx Frct SwLb, was moved out of ~/Library as AUDITION.md's setup requires, the AU registry restarted and Logic rescanned. The earlier failure came from that duplicate; the 1.0.0 bytes did not change"
+    },
+    {
+      "gate": "documentation",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T18:15:29Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "README and docs/RELEASE.md match the packages, now with the known limitation older-au-in-user-folder in the README's macOS install step (also in the v1.0.0 draft notes); Windows and Linux stated as automated validation only, their host and installer checks as not performed",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "README.md",
+          "sha256": "081d2e9b0df19b1b0be0e3652fa5dc71a5ba3c8fddae7fe43ceaec73cb479431"
+        },
+        {
+          "type": "file",
+          "id": "docs/RELEASE.md",
+          "sha256": "82371272ef7f430610e34a89fa89726f8219cd39ca743b84a3cddc00a7b63442"
+        },
+        {
+          "type": "file",
+          "id": "docs/HOST-ACCEPTANCE.md",
+          "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
+        }
+      ]
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:27:15Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "Owner reported the 1.0.0 AU loads in Logic Pro and passes L1-L10 (REPORTED). L5 user presets observed on disk: Save As wrote my preset.fracturepreset (pluginVersion 1.0.0), Rename kept its content, Delete removed it",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-presets-20261223.txt",
+          "sha256": "4db08651257fc67fdc71418f4e552957b7c6010e15e026d25a2987aa897cd764"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Supersedes the previous mac-host result, whose summary listed presets: when the owner reported L1-L10 no user preset existed on this Mac, so L5's Save As, Rename and Delete were done afterwards (18:20:41Z to 18:26:12Z) and observed on disk; the other items rest on the owner's report"
+    },
+    {
+      "gate": "mac-host",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:27:36Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported the 1.0.0 AU loads in Logic Pro and passes L1-L10. L5 user presets observed on disk after that report (18:20:41Z to 18:26:12Z): Save As wrote my preset.fracturepreset (pluginVersion 1.0.0), Rename kept its content, Delete removed it",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-retest-20261223.txt",
+          "sha256": "afbfb22f6a97a6fa48cf0e837c39cd95f2af60e03f7f1e015c3688245b5a8a65"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-presets-20261223.txt",
+          "sha256": "4db08651257fc67fdc71418f4e552957b7c6010e15e026d25a2987aa897cd764"
+        }
+      ],
+      "facts": {
+        "environment": "macOS 26.6.2 (25G83), Mac17,6 Apple M5 Max, Logic Pro 13.0.1, the AU installed from the 1.0.0 package"
+      },
+      "reason": "Corrects the label of the previous result from OBSERVED to REPORTED: only L5 was observed on disk; the other items rest on the owner's report"
+    },
+    {
+      "gate": "mac-installer",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        }
+      ],
+      "at": "2026-12-23T18:34:33Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "REPORTED",
+      "summary": "Owner reported I1-I5 pass (no Gatekeeper warning; Customize shows AU and VST3; install; reinstall; removal as documented). Observed on disk: reinstalls of the 1.0.0 packages at 18:28:53Z and 18:32:27Z; a user preset saved at 18:32:05Z was kept unchanged (same sha256 and modified time) across the 18:32:27Z reinstall. Removal was not observed; it rests on the owner's report",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-installer-owner-20261223.txt",
+          "sha256": "1dafca97ca5b3dd33f1bd3cdf91d4721223bd10fea090581236c7b2b3c5a9571"
+        },
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/package-contents.txt",
+          "sha256": "f37c22870afc0b783f372172f4f45d474c8fc5d03b92a4a66feb6b3459719f16"
+        }
+      ],
+      "facts": {
+        "platform": "macOS 26.6.2 (25G83) arm64",
+        "environment": "Mac17,6 Apple M5 Max; no FRACTURE in ~/Library/Audio/Plug-Ins since the 0.5.0-p4 copy was moved aside"
+      }
+    },
+    {
+      "gate": "documentation",
+      "result": "pass",
+      "subjects": [
+        {
+          "name": "mac",
+          "sha256": "5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91"
+        },
+        {
+          "name": "win",
+          "sha256": "09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827"
+        },
+        {
+          "name": "linux",
+          "sha256": "07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3"
+        },
+        {
+          "name": "source",
+          "sha256": "81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7"
+        }
+      ],
+      "at": "2026-12-23T18:36:36Z",
+      "by": "agent:claude-opus-5.5",
+      "label": "OBSERVED",
+      "summary": "README and docs/RELEASE.md match the packages and the record: the macOS install step names the older-AU limitation; Windows and Linux stated as automated validation only, their host and installer checks as not performed; RELEASE.md's verification matrix now says it predates the release run and points to ops/releases/1.0.0",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "README.md",
+          "sha256": "081d2e9b0df19b1b0be0e3652fa5dc71a5ba3c8fddae7fe43ceaec73cb479431"
+        },
+        {
+          "type": "file",
+          "id": "docs/RELEASE.md",
+          "sha256": "9bf1d39deb2e101ee255cacc73d446cca227ebf2079c0ee39a291520cd949a51"
+        },
+        {
+          "type": "file",
+          "id": "docs/HOST-ACCEPTANCE.md",
+          "sha256": "ceef14bb46c9e0a051bdaa9738995f92e935dde1e2fdf498473be58c0b24c345"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "windows-linux-not-host-tested",
+      "type": "limitation",
+      "severity": "major",
+      "status": "open",
+      "summary": "The Windows and Linux VST3 passed automated validation only (pluginval 10 on the runners; CI's page test showed the 3D pedal revealed). Nobody has installed them on a real machine or played them in a DAW; on Linux, WebKitGTK renders the editor without GPU acceleration. The owner chose on 2026-12-23 to release them with this limitation stated publicly.",
+      "at": "2026-12-23T16:43:02Z",
+      "by": "agent:claude-opus-5.5",
+      "evidence": [],
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "id": "older-au-in-user-folder",
+      "type": "limitation",
+      "severity": "minor",
+      "status": "open",
+      "summary": "An older FRACTURE.component in ~/Library/Audio/Plug-Ins/Components (for example a copy built from source, which the README's build section installs there) has the same AU identity as the package's copy in /Library; with both present, Logic failed to load the AU until the older copy was removed and Logic rescanned (owner's machine, 2026-12-23)",
+      "at": "2026-12-23T18:15:07Z",
+      "by": "agent:claude-opus-5.5",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/mac-host-owner-report-20261223.txt",
+          "sha256": "c1b1ddf0140fa5114517af1004b2cc61e9bc61f5eea4f370feeaca24a2e270e2"
+        }
+      ],
+      "tracker": "release notes and README, known issues"
+    }
+  ],
+  "waivers": [
+    {
+      "target": "gate:win-host",
+      "covers": "ab47e838fbd032252782afb95e3ab879030e2a69884340a84c4c13f3440cddfe",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:win-host",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:win-host ab47e838fbd0 UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:win-installer",
+      "covers": "cadce7b25b5d8f0fe9ab2b1fb68c9b91c73ee064679342a031217f45bbfd72d1",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:win-installer",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:win-installer cadce7b25b5d UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:linux-host",
+      "covers": "4bdf756cbf144fdda2bdab514e03018c465774c048bbb8521d8afc237d052559",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:linux-host",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:linux-host 4bdf756cbf14 UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    },
+    {
+      "target": "gate:linux-installer",
+      "covers": "46e30ab5ebdce62fcbedc5a3b27a5abddb9d777b1a3d2441d7e087ad36a4d675",
+      "candidate": "565231c84aa5477cd8fab2e648e09087d9e1a65a2f7638080f4afc4fbaccda94",
+      "reason": "The owner's decision of 2026-12-23 to release the Windows and Linux VST3 without this check; the limitation (automated validation only) is stated in the README, the release notes, the website and the Gumroad listing",
+      "at": "2026-12-23T18:22:11Z",
+      "expires": "2027-01-31T23:59:59Z",
+      "approval": {
+        "level": "R2",
+        "scope": "waive gate:linux-installer",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM WAIVE gate:linux-installer 46e30ab5ebdc UNTIL 2027-01-31T23:59:59Z",
+        "granted": "2026-12-23T18:22:11Z",
+        "expires": "2027-01-31T23:59:59Z"
+      },
+      "tracker": "docs/HOST-ACCEPTANCE.md"
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "release",
+      "basis": "be9c40dc9de73c4bea82faa2812b6fbdc33b960ad7fea2d20556c0ee0c2521b0",
+      "at": "2026-12-23T18:39:30Z",
+      "by": "github:stephanepericat",
+      "approval": {
+        "level": "R2",
+        "scope": "release fracture 1.0.0",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-23",
+        "quote": "CONFIRM RELEASE 1.0.0 9c3fed308449",
+        "granted": "2026-12-23T18:39:30Z",
+        "expires": "until revoked"
+      },
+      "reason": "The owner's release decision of 2026-12-23 on the qualified record; publication to wait for the owner's authorization on 2026-12-24"
+    }
+  ],
+  "events": [
+    {
+      "destination": "github",
+      "event": "started",
+      "at": "2026-12-24T16:05:49Z",
+      "by": "github:stephanepericat",
+      "observed": "Draft release v1.0.0 'FRACTURE 1.0.0', target d8bcad8a94a380787b52d8f62ce10ee55578decc, not prerelease, 11 assets; tag v1.0.0 does not exist yet. Downloaded 2026-12-24: SHA256SUMS.txt verifies all four packages; mac pkg 5845c700…2c91, Windows zip 09dace95…d27, Linux tar.gz 07dc9bf2…5d3, source zip 81eaa36e…6b7, equal to the plan",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://github.com/shortwavlabs/fracture/releases/tag/v1.0.0",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at github",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:05:49Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "github",
+      "event": "published",
+      "at": "2026-12-24T16:06:36Z",
+      "by": "agent",
+      "observed": "v1.0.0 public and Latest since 2026-12-24T16:05:57Z; tag v1.0.0 at d8bcad8; unauthenticated downloads of the four packages verify against SHA256SUMS.txt and equal the plan's digests",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-github-20261224.txt",
+          "sha256": "cdb7bd6913b336ce0db630d06024c84c3efc9ad5e6e2f8d0c32bf021e5537b9f"
+        }
+      ]
+    },
+    {
+      "destination": "gumroad",
+      "event": "started",
+      "at": "2026-12-24T16:06:44Z",
+      "by": "github:stephanepericat",
+      "observed": "Product zzDLQ4iP5eMswM80QbwQHg== 'FRACTURE' unpublished (published=false), price 0 cents USD pay-what-you-want, category Plugins, 10 tags, one cover; files: Linux ZIP 37,471,673 B, Windows ZIP 37,000,468 B (candidate size), macOS ZIP 73,639,833 B (sizes only; Gumroad exposes no digest); description carries the staged copy's 9 headings; thumbnail not visible through the API (unverified); get_account can_publish=true, nothing missing",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://store.shortwavlabs.com/l/fracture",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at gumroad",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:06:44Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "gumroad",
+      "event": "published",
+      "at": "2026-12-24T16:07:19Z",
+      "by": "agent",
+      "observed": "Product live since 2026-12-24 at store.shortwavlabs.com/l/fracture (HTTP 200): cover, $0+, description, 'Includes: 3 files'; the API reports published=true, price 0 PWYW, same three files by size. Thumbnail, served bytes and a test checkout not checked by the agent",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-gumroad-20261224.txt",
+          "sha256": "abd79b665cda85b3c67008f960a835dd018c88222b81a058c64ab0a03db548bc"
+        }
+      ]
+    },
+    {
+      "destination": "website",
+      "event": "started",
+      "at": "2026-12-24T16:07:45Z",
+      "by": "github:stephanepericat",
+      "observed": "shortwavlabs.com/products/fracture not live yet (production is main 0e408fc, without FRACTURE); PR shortwavlabs-website#21 open draft at 3c32f1d, CI pass, mergeable CLEAN; its three content files equal the staged copies (checked 2026-12-23)",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "https://shortwavlabs.com/products/fracture",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at website",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website",
+        "granted": "2026-12-24T16:07:45Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "website",
+      "event": "published",
+      "at": "2026-12-24T16:09:57Z",
+      "by": "agent",
+      "observed": "PR 21 squash-merged to main 9e40be1 (content files equal the plan); pnpm deploy:cf from main succeeded; /products/fracture, /blog/fracture-release, /, /products, /blog, /terms, /sitemap.xml serve 200; sitemap lists both new pages; og:image is share.jpg",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-website-20261224.txt",
+          "sha256": "5891ecd319084faad3b8bf2ac65911b8055d13b0cd0e8b6897f6ed58a7450516"
+        }
+      ]
+    },
+    {
+      "destination": "social",
+      "event": "started",
+      "at": "2026-12-24T16:23:45Z",
+      "by": "github:stephanepericat",
+      "observed": "Nothing posted by this session on any channel. The agent has no access to the social accounts and has not checked them; the owner posts. The GitHub release, Gumroad product and website (the posts' links) are live and checked (outcomes recorded 2026-12-24)",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "Shortwav Labs social channels (X, Bluesky, Threads, Mastodon, Instagram, TikTok, Facebook, LinkedIn)",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at social",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM SEND 5160b65298f4 AT social",
+        "granted": "2026-12-24T16:23:45Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "social",
+      "event": "partial",
+      "at": "2026-12-24T16:38:11Z",
+      "by": "agent",
+      "observed": "Owner posted on X, Bluesky and Facebook (planned channels) and YouTube (not in the plan's list); texts match the copy. Deviations: Facebook and YouTube carry the hero render, not a planned asset; X image has no alt text; the testing-statement reply is not posted on X or Bluesky. Not yet posted: Threads, Mastodon, Instagram, TikTok/Reels, LinkedIn",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-social-20261224.txt",
+          "sha256": "fa1d00956f2c5614c7ad03d24a8a7adf5612c0df6161768622eb7ba412bbfe6c"
+        }
+      ]
+    },
+    {
+      "destination": "social",
+      "event": "reconciled",
+      "found": "partial",
+      "at": "2026-12-24T16:39:26Z",
+      "by": "agent",
+      "observed": "Owner's decision, 2026-12-24 (in chat): 'Stop at these four'. The social step ends with the four posts checked at 16:3x UTC (X, Bluesky, Facebook, YouTube; evidence/publication-social-20261224.txt), deviations left as posted; Threads, Mastodon, Instagram, TikTok/Reels and LinkedIn will not be posted under this plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-social-20261224.txt",
+          "sha256": "fa1d00956f2c5614c7ad03d24a8a7adf5612c0df6161768622eb7ba412bbfe6c"
+        }
+      ]
+    }
+  ]
+}

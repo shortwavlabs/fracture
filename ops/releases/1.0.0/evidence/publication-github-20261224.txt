@@ -1,0 +1,20 @@
+GitHub release v1.0.0, published 2026-12-24 by the agent on the owner's confirmation
+owner: CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website
+
+$ gh release edit v1.0.0 -R shortwavlabs/fracture --draft=false --latest
+release: draft=false prerelease=false tag=v1.0.0 target=d8bcad8a94a380787b52d8f62ce10ee55578decc published=2026-12-24T16:05:57Z url=https://github.com/shortwavlabs/fracture/releases/tag/v1.0.0
+tag v1.0.0 -> d8bcad8a94a380787b52d8f62ce10ee55578decc
+releases/latest -> v1.0.0
+
+Unauthenticated download from https://github.com/shortwavlabs/fracture/releases/download/v1.0.0/, then shasum -a 256 -c SHA256SUMS.txt:
+FRACTURE-1.0.0-Linux-x86_64.tar.gz: OK
+FRACTURE-1.0.0-Windows-x64.zip: OK
+FRACTURE-1.0.0-macOS-arm64.pkg: OK
+FRACTURE-1.0.0-pedal-source.zip: OK
+
+5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91  FRACTURE-1.0.0-macOS-arm64.pkg
+09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827  FRACTURE-1.0.0-Windows-x64.zip
+81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7  FRACTURE-1.0.0-pedal-source.zip
+07dc9bf2c4da50d5e54f8dd71dbc684450dbb4218c8fd8a2e403d10e0089a5d3  FRACTURE-1.0.0-Linux-x86_64.tar.gz
+
+held draft candidates-1.0.0-windows-linux: draft=true (not touched)

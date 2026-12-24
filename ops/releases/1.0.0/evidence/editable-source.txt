@@ -1,0 +1,8 @@
+# Editable source archive, 2026-12-23T16:42:25Z
+docs/ASSET-SOURCE.md records: 81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7
+81eaa36ec814ddebd20fcaec24d56f9cd7df820dbc22e3a201256f5966ff86b7  auditions/rc-1.0.0/FRACTURE-1.0.0-pedal-source.zip
+$ shasum -a 256 -c SHA256SUMS (inside the archive)
+fracture_pedal.blend: OK
+README.md: OK
+LICENSE: OK
+Doto-OFL.txt: OK

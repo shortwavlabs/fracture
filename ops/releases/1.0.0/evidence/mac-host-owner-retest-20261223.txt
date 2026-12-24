@@ -1,0 +1,16 @@
+# Owner's Logic re-test of the 1.0.0 AU, 2026-12-23 (2026-12-23T18:14:38Z)
+Owner's words: "Loads, all pass" (answer to: after Reset & Rescan in Logic, does the 1.0.0 AU load and pass L1-L10 of marketing MACOS-AUDITION-1.0.0.md).
+Machine: macOS 26.6.2 (25G83), Mac17,6, Apple M5 Max; Logic Pro 13.0.1.
+
+## What changed since the failed check (one variable: the duplicate)
+- The approved 0.5.0-p4 AU was moved from ~/Library/Audio/Plug-Ins/Components to ~/Documents/SWV/fracture-backups/0.5.0-p4-installed/ (binary e5e59031025d5264..., intact), by the owner.
+- AudioComponentRegistrar restarted (killall -9), by the owner; Logic's Plug-in Manager Reset & Rescan.
+
+$ auval -a | grep Frct
+aufx Frct SwLb  -  Shortwav Labs: FRACTURE
+## Logic's scan log after the change, excerpt
+    1 => "[23-12-2026_12-10-57] 65 Audio Units, 65 not scanned"
+    2 => "[23-12-2026_12-10-57] FRACTURE start"
+    3 => "[23-12-2026_12-10-57] FRACTURE took 0.000000 seconds"
+
+Installed: /Library/Audio/Plug-Ins/Components/FRACTURE.component, version 1.0.0, from the 1.0.0 package (receipt com.shortwavlabs.fracture.au.pkg version: 1.0.0).

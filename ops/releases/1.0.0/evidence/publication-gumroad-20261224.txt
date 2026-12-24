@@ -1,0 +1,14 @@
+Gumroad product zzDLQ4iP5eMswM80QbwQHg== (permalink tlfqt), published 2026-12-24 by the agent on the owner's confirmation
+owner: CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website
+
+Before (Gumroad API, 2026-12-24): published=false; price_cents 0, pay_what_you_want true; category Plugins; 10 tags; 1 cover;
+  files: FRACTURE-1.0.0-Linux-x86_64 ZIP 37,471,673 B; FRACTURE-1.0.0-Windows-x64 ZIP 37,000,468 B; FRACTURE-1.0.0-macOS-arm64 ZIP 73,639,833 B
+  get_account: can_publish true, missing []
+Action: publish_product(zzDLQ4iP5eMswM80QbwQHg==) -> published=true, url https://shortwavlabs.gumroad.com/l/fracture
+After (unauthenticated):
+  https://store.shortwavlabs.com/l/fracture -> HTTP 200; https://shortwavlabs.gumroad.com/l/fracture -> HTTP 200
+  page shows the banner cover, "$0+", heading FRACTURE, "I want this!", the description ("Fracture your sound.", "Twelve knobs...", "Stay curious..."),
+  and "Includes: 3 files · ZIP · 141.3 MB"
+
+Not checked by the agent: the thumbnail (not visible through the API); the served file bytes (Gumroad exposes sizes only, no digest);
+a $0 test checkout and receipt, and the macOS download's inner .pkg hash (owner's step: it needs an email address and a purchase).

@@ -1,0 +1,24 @@
+Website shortwavlabs.com, published 2026-12-24 by the agent on the owner's confirmation
+owner: CONFIRM PUBLISH 5160b65298f4 AT github, gumroad, website
+owner (2026-12-24, in chat): the agent merges PR 21 as part of the website step
+
+Before: https://shortwavlabs.com/products/fracture -> 404; production built from main 0e408fc
+PR shortwavlabs/shortwavlabs-website#21 (head 3c32f1d, CI pass) marked ready and squash-merged -> main 9e40be1
+On main 9e40be1 (sha256): content/products/fracture.md e418f51e…1367, content/blog/fracture-release.md d5fd5a34…aba, content/legal/terms.md 65d4faf7…c9: equal to the plan's staged copies
+pnpm deploy:cf from main 9e40be1 (via storage_guard.py run): build, 'Seeded Nuxt Content into Turso', 'Deployment complete' (d3a3ecc1.shortwavlabs-website.pages.dev), exit 0
+
+After (unauthenticated, 2026-12-24T16:09:48Z):
+  200 /
+  200 /products/fracture
+  200 /products/yellow-punch
+  200 /products
+  200 /blog
+  200 /blog/fracture-release
+  200 /terms
+  200 /sitemap.xml
+  200 /images/products/fracture/share.jpg
+  sitemap lists: https://shortwavlabs.com/blog/fracture-release https://shortwavlabs.com/products/fracture 
+  product og:image: property="og:image" content="https://shortwavlabs.com/images/products/fracture/share.jpg"
+  product page links: store.shortwavlabs.com/l/fracture, github.com/shortwavlabs/fracture, its LICENSE
+  homepage: hero 'Get FRACTURE free' -> /products/fracture; featured FRACTURE with 'Download free' -> store; footer lists FRACTURE
+  console: only the known, pre-existing CSP errors (Turnstile script, inline onerror)

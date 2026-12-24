@@ -8,7 +8,8 @@ software with no activation, licence key, account, DRM, network service or featu
 code.
 
 This is an engineering record of licences and obligations, not legal advice. Facts, interpretations and open
-questions are kept apart below. Still open: the WebView2 loader question, which concerns the Windows binary only.
+questions are kept apart below. The WebView2 loader question, which concerns the Windows binary only, is closed by the owner's distribution decision
+(2026-12-23), below.
 
 ## What each part is licensed under
 
@@ -43,7 +44,7 @@ trademark of its owner; FRACTURE is an independent adaptation, not affiliated wi
 |---|---|
 | macOS AU and VST3, Windows VST3, Linux VST3 (all built the same way) | The tagged commit (`v<version>`): FRACTURE's source; `third_party/JUCE` (submodule, public); `third_party/eurorack` (vendored); `web/` with `web/package-lock.json` (three.js and esbuild from npm by exact version and integrity hash); `assets/pedal`; `CMakeLists.txt`, `packaging/`, `.github/workflows/` (the build and packaging scripts) |
 | The pedal's GLB and light maps, in `assets/pedal` and embedded in those binaries | Their preferred form for modification: the editable Blender file, in the source archive `FRACTURE-<version>-pedal-source.zip` attached to the same GitHub release (its sha256 is recorded in [ASSET-SOURCE.md](ASSET-SOURCE.md) at the tagged commit), plus `tools/glb` at that commit (the scripts that make the runtime files from it, `pbr_bake.py` included). Blender 5.2.1 is a generally available program used unmodified. [ASSET-SOURCE.md](ASSET-SOURCE.md) says how to obtain and use them |
-| Windows: the statically linked WebView2 loader | Microsoft distributes it as a binary library under BSD-3-Clause: see the open question below |
+| Windows: the statically linked WebView2 loader | Microsoft distributes it as a binary library under BSD-3-Clause: see the owner's decision below |
 
 Every package's `THIRD-PARTY-NOTICES.txt` names the source repository and the release's tag.
 
@@ -113,7 +114,13 @@ use. Were the outlines nonetheless held to be covered by the font's licence, tha
 may be combined with this AGPLv3 work under GPLv3 (section 13). No notice is required; an attribution row is in the
 third-party notices. The approved typography is unchanged.
 
-## Open question: the WebView2 loader in the Windows build
+## The WebView2 loader in the Windows build
+
+**Decision (the owner, 2026-12-23):** the Windows VST3 of 1.0.0 is distributed as built, with Microsoft's loader
+statically linked (`JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING`) and the package's BSD-3-Clause `LICENSE.txt` and
+`NOTICE.txt` in `THIRD-PARTY-NOTICES.txt`, under AGPL-3.0-only. This is the owner's distribution decision, taken with
+the facts below; it is not a legal opinion, and FRACTURE's licence carries no additional permission (option 1). The record of the
+question before the decision follows, unchanged except for the status of the options.
 
 **Affects the Windows VST3 binary only.** The macOS build uses WKWebView (part of macOS: a System Library) and the
 Linux build WebKitGTK (LGPL, source public, a system package loaded at run time); the source release is not affected.
@@ -161,11 +168,12 @@ Interpretation:
 - Who could raise it: the holders of AGPL-licensed code in the Windows binary, Shortwav Labs (FRACTURE) and Raw
   Material Software (JUCE). Microsoft's licence permits the use.
 
-Options for the owner (none taken):
+Options considered before the decision:
 
 1. **An additional permission (AGPLv3 section 7) for FRACTURE's own code**, allowing it to be combined with Microsoft's
    WebView2 loader. Within the owner's power; it covers FRACTURE's code, not JUCE's.
-2. **Ask Raw Material Software (JUCE)**, with the question below. Not sent.
+2. **Ask Raw Material Software (JUCE).** The owner wrote to JUCE support on 2026-12-18; the correspondence is kept in
+   the owner's private records.
 3. **Ask counsel.**
 4. **Release macOS (and Linux) first** and Windows once 1 to 3 settle it; this matches the staggered release proposed
    in [RELEASE.md](RELEASE.md).
@@ -173,7 +181,7 @@ Options for the owner (none taken):
 Not done without the owner's approval: replacing WebView2, changing the rendering architecture, or relaxing a Windows
 release requirement.
 
-Draft question for JUCE (not sent): *"JUCE 9.0.3 under the AGPLv3: a Windows plug-in built with
+Draft question for JUCE (2026-12-18): *"JUCE 9.0.3 under the AGPLv3: a Windows plug-in built with
 `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING` links Microsoft's `WebView2LoaderStatic.lib` (BSD-3-Clause, distributed
 in binary form only). For works distributed under JUCE's AGPLv3 option, does Raw Material Software consider the
 WebView2 loader a System Library under AGPLv3 section 1, or will it grant an additional permission for linking it?

@@ -1,0 +1,39 @@
+# Gumroad installer files against the 1.0.0 candidates, 2026-12-23T16:57:14Z
+# Gumroad lists names and sizes only (list_files, product zzDLQ4iP5eMswM80QbwQHg==); it exposes no checksum, so the
+# bytes Gumroad serves were NOT hashed. Below: the owner's local repackaged ZIPs, whose sizes equal Gumroad's exactly.
+FRACTURE-1.0.0-macOS-arm64.zip: Gumroad 73648801 bytes, local 73648801 bytes, equal; local sha256 78354d89baf77f3c787979efc83c2d87b40114e2fba1040cf377e0a58099641f
+FRACTURE-1.0.0-Linux-x86_64.zip: Gumroad 37471673 bytes, local 37471673 bytes, equal; local sha256 8fd635ffc6e7dc08f7e97b901cd8a658a5bc02bcd8cd0455e5f8dcc9bbde55cb
+FRACTURE-1.0.0-Windows-x64.zip: Gumroad 37000468 bytes, local 37000468 bytes, equal; local sha256 09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827
+
+## macOS ZIP members
+  THIRD-PARTY-NOTICES.txt  87946
+  README.txt  1040
+  LICENSE  35184
+  FRACTURE-1.0.0-macOS-arm64.pkg  74013367
+  __MACOSX/._FRACTURE-1.0.0-macOS-arm64.pkg  163
+  inner .pkg sha256: 5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91 (candidate 5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91)
+  README.txt equals the Windows package's README.txt: True (Windows install instructions)
+
+## Linux ZIP against the candidate tarball (07dc9bf2...a5d3), member by member
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/Resources
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/Resources/LICENSE
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/Resources/THIRD-PARTY-NOTICES.txt
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/Resources/moduleinfo.json
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/x86_64-linux
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/FRACTURE.vst3/Contents/x86_64-linux/FRACTURE.so
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/LICENSE
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/README.txt
+  same  0o644  FRACTURE-1.0.0-Linux-x86_64/THIRD-PARTY-NOTICES.txt
+  same  0o755  FRACTURE-1.0.0-Linux-x86_64/install.sh
+  extra in ZIP: none
+
+## Windows: the Gumroad-size file is the candidate itself: sha256 09dace9598f5302c84740af78ded5512f2d045730f3ce8cc8d09a87bc66bd827
+
+## Proposed replacement for the macOS upload: auditions/gumroad-1.0.0/FRACTURE-1.0.0-macOS-arm64.zip 73639833 bytes, sha256 25973dd072c99a3cffc20376b8d6514d77c7071876b05fda64da4c1eec84857f
+  FRACTURE-1.0.0-macOS-arm64.pkg  74013367
+  LICENSE  34523
+  THIRD-PARTY-NOTICES.txt  81868
+  inner .pkg sha256: 5845c700aed72e6ae3f5bf9648ebae12891c3b23be1765d4f71fb39062552c91
