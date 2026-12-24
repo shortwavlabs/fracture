@@ -925,6 +925,44 @@
           "sha256": "5891ecd319084faad3b8bf2ac65911b8055d13b0cd0e8b6897f6ed58a7450516"
         }
       ]
+    },
+    {
+      "destination": "social",
+      "event": "started",
+      "at": "2026-12-24T16:23:45Z",
+      "by": "github:stephanepericat",
+      "observed": "Nothing posted by this session on any channel. The agent has no access to the social accounts and has not checked them; the owner posts. The GitHub release, Gumroad product and website (the posts' links) are live and checked (outcomes recorded 2026-12-24)",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "code": "5160b65298f4",
+      "target": "Shortwav Labs social channels (X, Bluesky, Threads, Mastodon, Instagram, TikTok, Facebook, LinkedIn)",
+      "store_product_id": "zzDLQ4iP5eMswM80QbwQHg==",
+      "approval": {
+        "level": "R2",
+        "scope": "publish fracture 1.0.0 at social",
+        "source": "owner-session",
+        "by": "github:stephanepericat",
+        "ref": "owner session of 2026-12-24",
+        "quote": "CONFIRM SEND 5160b65298f4 AT social",
+        "granted": "2026-12-24T16:23:45Z",
+        "expires": "2026-12-31T23:59:59Z"
+      }
+    },
+    {
+      "destination": "social",
+      "event": "partial",
+      "at": "2026-12-24T16:38:11Z",
+      "by": "agent",
+      "observed": "Owner posted on X, Bluesky and Facebook (planned channels) and YouTube (not in the plan's list); texts match the copy. Deviations: Facebook and YouTube carry the hero render, not a planned asset; X image has no alt text; the testing-statement reply is not posted on X or Bluesky. Not yet posted: Threads, Mastodon, Instagram, TikTok/Reels, LinkedIn",
+      "plan": "70124e10ce898e30f04bf81907d03a828809dd8449df61117a3300bd230795de",
+      "plan_kind": "publication-plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-social-20261224.txt",
+          "sha256": "fa1d00956f2c5614c7ad03d24a8a7adf5612c0df6161768622eb7ba412bbfe6c"
+        }
+      ]
     }
   ]
 }

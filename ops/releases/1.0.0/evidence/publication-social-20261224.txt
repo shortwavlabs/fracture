@@ -1,0 +1,19 @@
+Social announcement, 2026-12-24, posted by the owner on the owner's confirmation; checked by the agent (unauthenticated)
+owner: CONFIRM SEND 5160b65298f4 AT social
+Copy and artwork compared with auditions/launch-1.0.0/social-announcement.md and the plan's assets.
+
+Posted (links from the owner):
+- X https://x.com/shortwavlabs/status/2136137031449186398 (10:28 AM, Dec 24): the short post, text as in the copy;
+  image 1600x900 = social landscape (visual match), alt text not set; link t.co -> https://shortwavlabs.com/products/fracture (200);
+  the testing-statement reply: not posted (0 replies when checked).
+- Bluesky https://bsky.app/profile/shortwavlabs.bsky.social/post/3n5giyghyqc2e (2026-12-24T16:31:20Z, public API):
+  the short post, text identical to the copy (276 characters); a link card to https://shortwavlabs.com/products/fracture
+  (the website's share image) instead of the landscape image; the testing-statement reply: not posted.
+- Facebook https://www.facebook.com/shortwavlabs/posts/pfbid05TxUou91aJNkxZRpu35NK752WbyEWpgYGjoMhXxKLYF3Hq5vWH3i53yqnSS6yZMAl
+  (10:33 AM, Dec 24): the longer post, text as in the copy; image = the hero render (exports/hero/FRACTURE-hero-3840x2160,
+  visual match, served at 2048x1152), which the copy file offers but the plan's assets do not include; link -> product page (200).
+- YouTube community post https://www.youtube.com/post/UgkxRgPtVRcsvw2I0r9uQEYNqN9zdGVt8345: the longer post, text as in
+  the copy; image = the hero render (visual match, 1600x900); the product-page URL is plain text, not a link. YouTube is not
+  among the channels the plan lists for social.
+
+Not posted when checked: Threads, Mastodon, Instagram feed and Story, TikTok and Reels, LinkedIn.
