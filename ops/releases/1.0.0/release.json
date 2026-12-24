@@ -963,6 +963,21 @@
           "sha256": "fa1d00956f2c5614c7ad03d24a8a7adf5612c0df6161768622eb7ba412bbfe6c"
         }
       ]
+    },
+    {
+      "destination": "social",
+      "event": "reconciled",
+      "found": "partial",
+      "at": "2026-12-24T16:39:26Z",
+      "by": "agent",
+      "observed": "Owner's decision, 2026-12-24 (in chat): 'Stop at these four'. The social step ends with the four posts checked at 16:3x UTC (X, Bluesky, Facebook, YouTube; evidence/publication-social-20261224.txt), deviations left as posted; Threads, Mastodon, Instagram, TikTok/Reels and LinkedIn will not be posted under this plan",
+      "evidence": [
+        {
+          "type": "file",
+          "id": "ops/releases/1.0.0/evidence/publication-social-20261224.txt",
+          "sha256": "fa1d00956f2c5614c7ad03d24a8a7adf5612c0df6161768622eb7ba412bbfe6c"
+        }
+      ]
     }
   ]
 }
