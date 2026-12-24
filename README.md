@@ -2,7 +2,23 @@
 
 An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based on Émilie Gillet's openly released Beads DSP (MIT). Original pedal presentation and JUCE host integration; no Eurorack CV connections.
 
-**Version 1.0.0, in release preparation (2026-12-18): no published release yet.** The owner auditioned each stage with a guitar in Logic Pro (AU): the DSP, AUTO GAIN, the four quality modes and the ten factory presets, the editor showing the pedal as a real-time 3D model, and its production UX. CI builds and tests macOS (Apple Silicon), Linux and Windows (x86-64) with the production editor; the 3D editor has been played in a DAW on macOS only ([release](docs/RELEASE.md)). FRACTURE is free software under AGPL-3.0-only (see below).
+**Version 1.0.0.** Free software under AGPL-3.0-only, with no activation, account or restriction (see below).
+
+## Download and install
+
+Get FRACTURE from the [releases page](https://github.com/shortwavlabs/fracture/releases/latest).
+
+| Platform | Package | Status |
+|---|---|---|
+| macOS 11 or later, Apple Silicon (AU, VST3) | `FRACTURE-1.0.0-macOS-arm64.pkg`, signed and notarized | Available |
+| Windows 10/11 x64 (VST3) | | Coming: built and signed, awaiting testing in hosts and a licensing clarification ([licensing](docs/LICENSING.md)) |
+| Linux x86-64, glibc 2.35 or later (VST3) | | Coming: built, awaiting testing in hosts |
+
+**macOS:** open the `.pkg`; it installs the Audio Unit and the VST3 into `/Library/Audio/Plug-Ins` (Customize lets you leave one out). Rescan plug-ins in your host if needed. To remove FRACTURE, delete `/Library/Audio/Plug-Ins/Components/FRACTURE.component` and `/Library/Audio/Plug-Ins/VST3/FRACTURE.vst3`; your presets in `~/Library/Application Support/Shortwav Labs/FRACTURE` stay. Check a download with `shasum -a 256 -c SHA256SUMS.txt`.
+
+The plug-in was auditioned by its author in Logic Pro on macOS; on Windows and Linux it has passed automated validation only so far ([release](docs/RELEASE.md)).
+
+## Formats
 
 | Platform | Formats |
 |---|---|
@@ -12,7 +28,7 @@ An open-source, guitar-oriented granular texture pedal by Shortwav Labs, based o
 
 There is no standalone application.
 
-## Build
+## Build from source
 
 Get JUCE first (the upstream DSP is vendored):
 
@@ -71,7 +87,7 @@ Copy `build/Fracture_artefacts/Release/VST3/FRACTURE.vst3` to `C:\Program Files\
 
 ## Play it (in a DAW)
 
-1. Install the AU or VST3 as above and rescan plug-ins in your host.
+1. Install FRACTURE (the package above, or your own build) and rescan plug-ins in your host.
 2. Put FRACTURE on a mono or stereo audio track with your guitar input, and turn on input monitoring.
 3. Start from the defaults: Digital quality, Density 90 %, Mix 60 %, Time 20 %. Time sets how far back in the recording the grains read: about 1.7 s at the default, so the texture trails your playing. Turn Time down for a tighter texture, up for longer echoes. The buffer starts empty, so after launch or a quality change the first wet sound takes that long to appear. Raise Mix for more texture. FREEZE holds a texture. SEED / TAP plays gated grains; hold it for 4 s to return to continuous.
 
